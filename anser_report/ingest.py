@@ -32,41 +32,56 @@ def _natural_key(path: Path) -> list[Any]:
     return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", path.name)]
 
 
-def source_root(cfg: Config | None) -> Path | None:
-    """設定的來源資料夾（例如公司 NAS 上的共用資料夾）；未設定時為 None。"""
-    root = cfg.get("source_root") if cfg is not None else None
-    return Path(str(root)) if root else None
+def source_roots(cfg: Config | None) -> list[Path]:
+    """設定的來源資料夾（``source_root`` 可以是一個路徑或一串路徑），依設定順序。"""
+    value = cfg.get("source_root") if cfg is not None else None
+    if not value:
+        return []
+    items = value if isinstance(value, (list, tuple)) else [value]
+    return [Path(str(item)) for item in items if item]
+
+
+def is_reachable(folder: Path) -> bool:
+    """這台電腦現在讀不讀得到這個資料夾（別台電腦的磁碟、內網的 NAS 可能讀不到）。"""
+    try:
+        return folder.is_dir()
+    except OSError:
+        return False
 
 
 def resolve_input(raw: str | Path, cfg: Config | None = None) -> Path:
-    """解析使用者給的路徑：先照原樣找，找不到再到來源資料夾底下找。"""
+    """解析使用者給的路徑：先照原樣找，找不到再依序到各個來源資料夾底下找。"""
     path = Path(raw)
     try:
         if path.exists():
             return path
     except OSError:
         pass
-    root = source_root(cfg)
-    if root is not None and not path.is_absolute():
-        candidate = root / path
-        try:
-            if candidate.exists():
-                return candidate
-        except OSError:
-            pass
+    if not path.is_absolute():
+        for root in source_roots(cfg):
+            candidate = root / path
+            try:
+                if candidate.exists():
+                    return candidate
+            except OSError:
+                continue
     return path
 
 
+UNREACHABLE_HINT = "它們在使用者的電腦或公司內網上，只有在能開啟它們的電腦上才讀得到。"
+
+
 def _not_found(path: Path, cfg: Config | None) -> JobError:
-    root = source_root(cfg)
+    roots = source_roots(cfg)
     hint = ""
-    if root is not None:
-        try:
-            reachable = root.exists()
-        except OSError:
-            reachable = False
-        hint = (f"\n（也到來源資料夾找過：{root}）" if reachable else
-                f"\n（來源資料夾目前連不到：{root}\n　它在公司內網，只有公司網路內、有權限的電腦才能存取。）")
+    if roots:
+        reachable = [r for r in roots if is_reachable(r)]
+        missing = [r for r in roots if r not in reachable]
+        if reachable:
+            hint += "\n（也到來源資料夾找過：" + "、".join(str(r) for r in reachable) + "）"
+        if missing:
+            hint += ("\n（來源資料夾目前連不到：" + "、".join(str(r) for r in missing)
+                     + f"\n　{UNREACHABLE_HINT}）")
     return JobError(f"找不到檔案或資料夾：{path}{hint}")
 
 

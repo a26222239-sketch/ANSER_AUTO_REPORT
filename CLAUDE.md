@@ -14,15 +14,22 @@ anser-report doctor      # 套件、LibreOffice、中文字型、已匯入的報
 
 `anser-report template list` 沒有任何格式時，表示還沒收到母片：請使用者提供，不要自行設計版面。
 
-## 來源資料夾（公司 NAS）
+## 來源資料夾（使用者的電腦與公司 NAS）
 
-掃描檔放在公司 NAS，路徑記在 `anser.yaml` 的 `source_root`：
+掃描檔不在雲端，而是在下列資料夾（記在 `anser.yaml` 的 `source_root`，依序尋找）：
 
-`\\ansernas03.anser-coding.com\ANSER\前瞻技術中心\Product_Verification_Dept\Ink_Application_Section\墨水驗證`
+1. `D:\備份資料\Eric\Coretech\Ink` —— 使用者的電腦 **TPE-D120** 的 D 槽
+2. `\\ansernas03.anser-coding.com\ANSER\前瞻技術中心\Product_Verification_Dept\Ink_Application_Section\墨水驗證` —— 公司 NAS（需在公司網路內）
 
-- **只有公司網路內、有權限的電腦讀得到**。`anser-report doctor` 會顯示目前連不連得到。
-  - 在雲端工作階段連不到是正常的：需要透過使用者的電腦（若有 `list_computer_folders`／`request_computer_folder`
-    工具就用它請求連線；沒有可連線的電腦時，請使用者在公司電腦上的 Claude 桌面版開工作階段）。
+- **只有在能開啟它們的電腦上才讀得到**。`anser-report doctor` 會顯示這台電腦目前讀不讀得到。
+  - 在雲端工作階段讀不到是正常的。先用 `list_computer_folders` 查能不能連到使用者的電腦：
+    TPE-D120 的 Remote Control 清單裡有名為 `Eric` 的資料夾。使用者表示那就是 Ink 的上層資料夾
+    （`D:\備份資料\Eric`）；清單只顯示名稱、不顯示完整路徑，連上後先確認 `Coretech\Ink` 確實在它底下。
+    - 它列在**可用**清單：用 `request_computer_folder` 請求連線，核准後在那台電腦上執行指令。
+    - 它列在**不可用**清單（2026-11-30 查詢時是如此：該電腦沒有把它提供給雲端工作階段，原因不明）：
+      把清單給的說明原樣轉告使用者，並請他們改在那台電腦的 Claude 桌面版開工作階段。
+    - 每次都以當下查到的結果為準，不要沿用這裡記的舊狀態。
+  - 在使用者的電腦上開工作階段時：先 `pip install -e .`，再 `anser-report doctor` 確認來源資料夾打勾。
   - **連不到就停下來說明，不要用假資料或猜測代替。**
 - 檔案很大、很多，所以**先探查、再挑選、只讀需要的頁**：
   1. `anser-report probe`（列出來源資料夾；`--depth 3`、`--limit 200` 可看更深更多）
@@ -32,8 +39,8 @@ anser-report doctor      # 套件、LibreOffice、中文字型、已匯入的報
   - PDF 一次超過 `ingest.max_pages`（預設 40 頁）會被擋下：用 `--pages` 指定範圍；確實需要全部才加 `--all-pages`。
   - 超大影像（高解析度掃描）讀入時會自動縮到 `ingest.max_long_side`；需要更高解析度時再調整該設定。
 - **來源資料夾唯讀**：不在裡面新增、修改、搬移或刪除任何東西。工作檔與報告都寫在這個 repo 的 `reports/`。
-  使用者明確要求把報告存回 NAS 時，才用 `anser-report finalize --copy-to "<資料夾>"`（或設定 `deliver.folder`）。
-- NAS 上的原始檔不進 git；檔案資訊只記錄它的完整路徑、大小與 SHA-256。
+  使用者明確要求把報告另存到某個資料夾時，才用 `anser-report finalize --copy-to "<資料夾>"`（或設定 `deliver.folder`）。
+- 來源資料夾裡的原始檔不進 git；檔案資訊只記錄它的完整路徑、大小與 SHA-256。
 
 ## 收到「投影片母片」時（一次性）
 
@@ -48,7 +55,7 @@ anser-report doctor      # 套件、LibreOffice、中文字型、已匯入的報
 
 ## 收到「掃描檔」時（標準流程）
 
-1. **讀入**：檔案在 NAS 上就直接指定（見上一節）；使用者上傳到對話的檔案則放到 `inbox/`，然後
+1. **讀入**：檔案在來源資料夾裡就直接指定（見上一節）；使用者上傳到對話的檔案則放到 `inbox/`，然後
    `anser-report new inbox/<檔案> --title "<報告標題>"`
 2. **視覺辨識**（用 Read 工具看圖）
    - `work/overview.png`：先看全部頁面的方向與類型。方向不對：`anser-report rotate -p N --angle 90`。

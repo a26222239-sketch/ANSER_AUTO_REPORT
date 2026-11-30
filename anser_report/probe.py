@@ -15,8 +15,8 @@ from typing import Any, Callable, Iterator
 from PIL import Image
 
 from .config import Config
-from .ingest import (IMAGE_EXTS, OFFICE_EXTS, PDF_EXTS, _natural_key, parse_page_ranges, resolve_input,
-                     source_root)
+from .ingest import (IMAGE_EXTS, OFFICE_EXTS, PDF_EXTS, UNREACHABLE_HINT, _natural_key, is_reachable,
+                     parse_page_ranges, resolve_input, source_roots)
 from .job import JobError, slugify
 from .overlay import contact_sheet
 
@@ -331,34 +331,52 @@ def render_thumbs(cfg: Config, path: Path, pages: str | None = None, thumb: int 
 # ---------------------------------------------------------------- 入口
 def probe(cfg: Config, target: str | None = None, depth: int = 2, limit: int = 60,
           thumbs: bool = False, pages: str | None = None, log: Log = print) -> list[Path]:
-    """探查檔案或資料夾；``target`` 省略時為設定的來源資料夾。回傳產生的縮圖總覽表。"""
+    """探查檔案或資料夾；``target`` 省略時為設定的來源資料夾（可有多個）。回傳產生的縮圖總覽表。"""
+    roots = source_roots(cfg)
     if target is None:
-        root = source_root(cfg)
-        if root is None:
+        if not roots:
             raise JobError("請指定要探查的檔案或資料夾，或在 anser.yaml 設定 source_root（來源資料夾）。")
-        path = root
+        reachable = [r for r in roots if is_reachable(r)]
+        if not reachable:
+            raise JobError("連不到來源資料夾：\n" + "\n".join(f"  - {r}" for r in roots)
+                           + f"\n{UNREACHABLE_HINT}\n"
+                           "請在那台電腦上執行本指令（或由 Claude 透過已連線的電腦執行）。")
+        for root in roots:
+            if root not in reachable:
+                log(f"（連不到，略過：{root}）")
+        targets = reachable
     else:
         path = resolve_input(target, cfg)
-    try:
-        exists = path.exists()
-    except OSError:
-        exists = False
-    if not exists:
-        root = source_root(cfg)
-        if root is not None and (target is None or not Path(target).is_absolute() or str(path).startswith(str(root))):
-            raise JobError(
-                f"連不到：{path}\n"
-                "這是公司內網的資料夾，只有在公司網路內、且有權限開啟它的電腦上才讀得到。\n"
-                "請在那台電腦上執行本指令（或由 Claude 透過已連線的電腦執行）。")
-        raise JobError(f"找不到檔案或資料夾：{path}")
-    if path.is_dir():
-        probe_folder(path, depth=depth, limit=limit, log=log)
-    else:
-        log(describe_file(path))
-        log(f"完整路徑：{path}")
+        try:
+            exists = path.exists()
+        except OSError:
+            exists = False
+        if not exists:
+            missing = [r for r in roots if not is_reachable(r)]
+            if missing and (not Path(target).is_absolute() or any(str(path).startswith(str(r)) for r in missing)):
+                raise JobError(f"找不到：{path}\n來源資料夾目前連不到："
+                               + "、".join(str(r) for r in missing) + f"\n{UNREACHABLE_HINT}")
+            raise JobError(f"找不到檔案或資料夾：{path}")
+        targets = [path]
+
     sheets: list[Path] = []
-    if thumbs:
-        sheets = render_thumbs(cfg, path, pages=pages)
-        for sheet in sheets:
-            log(f"縮圖總覽：{sheet}")
+    for number, path in enumerate(targets):
+        if number:
+            log("")
+        if path.is_dir():
+            probe_folder(path, depth=depth, limit=limit, log=log)
+        else:
+            log(describe_file(path))
+            log(f"完整路徑：{path}")
+        if thumbs:
+            try:
+                made = render_thumbs(cfg, path, pages=pages)
+            except JobError as exc:
+                if len(targets) == 1:
+                    raise
+                log(f"（{path.name}：{exc}）")
+                continue
+            for sheet in made:
+                log(f"縮圖總覽：{sheet}")
+            sheets.extend(made)
     return sheets

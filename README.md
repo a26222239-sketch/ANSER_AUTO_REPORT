@@ -33,26 +33,27 @@
 | 一次性設定 | 把**投影片母片**（.pptx／.potx）傳給 Claude，並說明報告的固定格式 | 解析母片的所有版面，建立報告格式定義 |
 | 每次產生報告 | 把**掃描檔**傳給 Claude，說「幫我產生報告」 | 讀掃描檔 → 辨識內容 → 切圖 → 套母片 → 交付 PPTX → 在 git 記錄檔案資訊 |
 
-> **目前狀態**：機器人的功能已完成並通過測試；尚未匯入正式的投影片母片，也尚未實際連上公司 NAS。
+> **目前狀態**：機器人的功能已完成並通過測試；尚未匯入正式的投影片母片，也尚未實際讀到來源資料夾。
 
-## 串接公司 NAS 資料夾
+## 串接來源資料夾
 
-掃描檔的來源是公司 NAS 上的共用資料夾（路徑記在 `anser.yaml` 的 `source_root`）：
+掃描檔放在下列資料夾（記在 `anser.yaml` 的 `source_root`，可列多個，依序尋找）：
 
 ```
-\\ansernas03.anser-coding.com\ANSER\前瞻技術中心\Product_Verification_Dept\Ink_Application_Section\墨水驗證
+D:\備份資料\Eric\Coretech\Ink                （電腦 TPE-D120 的 D 槽）
+\\ansernas03.anser-coding.com\ANSER\前瞻技術中心\Product_Verification_Dept\Ink_Application_Section\墨水驗證   （公司 NAS）
 ```
 
-這個資料夾**只有公司網路內、有權限的電腦讀得到**，雲端主機連不進去。因此機器人要在這樣的電腦上執行：
+這些資料夾**只有在能開啟它們的電腦上才讀得到**，雲端主機讀不到。因此機器人要在那台電腦上執行：
 
-1. 在公司電腦安裝 **Claude 桌面版**，於 Claude Code 開啟這個 repo（第一次會把 repo 複製到電腦上）。
+1. 在那台電腦安裝（並更新到最新版的）**Claude 桌面版**，於 Claude Code 開啟這個 repo（第一次會把 repo 複製到電腦上）。
 2. 電腦需要 **Python 3.10 以上**；要產生投影片預覽圖另需 **LibreOffice**（沒有也能產生報告，只是少了預覽）。
-3. 對 Claude 說「幫我用墨水驗證資料夾裡的 ○○ 產生報告」。Claude 會依 `CLAUDE.md`：
+3. 對 Claude 說「幫我用 Ink 資料夾裡的 ○○ 產生報告」。Claude 會依 `CLAUDE.md`：
    先瀏覽資料夾 → 看縮圖挑出需要的檔案與頁 → 辨識、切圖、套母片 → 交付並記錄檔案資訊。
 
-機器人對 NAS 資料夾**只讀不寫**：大檔案留在原地，不會上傳、不會進 git；
+機器人對來源資料夾**只讀不寫**：大檔案留在原地，不會上傳、不會進 git；
 只有實際拿來辨識的頁面影像會送給 Claude 閱讀。報告預設存在這個 repo 的 `reports/`，
-如需同時存一份到 NAS，可在 `anser.yaml` 設定 `deliver.folder`。
+如需同時另存一份到別的資料夾，可在 `anser.yaml` 設定 `deliver.folder`。
 
 ## 功能
 
@@ -110,7 +111,7 @@ anser-report doctor                               # 檢查執行環境
 anser-report selftest                             # 用合成掃描檔跑完整流程，確認一切正常
 
 anser-report template import 母片.pptx --name 標準報告   # 匯入母片（一次性）
-anser-report probe                                # 列出來源資料夾（公司 NAS）
+anser-report probe                                # 列出來源資料夾
 anser-report probe "子資料夾/檔名.pdf" --thumbs    # 看某個檔案的頁數、尺寸與各頁縮圖
 anser-report new "子資料夾/檔名.pdf" --pages 1-10 --title "報告標題"   # 讀入掃描檔，產生標記圖
 anser-report zoom -p 1 --region T1                # 放大檢視某個區塊（或 --box x0,y0,x1,y1）
@@ -133,7 +134,7 @@ anser-report finalize                             # 寫入檔案資訊、更新�
 - 文字是否溢出版面是以估算判斷，交付前仍以預覽圖目視確認為準。
 - 自動偵測的候選區塊是「提案」：版面特殊時可能漏掉或框得不理想，此時改用座標指定範圍即可。
 - 二值化（純黑白）掃描檔中的照片只能偵測到深色部分；建議以灰階或彩色掃描。
-- 程式是在 Linux 上開發與測試的；在 Windows 上執行、以及實際讀取 NAS 網路路徑，尚未實測。
+- 程式是在 Linux 上開發與測試的；在 Windows 上執行、以及實際讀取 D 槽與 NAS 上的來源資料夾，尚未實測。
 
 ## 開發
 

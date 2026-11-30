@@ -464,16 +464,12 @@ def cmd_doctor(cfg: Config, args: argparse.Namespace) -> int:
     print(f"  {'✓' if soffice else '✗'} LibreOffice：{soffice or '找不到（無法產生預覽圖、無法讀 .ppt/.doc）'}")
     cjk = next((c for c in _CJK_FONT_CANDIDATES if Path(c).is_file()), None)
     print(f"  {'✓' if cjk else '⚠'} 中文字型：{cjk or '找不到（預覽圖的中文可能顯示為方框，不影響產出的 PPTX）'}")
-    from .ingest import source_root
+    from .ingest import is_reachable, source_roots
 
-    root = source_root(cfg)
-    if root is not None:
-        try:
-            reachable = root.is_dir()
-        except OSError:
-            reachable = False
+    for root in source_roots(cfg):
+        reachable = is_reachable(root)
         print(f"  {'✓' if reachable else '⚠'} 來源資料夾：{root}"
-              + ("" if reachable else "\n      目前連不到（公司內網的資料夾，需在公司網路內、有權限的電腦上執行）"))
+              + ("" if reachable else "\n      這台電腦目前讀不到（需在能開啟它的電腦上執行）"))
     formats = list_formats(cfg)
     print(f"  {'✓' if formats else '⚠'} 報告格式：{'、'.join(formats) if formats else '尚未匯入母片'}"
           + (f"（預設：{cfg.get('default_format')}）" if cfg.get("default_format") else ""))
@@ -523,8 +519,8 @@ def build_parser() -> argparse.ArgumentParser:
     report_opt(p)
 
     p = add("probe", cmd_probe, "探查來源資料夾或大檔案：清單、頁數、尺寸、縮圖（不讀入、不轉檔）")
-    p.add_argument("path", nargs="?", help="檔案或資料夾（省略時為 anser.yaml 的 source_root；"
-                                           "相對路徑找不到時會到 source_root 底下找）")
+    p.add_argument("path", nargs="?", help="檔案或資料夾（省略時為 anser.yaml 的 source_root，可有多個；"
+                                           "相對路徑找不到時會依序到各個來源資料夾底下找）")
     p.add_argument("--depth", type=int, default=2, help="資料夾往下列幾層（預設 2）")
     p.add_argument("--limit", type=int, default=60, help="每個資料夾最多列出幾個檔案（預設 60）")
     p.add_argument("--thumbs", action="store_true", help="產生低解析度縮圖總覽（PDF 各頁、多頁 TIFF、或資料夾內的影像）")

@@ -7,11 +7,14 @@ default_format: null
 # 報告編號與檔案資訊使用的時區
 timezone: Asia/Taipei
 
-# 掃描檔的來源資料夾（公司 NAS）。只有在公司網路內、有權限的電腦上才連得到。
-# - `anser-report probe` 不加參數時會列出這個資料夾
-# - 指令中的檔案路徑若不存在，會自動改到這個資料夾底下尋找
+# 掃描檔的來源資料夾（可列多個，依序尋找）。它們在使用者的電腦或公司內網上，
+# 只有在能開啟它們的電腦上才讀得到；雲端主機讀不到。
+# - `anser-report probe` 不加參數時會列出這些資料夾
+# - 指令中的檔案路徑若不存在，會依序到這些資料夾底下尋找
 #   例：anser-report new "子資料夾/檔名.pdf" --pages 1-10
-source_root: '\\ansernas03.anser-coding.com\ANSER\前瞻技術中心\Product_Verification_Dept\Ink_Application_Section\墨水驗證'
+source_root:
+  - 'D:\備份資料\Eric\Coretech\Ink'            # 電腦 TPE-D120 的 D 槽
+  - '\\ansernas03.anser-coding.com\ANSER\前瞻技術中心\Product_Verification_Dept\Ink_Application_Section\墨水驗證'   # 公司 NAS
 
 ingest:
   dpi: auto             # auto = 依掃描檔原始解析度（限制在 150–400）；也可填固定數字，例如 300

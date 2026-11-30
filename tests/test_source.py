@@ -115,11 +115,39 @@ def test_unreachable_source_root_is_explained(cfg, capsys):
     configure(cfg, source_root="\\\\ansernas99.example.invalid\\share\\墨水驗證")
     assert main(["probe"]) == 2
     err = capsys.readouterr().err
-    assert "連不到" in err and "公司網路內" in err
+    assert "連不到來源資料夾" in err and "能開啟它們的電腦" in err
     assert main(["new", "批次/報告.pdf"]) == 2
     assert "來源資料夾目前連不到" in capsys.readouterr().err
+    assert main(["probe", "批次/報告.pdf"]) == 2
+    assert "來源資料夾目前連不到" in capsys.readouterr().err
     assert main(["doctor"]) in (0, 1)
-    assert "目前連不到" in capsys.readouterr().out
+    assert "這台電腦目前讀不到" in capsys.readouterr().out
+
+
+def test_several_source_roots_are_searched_in_order(cfg, nas, tmp_path_factory):
+    """source_root 可列多個資料夾（例如電腦的 D 槽與公司 NAS）：讀不到的略過，讀得到的依序尋找。"""
+    local = tmp_path_factory.mktemp("d_drive") / "Ink"
+    (local / "2026Q3").mkdir(parents=True)
+    Image.new("L", (400, 300), 255).save(local / "2026Q3" / "scan_sample.pdf", "PDF")
+    Image.new("L", (400, 300), 255).save(local / "只有這裡有.png")
+    missing = "\\\\ansernas99.example.invalid\\share\\墨水驗證"
+
+    cfg = configure(cfg, source_root=[missing, str(local), str(nas)])
+    assert resolve_input("2026Q3/scan_sample.pdf", cfg) == local / "2026Q3" / "scan_sample.pdf"   # 先列的優先
+    assert resolve_input("照片", cfg) == nas / "照片"                                               # 前面沒有就往後找
+    assert resolve_input("只有這裡有.png", cfg) == local / "只有這裡有.png"
+
+    lines: list[str] = []
+    probe(cfg, log=lines.append)
+    text = "\n".join(lines)
+    assert "（連不到，略過：" in text and "ansernas99" in text
+    assert f"資料夾：{local}" in text and f"資料夾：{nas}" in text
+    assert text.index(f"資料夾：{local}") < text.index(f"資料夾：{nas}")
+
+    with pytest.raises(JobError) as error:
+        collect_inputs(["都沒有.pdf"], cfg)
+    message = str(error.value)
+    assert "也到來源資料夾找過" in message and "來源資料夾目前連不到" in message and "ansernas99" in message
 
 
 def test_probe_without_source_root(cfg):
