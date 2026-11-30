@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+.venv/
+
+# 報告工作區的中間產物（頁面影像、標記圖、放大圖）不進版控，隨時可由來源檔重建
+reports/*/work/
+reports/.current
+
+# 待處理的原始掃描檔預設不進版控（是否封存由 anser.yaml 的 archive.sources 決定）
+inbox/*
+!inbox/README.md
+
+# 版面預覽用的暫存簡報
+templates/*/_preview/
+
+# LibreOffice / Office / OS 暫存檔
+.~lock.*
+~$*
+.DS_Store
+Thumbs.db

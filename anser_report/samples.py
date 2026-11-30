@@ -1,0 +1,446 @@
+"""合成掃描檔產生器（測試與自我檢查用）。
+
+產生兩種常見的掃描頁——「報告頁」（照片、圖表、表格、印章、簽名）與「檢查表單」
+（整頁表格內嵌照片）——並模擬掃描的歪斜、雜訊、泛黃、陰影與黑邊。
+每一頁都附上各元素的真實位置 (truth)，讓測試可以驗證自動切圖的準確度。
+"""
+
+from __future__ import annotations
+
+import io
+from pathlib import Path
+from typing import Any
+
+import cv2
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+from .overlay import _CJK_FONT_CANDIDATES
+
+PAGE_W, PAGE_H = 1654, 2339          # A4 @ 200 dpi
+INK = (25, 25, 30)
+
+
+def _font(size: int) -> Any:
+    for candidate in _CJK_FONT_CANDIDATES:
+        if Path(candidate).is_file():
+            return ImageFont.truetype(candidate, size)
+    return ImageFont.load_default(size=size)
+
+
+def make_photo(width: int, height: int, seed: int = 0) -> Image.Image:
+    """合成一張像照片的影像：天空漸層、山、地面、建築與雜訊（上方有接近白色的亮區）。"""
+    rng = np.random.default_rng(seed)
+    yy = np.linspace(0, 1, height, dtype=np.float32)[:, None]
+    xx = np.linspace(0, 1, width, dtype=np.float32)[None, :]
+    sky_top = np.array([150, 190, 235], np.float32) + rng.uniform(-20, 20, 3)
+    sky_low = np.array([238, 242, 248], np.float32)
+    img = sky_top[None, None, :] * (1 - yy[..., None]) + sky_low[None, None, :] * yy[..., None]
+    img = np.repeat(img, width, axis=1) if img.shape[1] == 1 else img
+    img = np.ascontiguousarray(np.broadcast_to(img, (height, width, 3))).copy()
+
+    horizon = 0.55 + 0.08 * np.sin(xx * (6 + seed % 3) + seed) + 0.04 * np.sin(xx * 17 + seed * 2)
+    mountain = yy > horizon
+    shade = np.array([70, 95, 80], np.float32) + rng.uniform(-15, 15, 3)
+    img[mountain] = (shade[None, :] * (0.7 + 0.5 * (yy - horizon))[mountain][:, None]).clip(0, 255)
+
+    ground = yy > 0.78
+    ground_color = np.array([120, 105, 80], np.float32) + rng.uniform(-20, 20, 3)
+    img[np.broadcast_to(ground, (height, width))] = ground_color
+
+    pil = Image.fromarray(img.clip(0, 255).astype(np.uint8))
+    draw = ImageDraw.Draw(pil)
+    bx = int(width * (0.15 + 0.1 * (seed % 4)))
+    bw, bh = int(width * 0.28), int(height * 0.42)
+    by = int(height * 0.80) - bh
+    wall = tuple(int(v) for v in (185 + rng.uniform(-25, 25, 3)))
+    draw.rectangle([bx, by, bx + bw, by + bh], fill=wall, outline=(60, 60, 60), width=2)
+    for r in range(3):
+        for c in range(4):
+            wx = bx + int(bw * (0.1 + 0.22 * c))
+            wy = by + int(bh * (0.12 + 0.28 * r))
+            draw.rectangle([wx, wy, wx + int(bw * 0.13), wy + int(bh * 0.16)], fill=(55, 75, 105))
+    draw.ellipse([int(width * 0.72), int(height * 0.5), int(width * 0.9), int(height * 0.8)],
+                 fill=(45, 110, 60))
+    arr = np.asarray(pil).astype(np.float32)
+    arr += rng.normal(0, 6, arr.shape)
+    arr = cv2.GaussianBlur(arr, (0, 0), 1.0)
+    return Image.fromarray(arr.clip(0, 255).astype(np.uint8))
+
+
+def _paragraph(draw: ImageDraw.ImageDraw, x: int, y: int, text: str, font: Any,
+               width: int, line_height: int) -> int:
+    """逐字換行寫入段落，回傳段落底部的 y。"""
+    line = ""
+    for ch in text:
+        trial = line + ch
+        if draw.textlength(trial, font=font) > width and line:
+            draw.text((x, y), line, font=font, fill=INK)
+            y += line_height
+            line = ch
+        else:
+            line = trial
+    if line:
+        draw.text((x, y), line, font=font, fill=INK)
+        y += line_height
+    return y
+
+
+def _line_chart(draw: ImageDraw.ImageDraw, x: int, y: int, w: int, h: int, font: Any) -> None:
+    left, right, top, bottom = x + 90, x + w - 20, y + 50, y + h - 70
+    draw.text((x + w // 2 - 110, y + 4), "機房溫度趨勢 (°C)", font=font, fill=INK)
+    draw.line([(left, top), (left, bottom), (right, bottom)], fill=INK, width=3)
+    for i in range(6):
+        ty = bottom - i * (bottom - top) // 5
+        draw.line([(left - 8, ty), (left, ty)], fill=INK, width=2)
+        draw.text((left - 62, ty - 13), f"{18 + i * 2}", font=font, fill=INK)
+    months = ["1月", "3月", "5月", "7月", "9月", "11月"]
+    for i, label in enumerate(months):
+        tx = left + i * (right - left) // 5
+        draw.line([(tx, bottom), (tx, bottom + 8)], fill=INK, width=2)
+        draw.text((tx - 22, bottom + 14), label, font=font, fill=INK)
+    rng = np.random.default_rng(7)
+    for series, color in enumerate([(200, 40, 40), (30, 80, 190)]):
+        points = []
+        for i in range(11):
+            px = left + i * (right - left) // 10
+            py = bottom - int((0.25 + 0.5 * rng.random() + 0.12 * series) * (bottom - top) * 0.9)
+            points.append((px, py))
+        draw.line(points, fill=color, width=4)
+        for px, py in points:
+            draw.ellipse([px - 5, py - 5, px + 5, py + 5], fill=color)
+    draw.line([(right - 200, top + 12), (right - 160, top + 12)], fill=(200, 40, 40), width=4)
+    draw.text((right - 150, top - 2), "A 區", font=font, fill=INK)
+    draw.line([(right - 200, top + 46), (right - 160, top + 46)], fill=(30, 80, 190), width=4)
+    draw.text((right - 150, top + 32), "B 區", font=font, fill=INK)
+
+
+def _bar_chart(draw: ImageDraw.ImageDraw, x: int, y: int, w: int, h: int, font: Any) -> None:
+    left, right, top, bottom = x + 80, x + w - 20, y + 50, y + h - 70
+    draw.text((x + w // 2 - 90, y + 4), "各區設備數量", font=font, fill=INK)
+    draw.line([(left, top), (left, bottom), (right, bottom)], fill=INK, width=3)
+    values = [0.55, 0.85, 0.4, 0.7]
+    colors = [(70, 120, 200), (230, 140, 40), (90, 170, 90), (170, 90, 170)]
+    slot = (right - left) // len(values)
+    for i, (value, color) in enumerate(zip(values, colors)):
+        bx = left + i * slot + slot // 5
+        draw.rectangle([bx, bottom - int(value * (bottom - top)), bx + slot * 3 // 5, bottom - 2],
+                       fill=color)
+        draw.text((bx + 8, bottom + 14), "甲乙丙丁"[i] + "區", font=font, fill=INK)
+    for i in range(5):
+        ty = bottom - i * (bottom - top) // 4
+        draw.line([(left - 8, ty), (left, ty)], fill=INK, width=2)
+        draw.text((left - 56, ty - 13), f"{i * 25}", font=font, fill=INK)
+
+
+def _table(draw: ImageDraw.ImageDraw, x: int, y: int, w: int, rows: list[list[str]], font: Any,
+           row_h: int = 54, widths: list[float] | None = None) -> tuple[int, int, int, int]:
+    cols = len(rows[0])
+    widths = widths or [1 / cols] * cols
+    xs = [x]
+    for f in widths:
+        xs.append(xs[-1] + int(w * f))
+    xs[-1] = x + w
+    draw.rectangle([x, y, x + w, y + row_h], fill=(222, 226, 232))
+    for r, row in enumerate(rows):
+        for c, cell in enumerate(row):
+            draw.text((xs[c] + 14, y + r * row_h + 12), cell, font=font, fill=INK)
+    for r in range(len(rows) + 1):
+        draw.line([(x, y + r * row_h), (x + w, y + r * row_h)], fill=INK, width=2)
+    for vx in xs:
+        draw.line([(vx, y), (vx, y + len(rows) * row_h)], fill=INK, width=2)
+    return x, y, x + w, y + len(rows) * row_h
+
+
+def _stamp(img: Image.Image, cx: int, cy: int, radius: int, text: str) -> tuple[int, int, int, int]:
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+    red = (205, 30, 40, 215)
+    draw.ellipse([cx - radius, cy - radius, cx + radius, cy + radius], outline=red, width=7)
+    draw.ellipse([cx - radius + 16, cy - radius + 16, cx + radius - 16, cy + radius - 16],
+                 outline=red, width=3)
+    font = _font(int(radius * 0.42))
+    tw = draw.textlength(text, font=font)
+    draw.text((cx - tw / 2, cy - radius * 0.28), text, font=font, fill=red)
+    img.paste(Image.alpha_composite(img.convert("RGBA"), layer).convert("RGB"))
+    return cx - radius, cy - radius, cx + radius, cy + radius
+
+
+def _signature(draw: ImageDraw.ImageDraw, x: int, y: int, w: int, h: int, seed: int = 3
+               ) -> tuple[int, int, int, int]:
+    rng = np.random.default_rng(seed)
+    t = np.linspace(0, 1, 160)
+    px = x + t * w
+    py = y + h / 2 + (np.sin(t * 22 + rng.random() * 3) * 0.32 + np.sin(t * 9) * 0.18) * h * (0.6 + 0.4 * np.sin(t * 5))
+    pts = [(float(a), float(b)) for a, b in zip(px, py)]
+    draw.line(pts, fill=(25, 45, 140), width=4, joint="curve")
+    return int(px.min()), int(py.min()), int(px.max()), int(py.max())
+
+
+def page_report() -> tuple[Image.Image, dict[str, list[int]]]:
+    """報告頁：標題、內文、兩張照片、折線圖、長條圖、表格、簽名、印章。"""
+    img = Image.new("RGB", (PAGE_W, PAGE_H), (255, 255, 255))
+    draw = ImageDraw.Draw(img)
+    truth: dict[str, list[int]] = {}
+    title_font, body, small = _font(64), _font(30), _font(26)
+
+    draw.text((150, 130), "ANSER 設備巡檢報告", font=title_font, fill=INK)
+    draw.text((150, 236), "報告編號：A-2026-1130　　檢查日期：2026/11/30　　檢查人員：王小明",
+              font=body, fill=INK)
+    draw.line([(150, 290), (PAGE_W - 150, 290)], fill=INK, width=3)
+    y = _paragraph(draw, 150, 320,
+                   "本次巡檢範圍為三樓資訊機房與一樓配電室，共檢查設備四十二項。機房溫溼度皆在標準範圍內，"
+                   "不斷電系統電池已使用滿三年，建議於下一季安排更換；配電盤第二迴路端子有輕微變色，"
+                   "已拍照記錄並通知廠商於兩週內複檢。其餘項目均正常，詳細數據請參閱下方圖表與附表。",
+                   body, PAGE_W - 300, 46)
+
+    y += 30
+    for n, (px, seed) in enumerate([(150, 1), (860, 5)]):
+        photo = make_photo(644, 430, seed)
+        img.paste(photo, (px, y))
+        truth[f"photo{n + 1}"] = [px, y, px + 644, y + 430]
+        draw.text((px + 200, y + 446), f"圖 {n + 1}　{'機房現況' if n == 0 else '配電盤端子'}",
+                  font=small, fill=INK)
+    y += 430 + 100
+
+    y = _paragraph(draw, 150, y,
+                   "由圖三可見，A 區全年溫度變化較 B 區平緩；七月因冷氣主機保養停機兩日，溫度曾短暫升高。"
+                   "圖四為各區納管設備數量，乙區最多，丙區最少。",
+                   body, PAGE_W - 300, 46)
+    y += 30
+    _line_chart(draw, 150, y, 720, 470, small)
+    truth["line_chart"] = [150, y, 870, y + 470]
+    _bar_chart(draw, 930, y, 574, 470, small)
+    truth["bar_chart"] = [930, y, 1504, y + 470]
+    draw.text((390, y + 480), "圖 3　溫度趨勢", font=small, fill=INK)
+    draw.text((1120, y + 480), "圖 4　設備數量", font=small, fill=INK)
+    y += 470 + 80
+
+    rows = [["項目", "標準值", "量測值", "判定", "備註"],
+            ["機房溫度", "18–27 °C", "23.4 °C", "合格", ""],
+            ["相對溼度", "40–60 %", "52 %", "合格", ""],
+            ["UPS 電池", "≥ 80 %", "71 %", "待改善", "建議更換"],
+            ["接地電阻", "≤ 10 Ω", "3.2 Ω", "合格", ""]]
+    truth["table"] = list(_table(draw, 150, y, PAGE_W - 300, rows, small,
+                                 widths=[0.22, 0.2, 0.2, 0.16, 0.22]))
+    y = truth["table"][3] + 50
+
+    draw.text((150, y + 40), "檢查人員：", font=body, fill=INK)
+    truth["signature"] = list(_signature(draw, 320, y + 10, 330, 100))
+    draw.text((960, y + 40), "主管核章：", font=body, fill=INK)
+    truth["stamp"] = list(_stamp(img, 1250, y + 60, 86, "核准"))
+    draw = ImageDraw.Draw(img)
+    draw.text((PAGE_W // 2 - 40, PAGE_H - 110), "－ 1 －", font=small, fill=INK)
+    return img, truth
+
+
+def page_form() -> tuple[Image.Image, dict[str, list[int]]]:
+    """檢查表單：整頁表格，內含 2×2 現場照片、簽名與印章。"""
+    img = Image.new("RGB", (PAGE_W, PAGE_H), (255, 255, 255))
+    draw = ImageDraw.Draw(img)
+    truth: dict[str, list[int]] = {}
+    head, body, small = _font(48), _font(30), _font(26)
+    x0, x1, y = 120, PAGE_W - 120, 130
+
+    def hline(yy: int, a: int = x0, b: int = x1) -> None:
+        draw.line([(a, yy), (b, yy)], fill=INK, width=3)
+
+    def vline(xx: int, a: int, b: int) -> None:
+        draw.line([(xx, a), (xx, b)], fill=INK, width=3)
+
+    top = y
+    hline(y)
+    draw.rectangle([x0, y, x1, y + 100], fill=(225, 228, 233))
+    draw.text((PAGE_W // 2 - 190, y + 22), "設備檢查紀錄表", font=head, fill=INK)
+    y += 100
+    hline(y)
+    mid = (x0 + x1) // 2
+    info = [("設備名稱", "不斷電系統 UPS-03", "設備編號", "E-2031"),
+            ("檢查日期", "2026 年 11 月 30 日", "檢查人員", "陳大文")]
+    for row in info:
+        cells = [x0, x0 + 220, mid, mid + 220, x1]
+        for c, text in enumerate(row):
+            draw.text((cells[c] + 16, y + 16), text, font=body, fill=INK)
+        for cx in cells[1:-1]:
+            vline(cx, y, y + 70)
+        y += 70
+        hline(y)
+
+    items = [["檢查項目", "檢查標準", "結果", "備註"],
+             ["外觀檢查", "無破損、無鏽蝕", "正常", ""],
+             ["輸入電壓", "220 V ± 10 %", "218 V", ""],
+             ["電池電壓", "≥ 12.0 V", "11.6 V", "偏低"],
+             ["散熱風扇", "運轉無異音", "正常", ""],
+             ["告警紀錄", "無未處理告警", "1 筆", "已排除"]]
+    cols = [x0, x0 + 330, x0 + 800, x0 + 1060, x1]
+    draw.rectangle([x0, y, x1, y + 62], fill=(235, 237, 240))
+    grid_top = y
+    for row in items:
+        for c, text in enumerate(row):
+            draw.text((cols[c] + 16, y + 14), text, font=small, fill=INK)
+        y += 62
+        hline(y)
+    for cx in cols[1:-1]:
+        vline(cx, grid_top, y)
+
+    draw.text((x0 + 16, y + 12), "現場照片", font=body, fill=INK)
+    y += 60
+    hline(y)
+    cell_h, labels = 500, ["正面", "背面", "電池組", "銘牌"]
+    for r in range(2):
+        for c in range(2):
+            cx0 = x0 if c == 0 else mid
+            pw, ph = (mid - x0) - 60, cell_h - 90
+            px, py = cx0 + 30, y + 20
+            img.paste(make_photo(pw, ph, 10 + r * 2 + c), (px, py))
+            truth[f"photo{r * 2 + c + 1}"] = [px, py, px + pw, py + ph]
+            draw.text((cx0 + (mid - x0) // 2 - 40, y + cell_h - 56), labels[r * 2 + c],
+                      font=small, fill=INK)
+        vline(mid, y, y + cell_h)
+        y += cell_h
+        hline(y)
+
+    draw.text((x0 + 16, y + 50), "檢查人員簽名", font=body, fill=INK)
+    truth["signature"] = list(_signature(draw, x0 + 260, y + 20, 330, 100, seed=9))
+    draw.text((mid + 16, y + 50), "主管核章", font=body, fill=INK)
+    truth["stamp"] = list(_stamp(img, mid + 420, y + 72, 62, "已核"))
+    draw = ImageDraw.Draw(img)
+    vline(mid, y, y + 145)
+    y += 145
+    draw.line([(x0, y), (x1, y)], fill=INK, width=3)
+    draw.line([(x0, top), (x0, y)], fill=INK, width=3)
+    draw.line([(x1, top), (x1, y)], fill=INK, width=3)
+    truth["table"] = [x0, top, x1, y]
+    return img, truth
+
+
+def scanify(img: Image.Image, angle: float = 1.2, seed: int = 0, border: bool = True,
+            jpeg_quality: int = 72) -> Image.Image:
+    """模擬掃描：泛黃紙色、照明不均、模糊、雜訊、歪斜、掃描黑邊與 JPEG 壓縮。"""
+    rng = np.random.default_rng(seed)
+    arr = np.asarray(img.convert("RGB")).astype(np.float32)
+    paper = np.array([248, 245, 236], np.float32)
+    arr = arr * (paper / 255.0)[None, None, :]
+    h, w = arr.shape[:2]
+    falloff = 1.0 - 0.07 * np.linspace(0, 1, w, dtype=np.float32)[None, :, None] ** 2
+    arr *= falloff
+    arr = cv2.GaussianBlur(arr, (0, 0), 0.7)
+    arr += rng.normal(0, 3.0, arr.shape).astype(np.float32)
+    arr = arr.clip(0, 255).astype(np.uint8)
+
+    if abs(angle) > 1e-6:
+        matrix = cv2.getRotationMatrix2D((w / 2, h / 2), angle, 1.0)
+        fill = (60, 58, 55) if border else (248, 245, 236)
+        arr = cv2.warpAffine(arr, matrix, (w, h), flags=cv2.INTER_CUBIC,
+                             borderMode=cv2.BORDER_CONSTANT, borderValue=fill)
+    if border:
+        arr[:14] = (40, 40, 40)
+        arr[:, -10:] = (55, 55, 55)
+    buffer = io.BytesIO()
+    Image.fromarray(arr).save(buffer, "JPEG", quality=jpeg_quality)
+    buffer.seek(0)
+    return Image.open(buffer).convert("RGB")
+
+
+def write_samples(outdir: str | Path, scanned: bool = True) -> dict[str, Any]:
+    """寫出範例掃描檔：``scan_sample.pdf``（兩頁）與 ``scan_form.jpg``（單頁影像）。"""
+    out = Path(outdir)
+    out.mkdir(parents=True, exist_ok=True)
+    report, truth_report = page_report()
+    form, truth_form = page_form()
+    if scanned:
+        report_scan = scanify(report, angle=1.3, seed=1)
+        form_scan = scanify(form, angle=-0.9, seed=2)
+    else:
+        report_scan, form_scan = report, form
+    pdf_path = out / "scan_sample.pdf"
+    report_scan.save(pdf_path, "PDF", resolution=200.0, save_all=True, append_images=[form_scan])
+    jpg_path = out / "scan_form.jpg"
+    form_scan.save(jpg_path, "JPEG", quality=85, dpi=(200, 200))
+    clean_report = out / "clean_report.png"
+    clean_form = out / "clean_form.png"
+    report.save(clean_report)
+    form.save(clean_form)
+    return {
+        "pdf": pdf_path,
+        "jpg": jpg_path,
+        "clean_report": clean_report,
+        "clean_form": clean_form,
+        "truth": {"report": truth_report, "form": truth_form},
+    }
+
+
+def make_template(path: str | Path, with_samples: bool = True) -> Path:
+    """產生一份測試用母片：16:9、中文版面配置名稱、母片上有色帶與標誌文字，
+    並可附兩張範例頁（含 ``{{標記}}``、具名圖片、文字方塊與表格），用來測試各種套版方式。"""
+    from pptx import Presentation
+    from pptx.dml.color import RGBColor
+    from pptx.enum.shapes import MSO_SHAPE
+    from pptx.util import Emu, Pt
+
+    prs = Presentation()
+    old_w = int(prs.slide_width)
+    new_w = 12192000                      # 16:9
+    factor = new_w / old_w
+    prs.slide_width = Emu(new_w)
+    for master in prs.slide_masters:
+        holders = [master, *master.slide_layouts]
+        for holder in holders:
+            for shape in holder.shapes:
+                xfrm = shape._element.xpath("./p:spPr/a:xfrm")
+                if xfrm:
+                    shape.left = Emu(int(shape.left * factor))
+                    shape.width = Emu(int(shape.width * factor))
+
+    # python-pptx 不能直接在母片上新增圖形：先畫在暫用的投影片上，再把 XML 搬到母片
+    master = prs.slide_masters[0]
+    scratch = prs.slides.add_slide(prs.slide_layouts[6])
+    band = scratch.shapes.add_shape(MSO_SHAPE.RECTANGLE, Emu(0), Emu(0), Emu(new_w), Emu(190000))
+    band.name = "頂部色帶"
+    band.fill.solid()
+    band.fill.fore_color.rgb = RGBColor(0x1F, 0x4E, 0x79)
+    band.line.fill.background()
+    logo = scratch.shapes.add_textbox(Emu(new_w - 2300000), Emu(6400000), Emu(2100000), Emu(320000))
+    logo.name = "公司標誌"
+    logo.text_frame.text = "ANSER"
+    run = logo.text_frame.paragraphs[0].runs[0]
+    run.font.size, run.font.bold = Pt(16), True
+    run.font.color.rgb = RGBColor(0x1F, 0x4E, 0x79)
+    for shape in (band, logo):
+        element = shape._element
+        element.getparent().remove(element)
+        master.shapes._spTree.insert_element_before(element, "p:extLst")
+    scratch_id = prs.slides._sldIdLst[-1]
+    prs.part.drop_rel(scratch_id.rId)
+    prs.slides._sldIdLst.remove(scratch_id)
+
+    names = {0: "封面", 1: "標題及內容", 3: "兩欄內容", 5: "只有標題", 6: "空白", 8: "圖片與說明"}
+    for index, name in names.items():
+        prs.slide_layouts[index].name = name
+
+    if with_samples:
+        cover = prs.slides.add_slide(prs.slide_layouts[0])
+        cover.shapes.title.text = "{{報告標題}}"
+        cover.placeholders[1].text = "{{日期}}　{{單位}}"
+
+        page = prs.slides.add_slide(prs.slide_layouts[5])
+        page.shapes.title.text = "{{標題}}"
+        photo = make_photo(640, 420, seed=3)
+        buffer = io.BytesIO()
+        photo.save(buffer, "PNG")
+        buffer.seek(0)
+        picture = page.shapes.add_picture(buffer, Emu(600000), Emu(1500000), Emu(5200000), Emu(3600000))
+        picture.name = "現場照片"
+        note = page.shapes.add_textbox(Emu(6100000), Emu(1500000), Emu(5400000), Emu(1200000))
+        note.name = "說明文字"
+        note.text_frame.word_wrap = True
+        note.text_frame.text = "{{說明}}"
+        note.text_frame.paragraphs[0].runs[0].font.size = Pt(18)
+        frame = page.shapes.add_table(3, 3, Emu(6100000), Emu(2900000), Emu(5400000), Emu(1200000))
+        frame.name = "檢查表"
+        for c, header in enumerate(["項目", "結果", "備註"]):
+            frame.table.cell(0, c).text = header
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    prs.save(str(path))
+    return path
