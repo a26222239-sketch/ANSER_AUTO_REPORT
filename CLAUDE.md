@@ -14,6 +14,27 @@ anser-report doctor      # 套件、LibreOffice、中文字型、已匯入的報
 
 `anser-report template list` 沒有任何格式時，表示還沒收到母片：請使用者提供，不要自行設計版面。
 
+## 來源資料夾（公司 NAS）
+
+掃描檔放在公司 NAS，路徑記在 `anser.yaml` 的 `source_root`：
+
+`\\ansernas03.anser-coding.com\ANSER\前瞻技術中心\Product_Verification_Dept\Ink_Application_Section\墨水驗證`
+
+- **只有公司網路內、有權限的電腦讀得到**。`anser-report doctor` 會顯示目前連不連得到。
+  - 在雲端工作階段連不到是正常的：需要透過使用者的電腦（若有 `list_computer_folders`／`request_computer_folder`
+    工具就用它請求連線；沒有可連線的電腦時，請使用者在公司電腦上的 Claude 桌面版開工作階段）。
+  - **連不到就停下來說明，不要用假資料或猜測代替。**
+- 檔案很大、很多，所以**先探查、再挑選、只讀需要的頁**：
+  1. `anser-report probe`（列出來源資料夾；`--depth 3`、`--limit 200` 可看更深更多）
+  2. `anser-report probe "子資料夾/檔名.pdf" --thumbs`（頁數、尺寸，並產生各頁縮圖總覽到 `inbox/_probe/`）
+     —— 影像資料夾也可以 `--thumbs` 看縮圖
+  3. `anser-report new "子資料夾/檔名.pdf" --pages 3-12 --title "…"`（相對路徑會自動到來源資料夾底下找）
+  - PDF 一次超過 `ingest.max_pages`（預設 40 頁）會被擋下：用 `--pages` 指定範圍；確實需要全部才加 `--all-pages`。
+  - 超大影像（高解析度掃描）讀入時會自動縮到 `ingest.max_long_side`；需要更高解析度時再調整該設定。
+- **來源資料夾唯讀**：不在裡面新增、修改、搬移或刪除任何東西。工作檔與報告都寫在這個 repo 的 `reports/`。
+  使用者明確要求把報告存回 NAS 時，才用 `anser-report finalize --copy-to "<資料夾>"`（或設定 `deliver.folder`）。
+- NAS 上的原始檔不進 git；檔案資訊只記錄它的完整路徑、大小與 SHA-256。
+
 ## 收到「投影片母片」時（一次性）
 
 1. `anser-report template import <母片檔> --name <格式名稱>`
@@ -27,7 +48,7 @@ anser-report doctor      # 套件、LibreOffice、中文字型、已匯入的報
 
 ## 收到「掃描檔」時（標準流程）
 
-1. **讀入**：把檔案放到 `inbox/`，然後
+1. **讀入**：檔案在 NAS 上就直接指定（見上一節）；使用者上傳到對話的檔案則放到 `inbox/`，然後
    `anser-report new inbox/<檔案> --title "<報告標題>"`
 2. **視覺辨識**（用 Read 工具看圖）
    - `work/overview.png`：先看全部頁面的方向與類型。方向不對：`anser-report rotate -p N --angle 90`。
@@ -68,7 +89,8 @@ anser-report doctor      # 套件、LibreOffice、中文字型、已匯入的報
 
 | 指令 | 用途 |
 |---|---|
-| `new <檔…> --title T` | 建立報告：讀入掃描檔、校正歪斜、偵測區塊、產生標記圖 |
+| `probe [路徑] [--thumbs] [--depth N]` | 探查來源資料夾或大檔案：清單、頁數、尺寸、縮圖（不讀入） |
+| `new <檔…> --title T [--pages 1-10]` | 建立報告：讀入掃描檔、校正歪斜、偵測區塊、產生標記圖 |
 | `add <檔…>` | 在目前的報告追加掃描檔 |
 | `status`／`list` | 目前報告的頁面、區塊、切圖與進度／所有報告 |
 | `view -p N [--text-labels] [--size 2200]` | 重畫標記圖（文字區塊也標編號、放大尺寸） |
@@ -77,15 +99,17 @@ anser-report doctor      # 套件、LibreOffice、中文字型、已匯入的報
 | `crop -p N --region F1`｜`--box …` | 單獨切圖試看（build 會自動切，通常不必手動） |
 | `template import`｜`list`｜`show` | 匯入母片／列出格式／顯示類型與欄位 |
 | `build [--no-preview]` | 依 spec.json 切圖、產生 PPTX、輸出預覽 |
-| `finalize [--commit]` | 寫入 manifest.json、更新 `reports/INDEX.md` |
+| `finalize [--commit] [--copy-to 資料夾]` | 寫入 manifest.json、更新 `reports/INDEX.md`（可另存一份 PPTX 到指定資料夾） |
 | `doctor`／`selftest` | 檢查環境／用合成掃描檔跑完整流程 |
 
 `-r <報告編號>` 可指定報告；省略時為最近使用的那一份。`-p` 接受 `1-3,5`。
 
 ## 修改程式時
 
-- 架構：`ingest`（讀檔）→ `preprocess`（歪斜）→ `layout`（找區塊）→ `overlay`（標記圖）→ `crop`（切圖與貼齊）
+- 架構：`probe`（探查）→ `ingest`（讀檔）→ `preprocess`（歪斜）→ `layout`（找區塊）→ `overlay`（標記圖）→ `crop`（切圖與貼齊）
   → `template`（母片解析）→ `builder`（套版）→ `render`（預覽）→ `manifest`（檔案資訊）；`cli` 串接全部。
+- 程式要能在使用者的 Windows 電腦上跑：路徑一律用 `pathlib`、開 PDF 用 `imgio.open_pdf`、讀寫影像用 `imgio`
+  （這樣網路磁碟與中文路徑才不會出錯），不要寫死 `/` 或 Linux 專用指令。
 - 改完一定跑 `pytest`（約 1 分鐘）。測試用的模擬掃描頁在 `anser_report/samples.py`，附有各元素的真實位置。
 - 版面分析或貼齊在真實掃描檔上表現不佳時：`anser-report detect -p N --debug` 會輸出各階段的遮罩到 `work/debug/`；
   修正後把該情境加進 `samples.py` 與測試，避免之後改壞。

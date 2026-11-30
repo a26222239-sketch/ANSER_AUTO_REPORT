@@ -79,8 +79,24 @@ def archive_sources(job: Job, cfg: Config) -> dict[str, str]:
     return archived
 
 
-def write_manifest(job: Job, cfg: Config) -> Path:
-    """寫出檔案資訊。需先完成 `anser-report build`。"""
+def deliver_copy(output: Path, folder: str | Path) -> Path:
+    """把報告複製到指定資料夾（例如 NAS 上的報告資料夾），回傳複製後的路徑。"""
+    target_dir = Path(str(folder))
+    try:
+        target_dir.mkdir(parents=True, exist_ok=True)
+        target = target_dir / output.name
+        shutil.copyfile(output, target)
+    except OSError as exc:
+        raise JobError(f"無法把報告複製到 {target_dir}：{exc}\n"
+                       "（若這是公司內網的資料夾，需在公司網路內、有寫入權限的電腦上執行）") from exc
+    return target
+
+
+def write_manifest(job: Job, cfg: Config, copy_to: str | Path | None = None) -> Path:
+    """寫出檔案資訊。需先完成 `anser-report build`。
+
+    ``copy_to``（或設定的 ``deliver.folder``）有值時，另外複製一份 PPTX 過去，並記在檔案資訊裡。
+    """
     build = job.data.get("build")
     if not build:
         raise JobError("這份報告還沒有產生 PPTX，請先執行 `anser-report build`。")
@@ -106,6 +122,8 @@ def write_manifest(job: Job, cfg: Config) -> Path:
             spec_title = ""
     title = spec_title or job.data.get("title", "")
     preview = job.preview_dir / "sheet.jpg"
+    destination = copy_to or cfg.get("deliver.folder")
+    delivered = str(deliver_copy(output, destination)) if destination else None
 
     manifest: dict[str, Any] = {
         "schema": SCHEMA,
@@ -120,8 +138,8 @@ def write_manifest(job: Job, cfg: Config) -> Path:
             "sha256": sha256_file(template_path) if template_path.is_file() else None,
         },
         "sources": [
-            {"name": s["name"], "kind": s["kind"], "bytes": s["bytes"], "sha256": s["sha256"],
-             "pages": s["pages"], "archived": archived.get(s["name"])}
+            {"name": s["name"], "path": s.get("path"), "kind": s["kind"], "bytes": s["bytes"],
+             "sha256": s["sha256"], "pages": s["pages"], "archived": archived.get(s["name"])}
             for s in job.data["sources"]
         ],
         "pages": [
@@ -149,6 +167,7 @@ def write_manifest(job: Job, cfg: Config) -> Path:
             "slides": len(build["slides"]),
         },
         "preview": job.rel(preview) if preview.is_file() else None,
+        "delivered_to": delivered,
         "warnings": build.get("warnings", []),
     }
     path = job.root / MANIFEST

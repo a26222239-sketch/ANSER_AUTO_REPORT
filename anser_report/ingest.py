@@ -16,7 +16,7 @@ import numpy as np
 from PIL import Image, ImageOps
 
 from .config import Config
-from .imgio import from_pil, sha256_file, write_png
+from .imgio import from_pil, open_pdf, sha256_file, write_png
 from .job import Job, JobError
 from .preprocess import estimate_skew, rotate_image
 
@@ -32,11 +32,52 @@ def _natural_key(path: Path) -> list[Any]:
     return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", path.name)]
 
 
-def collect_inputs(paths: list[str | Path]) -> list[Path]:
-    """展開資料夾並依自然順序排序（scan_2 排在 scan_10 前面）。"""
+def source_root(cfg: Config | None) -> Path | None:
+    """設定的來源資料夾（例如公司 NAS 上的共用資料夾）；未設定時為 None。"""
+    root = cfg.get("source_root") if cfg is not None else None
+    return Path(str(root)) if root else None
+
+
+def resolve_input(raw: str | Path, cfg: Config | None = None) -> Path:
+    """解析使用者給的路徑：先照原樣找，找不到再到來源資料夾底下找。"""
+    path = Path(raw)
+    try:
+        if path.exists():
+            return path
+    except OSError:
+        pass
+    root = source_root(cfg)
+    if root is not None and not path.is_absolute():
+        candidate = root / path
+        try:
+            if candidate.exists():
+                return candidate
+        except OSError:
+            pass
+    return path
+
+
+def _not_found(path: Path, cfg: Config | None) -> JobError:
+    root = source_root(cfg)
+    hint = ""
+    if root is not None:
+        try:
+            reachable = root.exists()
+        except OSError:
+            reachable = False
+        hint = (f"\n（也到來源資料夾找過：{root}）" if reachable else
+                f"\n（來源資料夾目前連不到：{root}\n　它在公司內網，只有公司網路內、有權限的電腦才能存取。）")
+    return JobError(f"找不到檔案或資料夾：{path}{hint}")
+
+
+def collect_inputs(paths: list[str | Path], cfg: Config | None = None) -> list[Path]:
+    """展開資料夾並依自然順序排序（scan_2 排在 scan_10 前面）。
+
+    路徑不存在時，會改到設定的來源資料夾 (``source_root``) 底下尋找。
+    """
     out: list[Path] = []
     for raw in paths:
-        path = Path(raw)
+        path = resolve_input(raw, cfg)
         if path.is_dir():
             found = [p for p in path.iterdir()
                      if p.is_file() and p.suffix.lower() in SUPPORTED_EXTS
@@ -48,7 +89,7 @@ def collect_inputs(paths: list[str | Path]) -> list[Path]:
                                f"{'、'.join(sorted(SUPPORTED_EXTS))}）")
             out.append(path)
         else:
-            raise JobError(f"找不到檔案或資料夾：{path}")
+            raise _not_found(path, cfg)
     if not out:
         raise JobError("沒有找到任何可處理的掃描檔")
     return out
@@ -104,10 +145,12 @@ def _iter_pdf(path: Path, dpi_setting: Any, max_long_side: int, wanted: set[int]
     import pypdfium2 as pdfium
 
     try:
-        pdf = pdfium.PdfDocument(str(path), password=password)
+        pdf = open_pdf(path, password)
     except pdfium.PdfiumError as exc:
         hint = "（若檔案有密碼保護，請用 --password 提供密碼）" if "assword" in str(exc) else ""
         raise JobError(f"無法開啟 PDF：{path.name}：{exc}{hint}") from exc
+    except OSError as exc:
+        raise JobError(f"無法讀取檔案：{path}：{exc}") from exc
     try:
         total = len(pdf)
         for number in range(1, total + 1):
@@ -144,6 +187,22 @@ def _iter_pdf(path: Path, dpi_setting: Any, max_long_side: int, wanted: set[int]
         pdf.close()
 
 
+def pdf_page_count(path: Path, password: str | None = None) -> int:
+    import pypdfium2 as pdfium
+
+    try:
+        pdf = open_pdf(path, password)
+    except pdfium.PdfiumError as exc:
+        hint = "（若檔案有密碼保護，請用 --password 提供密碼）" if "assword" in str(exc) else ""
+        raise JobError(f"無法開啟 PDF：{path.name}：{exc}{hint}") from exc
+    except OSError as exc:
+        raise JobError(f"無法讀取檔案：{path}：{exc}") from exc
+    try:
+        return len(pdf)
+    finally:
+        pdf.close()
+
+
 # ---------------------------------------------------------------- 影像
 def _image_dpi(im: Image.Image) -> float | None:
     info = im.info.get("dpi")
@@ -169,13 +228,31 @@ def _iter_image(path: Path, max_long_side: int, wanted: set[int] | None) -> Iter
                 continue
             im.seek(number - 1)
             dpi = _image_dpi(im)
-            arr = from_pil(ImageOps.exif_transpose(im))
+            full_long = max(im.size)
+            frame: Image.Image = im
+            if full_long > 2 * max_long_side:
+                # 超大影像（高解析度掃描）：解碼時就先縮小，避免一次佔用數 GB 記憶體
+                if total == 1:
+                    try:
+                        im.draft(im.mode if im.mode in ("L", "RGB") else "RGB",
+                                 (max_long_side, max_long_side))       # JPEG 可直接以 1/2、1/4、1/8 解碼
+                    except Exception:
+                        pass
+                step = max(im.size) // max_long_side
+                if step >= 2:
+                    try:
+                        frame = im.reduce(step)
+                    except MemoryError as exc:
+                        raise JobError(f"{path.name} 太大（{im.size[0]}×{im.size[1]} 像素），"
+                                       "這台電腦的記憶體不足以開啟。") from exc
+            arr = from_pil(ImageOps.exif_transpose(frame))
             h, w = arr.shape[:2]
             if max(h, w) > max_long_side:
                 factor = max_long_side / max(h, w)
                 arr = cv2.resize(arr, (int(round(w * factor)), int(round(h * factor))),
                                  interpolation=cv2.INTER_AREA)
-                dpi = dpi * factor if dpi else None
+            if dpi and max(arr.shape[:2]) != full_long:
+                dpi = dpi * max(arr.shape[:2]) / full_long          # 縮小後的等效解析度
             estimated = dpi is None
             if dpi is None:  # 沒有解析度資訊時，以 A4 長邊估算
                 dpi = max(arr.shape[:2]) / 11.69
@@ -187,15 +264,30 @@ def _iter_image(path: Path, max_long_side: int, wanted: set[int] | None) -> Iter
 # ---------------------------------------------------------------- 主流程
 def ingest(job: Job, cfg: Config, paths: list[str | Path], dpi: Any = None,
            pages: str | None = None, password: str | None = None,
-           deskew: bool | None = None, log: Log = print) -> list[int]:
-    """把掃描檔轉成頁面影像並登錄到工作區，回傳新增的頁碼（從 1 起算）。"""
+           deskew: bool | None = None, all_pages: bool = False, log: Log = print) -> list[int]:
+    """把掃描檔轉成頁面影像並登錄到工作區，回傳新增的頁碼（從 1 起算）。
+
+    頁數很多的 PDF 預設不會整份讀入（上限 ``ingest.max_pages``）：請用 ``pages`` 指定範圍，
+    或以 ``all_pages=True`` 明確要求全部處理。
+    """
     dpi_setting = dpi if dpi is not None else cfg.get("ingest.dpi", "auto")
     max_long_side = int(cfg.get("ingest.max_long_side", 6000))
     do_deskew = cfg.get("ingest.deskew", True) if deskew is None else deskew
     wanted = parse_page_ranges(pages)
     added: list[int] = []
 
-    for path in collect_inputs(paths):
+    max_pages = int(cfg.get("ingest.max_pages", 40) or 0)
+    inputs = collect_inputs(paths, cfg)
+    for path in inputs:                                # 先檢查頁數，避免處理到一半才發現太大
+        if path.suffix.lower() in PDF_EXTS and max_pages and not all_pages:
+            total = pdf_page_count(path, password)
+            selected = total if wanted is None else sum(1 for n in wanted if n <= total)
+            if selected > max_pages:
+                raise JobError(
+                    f"{path.name} 共 {total} 頁，這次要處理 {selected} 頁，超過一次處理的上限（{max_pages} 頁）。\n"
+                    f"請先看縮圖：anser-report probe \"{path}\" --thumbs\n"
+                    "再用 --pages 指定需要的頁（例如 --pages 1-10,25）；確定要全部處理請加 --all-pages。")
+    for path in inputs:
         ext = path.suffix.lower()
         source_index = len(job.data["sources"])
         try:

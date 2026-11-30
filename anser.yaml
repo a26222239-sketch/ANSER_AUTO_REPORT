@@ -7,10 +7,17 @@ default_format: null
 # 報告編號與檔案資訊使用的時區
 timezone: Asia/Taipei
 
+# 掃描檔的來源資料夾（公司 NAS）。只有在公司網路內、有權限的電腦上才連得到。
+# - `anser-report probe` 不加參數時會列出這個資料夾
+# - 指令中的檔案路徑若不存在，會自動改到這個資料夾底下尋找
+#   例：anser-report new "子資料夾/檔名.pdf" --pages 1-10
+source_root: '\\ansernas03.anser-coding.com\ANSER\前瞻技術中心\Product_Verification_Dept\Ink_Application_Section\墨水驗證'
+
 ingest:
   dpi: auto             # auto = 依掃描檔原始解析度（限制在 150–400）；也可填固定數字，例如 300
   max_long_side: 6000   # 頁面影像長邊上限（像素），超過會等比例縮小
   deskew: true          # 自動校正歪斜
+  max_pages: 40         # 一次最多讀入幾頁 PDF；超過時需用 --pages 指定範圍或加 --all-pages
 
 view:
   size: 1600            # 標記圖長邊（像素）
@@ -30,6 +37,10 @@ build:
   footers: auto         # auto = 依母片與範例頁判斷是否帶入頁碼/頁尾/日期；all = 全部帶入；none = 都不帶
   source_notes: true    # 在每張投影片的備忘稿註明圖片來源（哪個檔案、第幾頁、哪個位置）
   preview: true         # 產生後自動輸出預覽圖
+
+# 報告完成後另外複製一份 PPTX 到這個資料夾（例如 NAS 上的報告資料夾）；null = 不複製
+deliver:
+  folder: null
 
 # 產生報告後，哪些檔案要連同檔案資訊 (manifest) 一起進 git
 archive:

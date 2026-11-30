@@ -14,7 +14,8 @@ CONFIG_NAME = "anser.yaml"
 DEFAULTS: dict[str, Any] = {
     "default_format": None,
     "timezone": "Asia/Taipei",
-    "ingest": {"dpi": "auto", "max_long_side": 6000, "deskew": True},
+    "source_root": None,
+    "ingest": {"dpi": "auto", "max_long_side": 6000, "deskew": True, "max_pages": 40},
     "view": {"size": 1600},
     "crop": {"snap": True, "pad": 0.004, "grow": 0.03, "enhance": "auto"},
     "build": {
@@ -28,6 +29,7 @@ DEFAULTS: dict[str, Any] = {
         "preview": True,
     },
     "archive": {"sources": False, "crops": True, "output": True, "preview": True},
+    "deliver": {"folder": None},
 }
 
 

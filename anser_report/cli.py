@@ -77,14 +77,14 @@ def cmd_new(cfg: Config, args: argparse.Namespace) -> int:
     from .ingest import collect_inputs, ingest
     from .pipeline import analyze_page, render_overview
 
-    inputs = collect_inputs(args.files)
+    inputs = collect_inputs(args.files, cfg)
     label = args.title or inputs[0].stem
     job = Job.create(cfg, title=args.title, report_id=args.id, label=label)
     print(f"報告編號：{job.report_id}")
     print(f"報告資料夾：{job.root}")
     try:
         added = ingest(job, cfg, inputs, dpi=args.dpi, pages=args.pages, password=args.password,
-                       deskew=False if args.no_deskew else None)
+                       deskew=False if args.no_deskew else None, all_pages=args.all_pages)
         for index in added:
             analyze_page(job, cfg, index, debug=args.debug)
         job.save()
@@ -107,12 +107,19 @@ def cmd_add(cfg: Config, args: argparse.Namespace) -> int:
 
     job = Job.resolve(cfg, args.report)
     added = ingest(job, cfg, args.files, dpi=args.dpi, pages=args.pages, password=args.password,
-                   deskew=False if args.no_deskew else None)
+                   deskew=False if args.no_deskew else None, all_pages=args.all_pages)
     for index in added:
         analyze_page(job, cfg, index)
     job.save()
     _print_pages(job, added)
     print(f"\n頁面總覽：{render_overview(job)}")
+    return 0
+
+
+def cmd_probe(cfg: Config, args: argparse.Namespace) -> int:
+    from .probe import probe
+
+    probe(cfg, args.path, depth=args.depth, limit=args.limit, thumbs=args.thumbs, pages=args.pages)
     return 0
 
 
@@ -402,7 +409,7 @@ def cmd_finalize(cfg: Config, args: argparse.Namespace) -> int:
     from .manifest import git_commit, rebuild_index, write_manifest
 
     job = Job.resolve(cfg, args.report)
-    manifest = write_manifest(job, cfg)
+    manifest = write_manifest(job, cfg, copy_to=args.copy_to)
     index = rebuild_index(cfg)
     data = json.loads(manifest.read_text(encoding="utf-8"))
     print(f"檔案資訊：{manifest}")
@@ -411,6 +418,8 @@ def cmd_finalize(cfg: Config, args: argparse.Namespace) -> int:
     pruned = job.data.get("finalized", {}).get("pruned_crops") or []
     if pruned:
         print(f"  已清除 {len(pruned)} 張未使用的切圖")
+    if data.get("delivered_to"):
+        print(f"  已複製報告到：{data['delivered_to']}")
     print(f"總索引：{index}")
     if args.commit:
         print(f"已提交：{git_commit(cfg, job, args.message)}（尚未 push）")
@@ -455,6 +464,16 @@ def cmd_doctor(cfg: Config, args: argparse.Namespace) -> int:
     print(f"  {'✓' if soffice else '✗'} LibreOffice：{soffice or '找不到（無法產生預覽圖、無法讀 .ppt/.doc）'}")
     cjk = next((c for c in _CJK_FONT_CANDIDATES if Path(c).is_file()), None)
     print(f"  {'✓' if cjk else '⚠'} 中文字型：{cjk or '找不到（預覽圖的中文可能顯示為方框，不影響產出的 PPTX）'}")
+    from .ingest import source_root
+
+    root = source_root(cfg)
+    if root is not None:
+        try:
+            reachable = root.is_dir()
+        except OSError:
+            reachable = False
+        print(f"  {'✓' if reachable else '⚠'} 來源資料夾：{root}"
+              + ("" if reachable else "\n      目前連不到（公司內網的資料夾，需在公司網路內、有權限的電腦上執行）"))
     formats = list_formats(cfg)
     print(f"  {'✓' if formats else '⚠'} 報告格式：{'、'.join(formats) if formats else '尚未匯入母片'}"
           + (f"（預設：{cfg.get('default_format')}）" if cfg.get("default_format") else ""))
@@ -490,6 +509,8 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--pages", help="只處理來源檔的部分頁，例如 1-3,7")
         p.add_argument("--password", help="PDF 密碼")
         p.add_argument("--no-deskew", action="store_true", help="不自動校正歪斜")
+        p.add_argument("--all-pages", action="store_true",
+                       help="頁數超過上限（anser.yaml 的 ingest.max_pages）時仍全部處理")
 
     p = add("new", cmd_new, "建立新報告：讀入掃描檔、偵測區塊、產生標記圖")
     ingest_opts(p)
@@ -500,6 +521,14 @@ def build_parser() -> argparse.ArgumentParser:
     p = add("add", cmd_add, "在目前的報告追加掃描檔")
     ingest_opts(p)
     report_opt(p)
+
+    p = add("probe", cmd_probe, "探查來源資料夾或大檔案：清單、頁數、尺寸、縮圖（不讀入、不轉檔）")
+    p.add_argument("path", nargs="?", help="檔案或資料夾（省略時為 anser.yaml 的 source_root；"
+                                           "相對路徑找不到時會到 source_root 底下找）")
+    p.add_argument("--depth", type=int, default=2, help="資料夾往下列幾層（預設 2）")
+    p.add_argument("--limit", type=int, default=60, help="每個資料夾最多列出幾個檔案（預設 60）")
+    p.add_argument("--thumbs", action="store_true", help="產生低解析度縮圖總覽（PDF 各頁、多頁 TIFF、或資料夾內的影像）")
+    p.add_argument("--pages", help="搭配 --thumbs：只看部分頁（或資料夾內第幾張），例如 1-60")
 
     p = add("status", cmd_status, "顯示報告的頁面、候選區塊、切圖與進度")
     report_opt(p)
@@ -585,6 +614,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = add("finalize", cmd_finalize, "寫入檔案資訊 (manifest.json) 並更新報告總索引")
     report_opt(p)
+    p.add_argument("--copy-to", help="另外複製一份 PPTX 到這個資料夾（預設：anser.yaml 的 deliver.folder）")
     p.add_argument("--commit", action="store_true", help="同時提交到 git（不會 push）")
     p.add_argument("-m", "--message", help="提交訊息")
 
@@ -597,7 +627,17 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _utf8_output() -> None:
+    """輸出一律用 UTF-8。Windows 上被擷取的輸出預設是 cp950，遇到 ✓、⚠ 等符號會直接出錯。"""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
 def main(argv: list[str] | None = None) -> int:
+    _utf8_output()
     parser = build_parser()
     args = parser.parse_args(argv)
     if not getattr(args, "func", None):

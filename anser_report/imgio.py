@@ -9,8 +9,25 @@ import cv2
 import numpy as np
 from PIL import Image
 
-# 掃描檔可能很大（A0 @ 300dpi 約 1.4 億像素），放寬 Pillow 的保護上限
-Image.MAX_IMAGE_PIXELS = 400_000_000
+# 高解析度掃描可能非常大（A4 @ 2400dpi 約 5.6 億像素），放寬 Pillow 的保護上限；
+# 讀入時會在解碼階段先縮小（見 ingest._iter_image），不會真的把整張圖攤開在記憶體裡處理。
+Image.MAX_IMAGE_PIXELS = 1_500_000_000
+
+
+def open_pdf(path: str | Path, password: str | None = None):
+    """開啟 PDF（pypdfium2）。
+
+    由 Python 開檔再交給 PDFium 依需要讀取，而不是把路徑交給 PDFium 自己開：
+    這樣網路磁碟 (UNC) 與含中文的路徑在 Windows 上也能正確開啟，大檔案也不必整個載入記憶體。
+    """
+    import pypdfium2 as pdfium
+
+    handle = open(path, "rb")
+    try:
+        return pdfium.PdfDocument(handle, password=password, autoclose=True)
+    except Exception:
+        handle.close()
+        raise
 
 
 def read_image(path: str | Path) -> np.ndarray:

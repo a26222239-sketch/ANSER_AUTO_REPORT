@@ -68,12 +68,12 @@ def soffice_convert(src: str | Path, outdir: str | Path, fmt: str = "pdf", timeo
 
 def pdf_to_pngs(pdf_path: str | Path, outdir: str | Path, width: int = 1600,
                 prefix: str = "slide") -> list[Path]:
-    import pypdfium2 as pdfium
+    from .imgio import open_pdf
 
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     out: list[Path] = []
-    pdf = pdfium.PdfDocument(str(pdf_path))
+    pdf = open_pdf(pdf_path)
     try:
         for number in range(len(pdf)):
             page = pdf[number]
