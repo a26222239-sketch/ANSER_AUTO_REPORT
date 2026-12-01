@@ -382,7 +382,13 @@ class Format:
         if not path.is_file():
             raise JobError(f"找不到報告格式 {name!r}（{path}）。可用的格式："
                            + ("、".join(list_formats(cfg)) or "（無）"))
-        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        try:
+            data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        except yaml.YAMLError as exc:
+            raise JobError(f"報告格式定義的 YAML 語法有誤：{path}\n{exc}\n"
+                           "（文字裡若有冒號加空白、井號等符號，請用引號把整段文字包起來）") from exc
+        if not isinstance(data, dict):
+            raise JobError(f"報告格式定義的最上層必須是對照表 (mapping)：{path}")
         return cls(directory, data)
 
 

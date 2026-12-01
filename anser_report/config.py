@@ -11,6 +11,10 @@ import yaml
 
 CONFIG_NAME = "anser.yaml"
 
+
+class ConfigError(Exception):
+    """設定檔有誤（指令列會直接印出訊息）。"""
+
 DEFAULTS: dict[str, Any] = {
     "default_format": None,
     "timezone": "Asia/Taipei",
@@ -68,9 +72,12 @@ class Config:
         path = root / CONFIG_NAME
         user: dict[str, Any] = {}
         if path.is_file():
-            loaded = yaml.safe_load(path.read_text(encoding="utf-8"))
+            try:
+                loaded = yaml.safe_load(path.read_text(encoding="utf-8"))
+            except yaml.YAMLError as exc:
+                raise ConfigError(f"設定檔的 YAML 語法有誤：{path}\n{exc}") from exc
             if loaded is not None and not isinstance(loaded, dict):
-                raise ValueError(f"{path} 的最上層必須是對照表 (mapping)")
+                raise ConfigError(f"{path} 的最上層必須是對照表 (mapping)")
             user = loaded or {}
         return cls(root, _merge(DEFAULTS, user))
 

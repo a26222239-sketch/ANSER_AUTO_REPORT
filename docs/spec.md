@@ -5,15 +5,18 @@
 
 ## 最小範例
 
+以目前的報告格式「ANSER公司範本」為例（類型與欄位名稱以 `anser-report template show` 為準）：
+
 ```json
 {
-  "title": "○○設備巡檢報告",
+  "title": "○○驗證報告",
   "slides": [
-    {"type": "封面", "fields": {"title": "○○設備巡檢報告", "subtitle": "2026/11/30"}},
-    {"type": "圖片與說明", "fields": {
-      "title": "圖 1　機房現況",
-      "picture": {"page": 1, "region": "F1"},
-      "body": "三樓資訊機房現況。"}}
+    {"type": "封面", "fields": {"標題": "○○驗證報告", "副標題": "Presenter: 姓名   ∣  2026/12/01"}},
+    {"type": "單圖文", "fields": {
+      "標題": "測試樣張",
+      "圖片": {"page": 1, "region": "F1"},
+      "內文": ["第一點說明", "第二點說明"]}},
+    {"type": "結束", "fields": {}}
   ]
 }
 ```
@@ -38,8 +41,10 @@
 使用報告格式 `format.yaml` 定義的**投影片類型**與**欄位名稱**。可用的類型與欄位：`anser-report template show`。
 
 ```json
-{"type": "圖片與說明", "fields": {"title": "…", "picture": {"page": 2, "region": "F3"}, "body": "…"}}
+{"type": "多圖文", "fields": {"標題": "…", "內文": "…", "圖片": {"page": 2, "region": "F3"}, "圖片2": {"page": 2, "region": "F4"}}}
 ```
+
+欄位名稱由報告格式決定（「ANSER公司範本」用中文：標題、內文、圖片、圖表、表格…）。
 
 格式定義裡標為必填 (`required`) 的欄位沒有內容時會報錯；沒填的欄位會留空（空的版面配置區預設會移除）。
 
@@ -52,7 +57,7 @@
 - **別名**：`title`、`subtitle`、`body`、`content`、`picture`、`table`、`chart`；同類有多個時加序號：`content2`、`picture2`
 
 ```json
-{"layout": "兩欄內容", "placeholders": {"title": "比較", "content": ["重點一", "重點二"], "content2": {"page": 1, "region": "F2"}}}
+{"layout": "2_圖表 + 文字", "placeholders": {"title": "比較", "body": ["重點一", "重點二"], "chart": {"page": 1, "region": "F2"}}}
 ```
 
 ### 3. `clone` ＋ `replace`

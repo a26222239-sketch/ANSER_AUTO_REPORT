@@ -1,8 +1,8 @@
 # ANSER 自動報告機器人 — 專案設定
 # 這裡的值會覆蓋 anser_report/config.py 內的預設值。
 
-# 預設報告格式（對應 templates/<名稱>/）。收到投影片母片並匯入後填入。
-default_format: null
+# 預設報告格式（對應 templates/<名稱>/）
+default_format: ANSER公司範本
 
 # 報告編號與檔案資訊使用的時區
 timezone: Asia/Taipei

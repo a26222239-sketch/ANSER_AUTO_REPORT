@@ -29,6 +29,7 @@ from typing import Any, Callable, Sequence
 
 import cv2
 import yaml
+from lxml import etree
 from pptx.dml.color import RGBColor
 from pptx.enum.text import PP_ALIGN
 from pptx.opc.constants import RELATIONSHIP_TYPE as RT
@@ -649,10 +650,10 @@ class _Builder:
             if c_nv_pr is not None:
                 c_nv_pr.set("id", str(slide.shapes._next_shape_id))
             text = None
-            if type_name == "FOOTER" and self.spec.get("footer"):
-                text = str(self.spec["footer"])
-            elif type_name == "DATE" and self.spec.get("date"):
-                text = str(self.spec["date"])
+            if type_name == "FOOTER":
+                text = self.fixed_text("footer")
+            elif type_name == "DATE":
+                text = self.fixed_text("date")
             if text is not None:
                 body = element.find(qn("p:txBody"))
                 if body is not None:
@@ -687,11 +688,18 @@ class _Builder:
                     types |= {ph_type_name(ph) for ph in sample.placeholders} & FOOTER_TYPES
             else:
                 types = {"SLIDE_NUMBER"}
-        if self.spec.get("footer"):
+        if self.fixed_text("footer"):
             types.add("FOOTER")
-        if self.spec.get("date"):
+        if self.fixed_text("date"):
             types.add("DATE")
         return types
+
+    def fixed_text(self, key: str) -> str | None:
+        """頁尾或日期的固定文字：規格有寫就用規格的，否則用報告格式的預設（defaults.footer／defaults.date）。"""
+        value = self.spec.get(key)
+        if value in (None, "") and self.fmt is not None:
+            value = self.fmt.default(key)
+        return str(value) if value not in (None, "") else None
 
     def build_layout_slide(self, slide_spec: dict[str, Any], footers: set[str]) -> None:
         fields: dict[str, tuple[Any, dict[str, Any]]] = {}     # 配置區鍵 → (值, 選項)
@@ -904,12 +912,50 @@ class _Builder:
             slide.notes_slide.notes_text_frame.text = "\n".join(notes)
 
     def delete_samples(self) -> None:
+        """移除母片檔內原有的投影片，並清掉其他地方對它們的引用。
+
+        只從投影片清單拿掉還不夠：檢視設定 (viewProps) 的大綱清單、自訂放映、章節清單若還指著
+        這些投影片，它們就會以「不在簡報裡的投影片」殘留在檔案中，PowerPoint 開檔時可能要求修復。
+        """
+        prs_part = self.prs.part
         id_list = self.prs.slides._sldIdLst
         sample_parts = {id(s.part) for s in self.samples}
-        for sld_id in list(id_list):
-            if id(self.prs.part.related_part(sld_id.rId)) in sample_parts:
-                self.prs.part.drop_rel(sld_id.rId)
-                id_list.remove(sld_id)
+        targets = [sld_id for sld_id in id_list if id(prs_part.related_part(sld_id.rId)) in sample_parts]
+        removed_rids = {sld_id.rId for sld_id in targets}
+        removed_ids = {str(sld_id.id) for sld_id in targets}
+        if not targets:
+            return
+        root = prs_part._element
+        for element in list(root.iter()):
+            if element.getparent() is None or element.getparent() is id_list:
+                continue
+            local = etree.QName(element).localname
+            if local == "sld" and element.get(qn("r:id")) in removed_rids:        # 自訂放映
+                element.getparent().remove(element)
+            elif local == "sldId" and element.get("id") in removed_ids:            # 章節清單
+                element.getparent().remove(element)
+        for sld_id in targets:
+            id_list.remove(sld_id)
+            prs_part.drop_rel(sld_id.rId)
+
+        for rel in list(prs_part.rels.values()):
+            if rel.is_external or not rel.reltype.endswith("/viewProps"):
+                continue
+            part = rel.target_part
+            stale = {r.rId for r in part.rels.values()
+                     if not r.is_external and id(r.target_part) in sample_parts}
+            if not stale:
+                continue
+            view = etree.fromstring(part.blob)
+            for element in list(view.iter()):
+                if element.get(qn("r:id")) in stale and element.getparent() is not None:
+                    parent = element.getparent()
+                    parent.remove(element)
+                    if len(parent) == 0 and etree.QName(parent).localname == "sldLst":
+                        parent.getparent().remove(parent)
+            part._blob = etree.tostring(view, xml_declaration=True, encoding="UTF-8", standalone=True)
+            for r_id in stale:
+                part.rels.pop(r_id)
 
     def run(self, out: Path) -> BuildResult:
         slides = self.spec.get("slides") or []
@@ -947,9 +993,61 @@ class _Builder:
 
         out.parent.mkdir(parents=True, exist_ok=True)
         self.prs.save(str(out))
+        for issue in verify_package(out):
+            self.warnings.append(f"檔案結構檢查：{issue}")
         return BuildResult(path=out, template=self.template,
                            format=self.fmt.name if self.fmt else None,
                            slides=self.records, warnings=self.warnings)
+
+
+def verify_package(path: str | Path) -> list[str]:
+    """檢查產出的 PPTX 有沒有 PowerPoint 會挑剔的結構問題，回傳問題清單（沒有問題為空）。
+
+    * 檔案裡有不在簡報投影片清單中的投影片
+    * 同一張投影片上的圖形編號重複
+    * 投影片引用了不存在的關聯（圖片、版面配置等）
+    """
+    import collections
+    import zipfile
+
+    ns_p = "http://schemas.openxmlformats.org/presentationml/2006/main"
+    ns_r = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    issues: list[str] = []
+    with zipfile.ZipFile(path) as package:
+        names = set(package.namelist())
+        slides = sorted(n for n in names if re.fullmatch(r"ppt/slides/slide\d+\.xml", n))
+        listed = set()
+        rels = etree.fromstring(package.read("ppt/_rels/presentation.xml.rels"))
+        for rel in rels:
+            target = rel.get("Target", "")
+            if rel.get("Type", "").endswith("/slide"):
+                listed.add("ppt/" + target.lstrip("/").removeprefix("ppt/"))
+        extra = [n for n in slides if n not in listed]
+        if extra:
+            issues.append("有 %d 張投影片不在簡報的投影片清單內：%s" % (len(extra), "、".join(Path(n).name for n in extra)))
+        for name in slides:
+            if name not in listed:
+                continue
+            root = etree.fromstring(package.read(name))
+            ids = [e.get("id") for e in root.iter("{%s}cNvPr" % ns_p)]
+            repeated = sorted(i for i, count in collections.Counter(ids).items() if count > 1)
+            if repeated:
+                issues.append(f"{Path(name).name} 的圖形編號重複：{', '.join(repeated)}")
+            rels_name = name.replace("ppt/slides/", "ppt/slides/_rels/") + ".rels"
+            known = set()
+            if rels_name in names:
+                for rel in etree.fromstring(package.read(rels_name)):
+                    known.add(rel.get("Id"))
+                    target = rel.get("Target", "")
+                    if rel.get("TargetMode") != "External" and target.startswith("../") \
+                            and "ppt/" + target[3:] not in names:
+                        issues.append(f"{Path(name).name} 引用了不存在的檔案：{target}")
+            used = {value for element in root.iter() for key, value in element.attrib.items()
+                    if key.startswith("{%s}" % ns_r)}
+            missing = sorted(used - known)
+            if missing:
+                issues.append(f"{Path(name).name} 引用了不存在的關聯：{', '.join(missing)}")
+    return issues
 
 
 def classify_safe(value: Any) -> str:

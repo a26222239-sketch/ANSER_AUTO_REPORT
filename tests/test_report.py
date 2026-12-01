@@ -439,3 +439,105 @@ def test_layout_can_be_referenced_by_catalog_number(project):
     assert [s.slide_layout.name for s in prs.slides] == ["封面", "只有標題"]
     with pytest.raises(SpecError, match="超出範圍（1–11）"):
         build_report(cfg, {"slides": [{"layout": "L99"}]}, job=job)
+
+
+def _with_outline_reference(master, target):
+    """做出一份「檢視設定的大綱清單還指著第 1 張範例頁」的母片（真實的公司範本常見這種情況）。"""
+    import zipfile
+
+    source = zipfile.ZipFile(master)
+    outline = ('<p:outlineViewPr><p:cViewPr><p:scale><a:sx n="33" d="100"/><a:sy n="33" d="100"/></p:scale>'
+               '<p:origin x="0" y="0"/></p:cViewPr><p:sldLst><p:sld r:id="rId1" collapse="1"/></p:sldLst>'
+               '</p:outlineViewPr>')
+    rels = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" '
+            'Target="slides/slide1.xml"/></Relationships>')
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as out:
+        for item in source.infolist():
+            data = source.read(item.filename)
+            if item.filename == "ppt/viewProps.xml":
+                text = data.decode("utf-8")
+                assert "</p:slideViewPr>" in text
+                data = text.replace("</p:slideViewPr>", "</p:slideViewPr>" + outline, 1).encode("utf-8")
+            out.writestr(item, data)
+        out.writestr("ppt/_rels/viewProps.xml.rels", rels)
+    return target
+
+
+def test_sample_slides_are_removed_completely(project, master, tmp_path):
+    """範例頁要徹底移除：不能以「不在簡報裡的投影片」殘留在檔案中（PowerPoint 可能要求修復）。"""
+    import re
+    import zipfile
+
+    from anser_report.builder import verify_package
+
+    cfg, job = project
+    template = _with_outline_reference(master, tmp_path / "with_outline.pptx")
+    spec = {"template": str(template), "slides": [
+        {"layout": "只有標題", "placeholders": {"title": "新頁"}},
+        {"clone": 2, "replace": {"{{標題}}": "複製的範例頁"}}]}
+    result = build_report(cfg, spec, job=job)
+    assert not result.warnings
+    with zipfile.ZipFile(result.path) as package:
+        names = package.namelist()
+        assert len([n for n in names if re.fullmatch(r"ppt/slides/slide\d+\.xml", n)]) == 2
+        assert "ppt/_rels/viewProps.xml.rels" not in names
+        view = package.read("ppt/viewProps.xml").decode("utf-8")
+        assert "sldLst" not in view and "outlineViewPr" in view
+    assert verify_package(result.path) == []
+    assert len(Presentation(str(result.path)).slides) == 2
+
+    kept = build_report(cfg, dict(spec, keep_template_slides=True), job=job)      # 保留範例頁時不動檢視設定
+    with zipfile.ZipFile(kept.path) as package:
+        assert "ppt/_rels/viewProps.xml.rels" in package.namelist()
+    assert verify_package(kept.path) == []
+
+
+def test_verify_package_reports_stray_slides(project, tmp_path):
+    import zipfile
+
+    from anser_report.builder import verify_package
+
+    cfg, job = project
+    result = build_report(cfg, {"slides": [{"type": "只有標題", "fields": {"title": "一頁"}}]}, job=job)
+    assert verify_package(result.path) == []
+    broken = tmp_path / "broken.pptx"
+    with zipfile.ZipFile(result.path) as source, zipfile.ZipFile(broken, "w") as out:
+        for item in source.infolist():
+            out.writestr(item, source.read(item.filename))
+            if item.filename == "ppt/slides/slide3.xml":
+                out.writestr("ppt/slides/slide99.xml", source.read(item.filename))
+    issues = verify_package(broken)
+    assert len(issues) == 1 and "slide99.xml" in issues[0] and "不在簡報的投影片清單內" in issues[0]
+
+
+def test_format_can_define_standard_footer(project):
+    """報告格式可以定義各頁統一的頁尾標語；規格另外指定時以規格為準。"""
+    cfg, job = project
+    path = cfg.templates_dir / "標準報告" / "format.yaml"
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data["defaults"]["footer"] = "公司標語"
+    path.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
+
+    spec = {"slides": [{"type": "只有標題", "fields": {"title": "甲"}}]}
+    prs = Presentation(str(build_report(cfg, spec, job=job).path))
+    footers = [p.text_frame.text for p in prs.slides[0].placeholders if p.placeholder_format.type.name == "FOOTER"]
+    assert footers == ["公司標語"]
+
+    prs = Presentation(str(build_report(cfg, dict(spec, footer="這次的頁尾"), job=job).path))
+    footers = [p.text_frame.text for p in prs.slides[0].placeholders if p.placeholder_format.type.name == "FOOTER"]
+    assert footers == ["這次的頁尾"]
+
+
+def test_broken_yaml_files_give_readable_errors(project, capsys):
+    cfg, _ = project
+    path = cfg.templates_dir / "標準報告" / "format.yaml"
+    path.write_text("name: 標準報告\nslide_types:\n  封面:\n    description: 寫法 Presenter: 姓名\n", encoding="utf-8")
+    assert main(["template", "show"]) == 2
+    err = capsys.readouterr().err
+    assert "YAML 語法有誤" in err and "引號" in err and "Traceback" not in err
+
+    (cfg.root / "anser.yaml").write_text("ingest: [unclosed\n", encoding="utf-8")
+    assert main(["list"]) == 2
+    assert "設定檔的 YAML 語法有誤" in capsys.readouterr().err

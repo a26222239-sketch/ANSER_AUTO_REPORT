@@ -1,0 +1,131 @@
+# 報告格式定義：ANSER 公司範本
+#
+# 母片是使用者提供的 ANSER 公司簡報範本（template.pptx，16:9）。報告的每一頁都以這份範本為背景：
+# 右側的 ANSER 直條與標語、左上角的紅色標題記號、右下角的頁碼、淡色網點底圖都來自範本，不另外繪製。
+#
+# slide_types：報告可以使用的頁面類型 → 範本的版面配置 (layout) 與欄位 (fields)。
+# 欄位的 placeholder 是版面配置區的 idx（對照 CATALOG.md 與 layouts/Lxx.png）。
+# 規格 (spec.json) 的寫法：{"type": "單圖文", "fields": {"標題": "…", "圖片": {"page": 1, "region": "F1"}, "內文": "…"}}
+
+name: ANSER公司範本
+template: template.pptx
+description: >-
+  以 ANSER 公司簡報範本為背景的報告格式（16:9）。封面與結束頁為範本的固定樣式；
+  內容頁依內容選用單圖文、多圖文、圖表、文字或表格頁；章節頁用來分段。
+
+defaults:
+  image_fit: contain                          # 圖片完整顯示、不裁切
+  footers: auto                               # 依母片設定帶入頁尾標語與頁碼（母片未啟用日期）
+  footer: The ANSER to Your Coding Needs      # 各頁統一的頁尾標語（範本範例頁上的原文）
+
+slide_types:
+  封面:
+    layout: 3_標題投影片
+    description: '報告第一頁。副標題沿用範本的寫法「Presenter: 姓名 ∣ 日期」。'
+    fields:
+      標題: {placeholder: 0, required: true}
+      副標題: {placeholder: 1}
+
+  目錄:
+    layout: 目錄
+    description: '左側為範本的產品照片，右側列出章節。'
+    fields:
+      標題: {placeholder: 0}
+      項目: {placeholder: 10}
+
+  章節標題1:
+    layout: 章節標題1
+    description: '章節分隔頁（滿版照片，紅色標題框在左下）。'
+    fields:
+      標題: {placeholder: 0, required: true}
+      說明: {placeholder: 1}
+
+  章節標題2:
+    layout: 章節標題2
+    description: '章節分隔頁（滿版照片，紅色標題框在左上）。'
+    fields:
+      標題: {placeholder: 0, required: true}
+      說明: {placeholder: 10}
+
+  章節標題3:
+    layout: 章節標題3
+    description: '章節分隔頁（滿版照片，紅色標題框在右下）。'
+    fields:
+      標題: {placeholder: 0, required: true}
+      說明: {placeholder: 10}
+
+  單圖文:
+    layout: 單圖文
+    description: '左文右圖：一張主要圖片配一段說明。'
+    fields:
+      標題: {placeholder: 0, required: true}
+      內文: {placeholder: 14}
+      圖片: {placeholder: 13, kind: image}
+
+  多圖文:
+    layout: 多圖文
+    description: '左文右圖：右上一張大圖、右下兩張小圖。'
+    fields:
+      標題: {placeholder: 0, required: true}
+      內文: {placeholder: 15}
+      圖片: {placeholder: 19, kind: image}
+      圖片2: {placeholder: 20, kind: image}
+      圖片3: {placeholder: 21, kind: image}
+
+  多格圖表:
+    layout: 1. 多格圖表
+    description: '三張圖表（或圖片）並排比較。'
+    fields:
+      標題: {placeholder: 0, required: true}
+      圖表1: {placeholder: 12, kind: image}
+      圖表2: {placeholder: 13, kind: image}
+      圖表3: {placeholder: 14, kind: image}
+
+  圖表文字:
+    layout: 2_圖表 + 文字
+    description: '左文右圖：一張圖表配說明文字。'
+    fields:
+      標題: {placeholder: 0, required: true}
+      內文: {placeholder: 19}
+      圖表: {placeholder: 14, kind: image}
+
+  文字頁:
+    layout: 3.文字空白頁
+    description: '標題加一個大的內容區；內容可以是文字、一張大圖（例如整頁掃描）或表格。'
+    fields:
+      標題: {placeholder: 0, required: true}
+      內容: {placeholder: 15}
+
+  表格頁:
+    layout: 4.表格空白頁
+    description: '標題加表格。重打的表格用 {"table": [[…]]}；要原樣呈現掃描檔上的表格就放切圖。'
+    fields:
+      標題: {placeholder: 0, required: true}
+      表格: {placeholder: 12, kind: table}
+
+  強調重點頁1:
+    layout: 強調重點頁1
+    description: '深灰底的重點頁，只有標題（其餘內容用 extras 自行擺放）。'
+    fields:
+      標題: {placeholder: 0, required: true}
+
+  強調重點頁2:
+    layout: 強調重點頁2
+    description: '白底的重點頁，只有標題（其餘內容用 extras 自行擺放）。'
+    fields:
+      標題: {placeholder: 0, required: true}
+
+  結束:
+    layout: 結束
+    description: '報告最後一頁，範本的固定樣式。'
+    fields:
+      文字: {placeholder: 10, default: Thank you}
+
+# 固定格式的規則。只寫使用者明確說過的；尚未確認的事項列在下方，確認後再補進來。
+rules:
+  - 每頁都以這份範本為背景，不更動範本的配色、標誌、直條與頁碼位置。
+
+# 待使用者確認（2026-12-01）：
+#   1. 報告固定有哪些頁、順序為何（例如：封面 → 目錄 → 各測試項目 → 結論 → 結束）
+#   2. 每種內容用哪個版面（例如照片用「單圖文」還是「多圖文」）
+#   3. 封面副標題的寫法（範本範例為「Presenter: 姓名 ∣ 日期」）

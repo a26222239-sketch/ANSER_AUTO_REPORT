@@ -1,0 +1,2318 @@
+{
+ "file": "template.pptx",
+ "sha256": "224654eb79df9e98243bb25cf37c981e2d4f3dd3fad3b68ad3c5e657a7578515",
+ "slide_width": 12192000,
+ "slide_height": 6858000,
+ "slide_size_cm": [
+  33.87,
+  19.05
+ ],
+ "aspect": "16:9",
+ "masters": [
+  {
+   "index": 0,
+   "name": "",
+   "layouts": [
+    "3_標題投影片",
+    "目錄",
+    "單圖文",
+    "多圖文",
+    "章節標題1",
+    "章節標題2",
+    "章節標題3",
+    "1. 多格圖表",
+    "2_圖表 + 文字",
+    "3.文字空白頁",
+    "4.表格空白頁",
+    "強調重點頁1",
+    "強調重點頁2",
+    "結束"
+   ],
+   "fonts": {
+    "heading": {
+     "latin": "Arial",
+     "east_asian": "Microsoft YaHei"
+    },
+    "body": {
+     "latin": "Arial",
+     "east_asian": "Microsoft YaHei"
+    }
+   },
+   "decorations": []
+  }
+ ],
+ "layouts": [
+  {
+   "index": 0,
+   "name": "3_標題投影片",
+   "master": 0,
+   "placeholders": [
+    {
+     "idx": 0,
+     "type": "CENTER_TITLE",
+     "name": "標題 1",
+     "left": 892628,
+     "top": 1723561,
+     "width": 9144000,
+     "height": 2387600,
+     "cm": [
+      2.48,
+      4.79,
+      25.4,
+      6.63
+     ],
+     "pct": [
+      7.3,
+      25.1,
+      75.0,
+      34.8
+     ],
+     "font_pt": 54.0,
+     "prompt": "按一下以編輯母片標題樣式"
+    },
+    {
+     "idx": 1,
+     "type": "SUBTITLE",
+     "name": "副標題 2",
+     "left": 892628,
+     "top": 4111161,
+     "width": 9144000,
+     "height": 1655762,
+     "cm": [
+      2.48,
+      11.42,
+      25.4,
+      4.6
+     ],
+     "pct": [
+      7.3,
+      59.9,
+      75.0,
+      24.1
+     ],
+     "font_pt": 16.0,
+     "prompt": "presenter | date"
+    },
+    {
+     "idx": 10,
+     "type": "FOOTER",
+     "name": "頁尾版面配置區 22",
+     "left": -1898404,
+     "top": 4146630,
+     "width": 4114800,
+     "height": 365125,
+     "cm": [
+      -5.27,
+      11.52,
+      11.43,
+      1.01
+     ],
+     "pct": [
+      -15.6,
+      60.5,
+      33.8,
+      5.3
+     ],
+     "font_pt": 12.0,
+     "prompt": "The ANSER to Your Coding Needs"
+    }
+   ],
+   "decorations": [
+    {
+     "name": "圖片 4",
+     "shape_type": "PICTURE",
+     "left": 5395562,
+     "top": 0,
+     "width": 6796438,
+     "height": 6858000,
+     "pct": [
+      44.3,
+      0.0,
+      55.7,
+      100.0
+     ]
+    },
+    {
+     "name": "矩形 8",
+     "shape_type": "AUTO_SHAPE",
+     "left": -23566,
+     "top": 2062975,
+     "width": 406090,
+     "height": 4795025,
+     "pct": [
+      -0.2,
+      30.1,
+      3.3,
+      69.9
+     ]
+    },
+    {
+     "name": "水滴形 10",
+     "shape_type": "AUTO_SHAPE",
+     "left": 7928518,
+     "top": 2587083,
+     "width": 1683834,
+     "height": 1683834,
+     "pct": [
+      65.0,
+      37.7,
+      13.8,
+      24.6
+     ]
+    },
+    {
+     "name": "矩形 7",
+     "shape_type": "AUTO_SHAPE",
+     "left": 10749777,
+     "top": 3724507,
+     "width": 1442224,
+     "height": 3133493,
+     "pct": [
+      88.2,
+      54.3,
+      11.8,
+      45.7
+     ]
+    },
+    {
+     "name": "矩形 5",
+     "shape_type": "AUTO_SHAPE",
+     "left": 841113,
+     "top": 4111161,
+     "width": 4366507,
+     "height": 51633,
+     "pct": [
+      6.9,
+      59.9,
+      35.8,
+      0.8
+     ]
+    },
+    {
+     "name": "矩形 6",
+     "shape_type": "AUTO_SHAPE",
+     "left": -23566,
+     "top": 0,
+     "width": 406090,
+     "height": 2062976,
+     "pct": [
+      -0.2,
+      0.0,
+      3.3,
+      30.1
+     ]
+    },
+    {
+     "name": "圖片 9",
+     "shape_type": "PICTURE",
+     "left": 82884,
+     "top": 434257,
+     "width": 193190,
+     "height": 1215488,
+     "pct": [
+      0.7,
+      6.3,
+      1.6,
+      17.7
+     ]
+    }
+   ]
+  },
+  {
+   "index": 1,
+   "name": "目錄",
+   "master": 0,
+   "placeholders": [
+    {
+     "idx": 0,
+     "type": "TITLE",
+     "name": "標題 37",
+     "left": 4631338,
+     "top": 837127,
+     "width": 7082307,
+     "height": 824986,
+     "cm": [
+      12.86,
+      2.33,
+      19.67,
+      2.29
+     ],
+     "pct": [
+      38.0,
+      12.2,
+      58.1,
+      12.0
+     ],
+     "font_pt": 40.0,
+     "prompt": "按一下以編輯母片標題樣式"
+    },
+    {
+     "idx": 10,
+     "type": "BODY",
+     "name": "文字版面配置區 47",
+     "left": 4630738,
+     "top": 1662113,
+     "width": 6573837,
+     "height": 4514850,
+     "cm": [
+      12.86,
+      4.62,
+      18.26,
+      12.54
+     ],
+     "pct": [
+      38.0,
+      24.2,
+      53.9,
+      65.8
+     ],
+     "font_pt": 32.0,
+     "prompt": "按一下以編輯母片文字樣式 / 第二層 / 第三層 / 第四層 / 第五層"
+    },
+    {
+     "idx": 11,
+     "type": "FOOTER",
+     "name": "頁尾版面配置區 53",
+     "left": 9900522,
+     "top": 4146629,
+     "width": 4114800,
+     "height": 365125,
+     "cm": [
+      27.5,
+      11.52,
+      11.43,
+      1.01
+     ],
+     "pct": [
+      81.2,
+      60.5,
+      33.8,
+      5.3
+     ],
+     "font_pt": 12.0,
+     "prompt": "The ANSER to Your Coding Needs"
+    }
+   ],
+   "decorations": [
+    {
+     "name": "矩形 29",
+     "shape_type": "AUTO_SHAPE",
+     "left": -1,
+     "top": 695459,
+     "width": 4019511,
+     "height": 6162540,
+     "pct": [
+      -0.0,
+      10.1,
+      33.0,
+      89.9
+     ]
+    },
+    {
+     "name": "矩形 42",
+     "shape_type": "AUTO_SHAPE",
+     "left": 3682816,
+     "top": 1056066,
+     "width": 724905,
+     "height": 218941,
+     "pct": [
+      30.2,
+      15.4,
+      5.9,
+      3.2
+     ]
+    },
+    {
+     "name": "圖片 44",
+     "shape_type": "PICTURE",
+     "left": 0,
+     "top": 0,
+     "width": 3575874,
+     "height": 6723529,
+     "pct": [
+      0.0,
+      0.0,
+      29.3,
+      98.0
+     ]
+    },
+    {
+     "name": "矩形 45",
+     "shape_type": "AUTO_SHAPE",
+     "left": 0,
+     "top": 14403,
+     "width": 3575874,
+     "height": 6709126,
+     "pct": [
+      0.0,
+      0.2,
+      29.3,
+      97.8
+     ]
+    },
+    {
+     "name": "矩形 48",
+     "shape_type": "AUTO_SHAPE",
+     "left": 11785910,
+     "top": 0,
+     "width": 406090,
+     "height": 2062976,
+     "pct": [
+      96.7,
+      0.0,
+      3.3,
+      30.1
+     ]
+    },
+    {
+     "name": "矩形 49",
+     "shape_type": "AUTO_SHAPE",
+     "left": 11785910,
+     "top": 2062975,
+     "width": 406090,
+     "height": 4795025,
+     "pct": [
+      96.7,
+      30.1,
+      3.3,
+      69.9
+     ]
+    },
+    {
+     "name": "圖片 50",
+     "shape_type": "PICTURE",
+     "left": 11892360,
+     "top": 434257,
+     "width": 193190,
+     "height": 1215488,
+     "pct": [
+      97.5,
+      6.3,
+      1.6,
+      17.7
+     ]
+    }
+   ]
+  },
+  {
+   "index": 2,
+   "name": "單圖文",
+   "master": 0,
+   "placeholders": [
+    {
+     "idx": 0,
+     "type": "TITLE",
+     "name": "標題 1",
+     "left": 753100,
+     "top": 434257,
+     "width": 7540893,
+     "height": 914576,
+     "cm": [
+      2.09,
+      1.21,
+      20.95,
+      2.54
+     ],
+     "pct": [
+      6.2,
+      6.3,
+      61.9,
+      13.3
+     ],
+     "font_pt": 40.0,
+     "prompt": "按一下以編輯母片標題樣式"
+    },
+    {
+     "idx": 13,
+     "type": "PICTURE",
+     "name": "圖片版面配置區 13",
+     "left": 5312203,
+     "top": 1468192,
+     "width": 6264365,
+     "height": 4453802,
+     "cm": [
+      14.76,
+      4.08,
+      17.4,
+      12.37
+     ],
+     "pct": [
+      43.6,
+      21.4,
+      51.4,
+      64.9
+     ],
+     "font_pt": 28.0
+    },
+    {
+     "idx": 14,
+     "type": "OBJECT",
+     "name": "內容版面配置區 15",
+     "left": 753101,
+     "top": 1468193,
+     "width": 4349760,
+     "height": 4453802,
+     "cm": [
+      2.09,
+      4.08,
+      12.08,
+      12.37
+     ],
+     "pct": [
+      6.2,
+      21.4,
+      35.7,
+      64.9
+     ],
+     "font_pt": 24.0,
+     "prompt": "按一下以編輯母片文字樣式"
+    },
+    {
+     "idx": 15,
+     "type": "FOOTER",
+     "name": "頁尾版面配置區 19",
+     "left": 9900522,
+     "top": 4146629,
+     "width": 4114800,
+     "height": 365125,
+     "cm": [
+      27.5,
+      11.52,
+      11.43,
+      1.01
+     ],
+     "pct": [
+      81.2,
+      60.5,
+      33.8,
+      5.3
+     ],
+     "font_pt": 12.0,
+     "prompt": "The ANSER to your coding needs."
+    },
+    {
+     "idx": 16,
+     "type": "SLIDE_NUMBER",
+     "name": "投影片編號版面配置區 20",
+     "left": 11685205,
+     "top": 6493079,
+     "width": 588359,
+     "height": 365125,
+     "cm": [
+      32.46,
+      18.04,
+      1.63,
+      1.01
+     ],
+     "pct": [
+      95.8,
+      94.7,
+      4.8,
+      5.3
+     ],
+     "font_pt": 16.0,
+     "prompt": ".‹#›"
+    }
+   ],
+   "decorations": [
+    {
+     "name": "矩形 2",
+     "shape_type": "AUTO_SHAPE",
+     "left": 11785910,
+     "top": 0,
+     "width": 406090,
+     "height": 2062976,
+     "pct": [
+      96.7,
+      0.0,
+      3.3,
+      30.1
+     ]
+    },
+    {
+     "name": "矩形 5",
+     "shape_type": "AUTO_SHAPE",
+     "left": 11785910,
+     "top": 2062975,
+     "width": 406090,
+     "height": 4795025,
+     "pct": [
+      96.7,
+      30.1,
+      3.3,
+      69.9
+     ]
+    },
+    {
+     "name": "圖片 12",
+     "shape_type": "PICTURE",
+     "left": 11892360,
+     "top": 434257,
+     "width": 193190,
+     "height": 1215488,
+     "pct": [
+      97.5,
+      6.3,
+      1.6,
+      17.7
+     ]
+    },
+    {
+     "name": "矩形 23",
+     "shape_type": "AUTO_SHAPE",
+     "left": 222631,
+     "top": 622267,
+     "width": 269278,
+     "height": 269278,
+     "pct": [
+      1.8,
+      9.1,
+      2.2,
+      3.9
+     ]
+    }
+   ]
+  },
+  {
+   "index": 3,
+   "name": "多圖文",
+   "master": 0,
+   "placeholders": [
+    {
+     "idx": 0,
+     "type": "TITLE",
+     "name": "標題 17",
+     "left": 736608,
+     "top": 434257,
+     "width": 5513410,
+     "height": 914576,
+     "cm": [
+      2.05,
+      1.21,
+      15.32,
+      2.54
+     ],
+     "pct": [
+      6.0,
+      6.3,
+      45.2,
+      13.3
+     ],
+     "font_pt": 40.0,
+     "prompt": "按一下以編輯母片標題樣式"
+    },
+    {
+     "idx": 15,
+     "type": "BODY",
+     "name": "文字版面配置區 21",
+     "left": 736609,
+     "top": 1468192,
+     "width": 5513410,
+     "height": 4709582,
+     "cm": [
+      2.05,
+      4.08,
+      15.32,
+      13.08
+     ],
+     "pct": [
+      6.0,
+      21.4,
+      45.2,
+      68.7
+     ],
+     "font_pt": 24.0,
+     "prompt": "按一下以編輯母片文字樣式"
+    },
+    {
+     "idx": 19,
+     "type": "PICTURE",
+     "name": "圖片版面配置區 20",
+     "left": 6381406,
+     "top": 1468192,
+     "width": 5250381,
+     "height": 2740981,
+     "cm": [
+      17.73,
+      4.08,
+      14.58,
+      7.61
+     ],
+     "pct": [
+      52.3,
+      21.4,
+      43.1,
+      40.0
+     ],
+     "font_pt": 28.0
+    },
+    {
+     "idx": 20,
+     "type": "PICTURE",
+     "name": "圖片版面配置區 23",
+     "left": 6370819,
+     "top": 4361979,
+     "width": 2554194,
+     "height": 1802917,
+     "cm": [
+      17.7,
+      12.12,
+      7.09,
+      5.01
+     ],
+     "pct": [
+      52.3,
+      63.6,
+      20.9,
+      26.3
+     ],
+     "font_pt": 28.0
+    },
+    {
+     "idx": 21,
+     "type": "PICTURE",
+     "name": "圖片版面配置區 23",
+     "left": 9077593,
+     "top": 4361978,
+     "width": 2554194,
+     "height": 1802917,
+     "cm": [
+      25.22,
+      12.12,
+      7.09,
+      5.01
+     ],
+     "pct": [
+      74.5,
+      63.6,
+      20.9,
+      26.3
+     ],
+     "font_pt": 28.0
+    },
+    {
+     "idx": 22,
+     "type": "FOOTER",
+     "name": "頁尾版面配置區 9",
+     "left": 9900522,
+     "top": 4146629,
+     "width": 4114800,
+     "height": 365125,
+     "cm": [
+      27.5,
+      11.52,
+      11.43,
+      1.01
+     ],
+     "pct": [
+      81.2,
+      60.5,
+      33.8,
+      5.3
+     ],
+     "font_pt": 12.0,
+     "prompt": "The ANSER to Your Coding Needs / ."
+    },
+    {
+     "idx": 23,
+     "type": "SLIDE_NUMBER",
+     "name": "投影片編號版面配置區 10",
+     "left": 11685205,
+     "top": 6493079,
+     "width": 588359,
+     "height": 365125,
+     "cm": [
+      32.46,
+      18.04,
+      1.63,
+      1.01
+     ],
+     "pct": [
+      95.8,
+      94.7,
+      4.8,
+      5.3
+     ],
+     "font_pt": 16.0,
+     "prompt": ".‹#›"
+    }
+   ],
+   "decorations": [
+    {
+     "name": "矩形 2",
+     "shape_type": "AUTO_SHAPE",
+     "left": 11785910,
+     "top": 0,
+     "width": 406090,
+     "height": 2062976,
+     "pct": [
+      96.7,
+      0.0,
+      3.3,
+      30.1
+     ]
+    },
+    {
+     "name": "矩形 3",
+     "shape_type": "AUTO_SHAPE",
+     "left": 11785910,
+     "top": 2062975,
+     "width": 406090,
+     "height": 4795025,
+     "pct": [
+      96.7,
+      30.1,
+      3.3,
+      69.9
+     ]
+    },
+    {
+     "name": "圖片 5",
+     "shape_type": "PICTURE",
+     "left": 11892360,
+     "top": 434257,
+     "width": 193190,
+     "height": 1215488,
+     "pct": [
+      97.5,
+      6.3,
+      1.6,
+      17.7
+     ]
+    },
+    {
+     "name": "矩形 1",
+     "shape_type": "AUTO_SHAPE",
+     "left": 222631,
+     "top": 622267,
+     "width": 269278,
+     "height": 269278,
+     "pct": [
+      1.8,
+      9.1,
+      2.2,
+      3.9
+     ]
+    }
+   ]
+  },
+  {
+   "index": 4,
+   "name": "章節標題1",
+   "master": 0,
+   "placeholders": [
+    {
+     "idx": 0,
+     "type": "TITLE",
+     "name": "標題 1",
+     "left": 476560,
+     "top": 3646448,
+     "width": 5619440,
+     "height": 1887568,
+     "cm": [
+      1.32,
+      10.13,
+      15.61,
+      5.24
+     ],
+     "pct": [
+      3.9,
+      53.2,
+      46.1,
+      27.5
+     ],
+     "font_pt": 48.0,
+     "prompt": "按一下以編輯母片標題樣式"
+    },
+    {
+     "idx": 1,
+     "type": "BODY",
+     "name": "文字版面配置區 2",
+     "left": 476560,
+     "top": 5561004,
+     "width": 5619440,
+     "height": 906703,
+     "cm": [
+      1.32,
+      15.45,
+      15.61,
+      2.52
+     ],
+     "pct": [
+      3.9,
+      81.1,
+      46.1,
+      13.2
+     ],
+     "font_pt": 18.0,
+     "prompt": "按一下以編輯母片文字樣式"
+    }
+   ],
+   "decorations": [
+    {
+     "name": "圖片 7",
+     "shape_type": "PICTURE",
+     "left": 0,
+     "top": 14403,
+     "width": 12192000,
+     "height": 6843597,
+     "pct": [
+      0.0,
+      0.2,
+      100.0,
+      99.8
+     ]
+    },
+    {
+     "name": "矩形 8",
+     "shape_type": "AUTO_SHAPE",
+     "left": 0,
+     "top": 14403,
+     "width": 12192000,
+     "height": 6858000,
+     "pct": [
+      0.0,
+      0.2,
+      100.0,
+      100.0
+     ]
+    },
+    {
+     "name": "圖片 5",
+     "shape_type": "PICTURE",
+     "left": 316525,
+     "top": 272613,
+     "width": 1455234,
+     "height": 239348,
+     "pct": [
+      2.6,
+      4.0,
+      11.9,
+      3.5
+     ]
+    },
+    {
+     "name": "矩形 9",
+     "shape_type": "AUTO_SHAPE",
+     "left": 316525,
+     "top": 3936380,
+     "width": 5928158,
+     "height": 2631688,
+     "pct": [
+      2.6,
+      57.4,
+      48.6,
+      38.4
+     ]
+    }
+   ]
+  },
+  {
+   "index": 5,
+   "name": "章節標題2",
+   "master": 0,
+   "placeholders": [
+    {
+     "idx": 0,
+     "type": "TITLE",
+     "name": "標題 1",
+     "left": 476560,
+     "top": 784574,
+     "width": 5619440,
+     "height": 1867344,
+     "cm": [
+      1.32,
+      2.18,
+      15.61,
+      5.19
+     ],
+     "pct": [
+      3.9,
+      11.4,
+      46.1,
+      27.2
+     ],
+     "font_pt": 48.0,
+     "prompt": "按一下以編輯母片標題樣式"
+    },
+    {
+     "idx": 10,
+     "type": "BODY",
+     "name": "文字版面配置區 6",
+     "left": 476560,
+     "top": 2651125,
+     "width": 5619440,
+     "height": 1150938,
+     "cm": [
+      1.32,
+      7.36,
+      15.61,
+      3.2
+     ],
+     "pct": [
+      3.9,
+      38.7,
+      46.1,
+      16.8
+     ],
+     "font_pt": 18.0,
+     "prompt": "按一下以編輯母片文字樣式"
+    }
+   ],
+   "decorations": [
+    {
+     "name": "圖片 7",
+     "shape_type": "PICTURE",
+     "left": 0,
+     "top": 0,
+     "width": 12233460,
+     "height": 6857999,
+     "pct": [
+      0.0,
+      0.0,
+      100.3,
+      100.0
+     ]
+    },
+    {
+     "name": "矩形 8",
+     "shape_type": "AUTO_SHAPE",
+     "left": 0,
+     "top": 0,
+     "width": 12192000,
+     "height": 6858000,
+     "pct": [
+      0.0,
+      0.0,
+      100.0,
+      100.0
+     ]
+    },
+    {
+     "name": "圖片 5",
+     "shape_type": "PICTURE",
+     "left": 316525,
+     "top": 272613,
+     "width": 1455234,
+     "height": 239348,
+     "pct": [
+      2.6,
+      4.0,
+      11.9,
+      3.5
+     ]
+    },
+    {
+     "name": "矩形 9",
+     "shape_type": "AUTO_SHAPE",
+     "left": 316525,
+     "top": 1054282,
+     "width": 5928158,
+     "height": 2631688,
+     "pct": [
+      2.6,
+      15.4,
+      48.6,
+      38.4
+     ]
+    }
+   ]
+  },
+  {
+   "index": 6,
+   "name": "章節標題3",
+   "master": 0,
+   "placeholders": [
+    {
+     "idx": 0,
+     "type": "TITLE",
+     "name": "標題 1",
+     "left": 5461155,
+     "top": 3936380,
+     "width": 5619440,
+     "height": 1597636,
+     "cm": [
+      15.17,
+      10.93,
+      15.61,
+      4.44
+     ],
+     "pct": [
+      44.8,
+      57.4,
+      46.1,
+      23.3
+     ],
+     "font_pt": 48.0,
+     "prompt": "按一下以編輯母片標題樣式"
+    },
+    {
+     "idx": 10,
+     "type": "BODY",
+     "name": "文字版面配置區 15",
+     "left": 5461154,
+     "top": 5534025,
+     "width": 5619595,
+     "height": 1112838,
+     "cm": [
+      15.17,
+      15.37,
+      15.61,
+      3.09
+     ],
+     "pct": [
+      44.8,
+      80.7,
+      46.1,
+      16.2
+     ],
+     "font_pt": 18.0,
+     "prompt": "按一下以編輯母片文字樣式"
+    }
+   ],
+   "decorations": [
+    {
+     "name": "圖片 10",
+     "shape_type": "PICTURE",
+     "left": 0,
+     "top": 0,
+     "width": 12192000,
+     "height": 6858000,
+     "pct": [
+      0.0,
+      0.0,
+      100.0,
+      100.0
+     ]
+    },
+    {
+     "name": "矩形 11",
+     "shape_type": "AUTO_SHAPE",
+     "left": 0,
+     "top": 0,
+     "width": 12192000,
+     "height": 6858000,
+     "pct": [
+      0.0,
+      0.0,
+      100.0,
+      100.0
+     ]
+    },
+    {
+     "name": "矩形 9",
+     "shape_type": "AUTO_SHAPE",
+     "left": 5301120,
+     "top": 3936380,
+     "width": 5928158,
+     "height": 2631688,
+     "pct": [
+      43.5,
+      57.4,
+      48.6,
+      38.4
+     ]
+    },
+    {
+     "name": "圖片 12",
+     "shape_type": "PICTURE",
+     "left": 928495,
+     "top": -331304,
+     "width": 231295,
+     "height": 1455234,
+     "pct": [
+      7.6,
+      -4.8,
+      1.9,
+      21.2
+     ]
+    }
+   ]
+  },
+  {
+   "index": 7,
+   "name": "1. 多格圖表",
+   "master": 0,
+   "placeholders": [
+    {
+     "idx": 12,
+     "type": "CHART",
+     "name": "圖表版面配置區 10",
+     "left": 745559,
+     "top": 1498674,
+     "width": 3465300,
+     "height": 4928545,
+     "cm": [
+      2.07,
+      4.16,
+      9.63,
+      13.69
+     ],
+     "pct": [
+      6.1,
+      21.9,
+      28.4,
+      71.9
+     ],
+     "font_pt": 28.0
+    },
+    {
+     "idx": 13,
+     "type": "CHART",
+     "name": "圖表版面配置區 12",
+     "left": 4270921,
+     "top": 1500151,
+     "width": 3465300,
+     "height": 4926555,
+     "cm": [
+      11.86,
+      4.17,
+      9.63,
+      13.68
+     ],
+     "pct": [
+      35.0,
+      21.9,
+      28.4,
+      71.8
+     ],
+     "font_pt": 28.0
+    },
+    {
+     "idx": 14,
+     "type": "CHART",
+     "name": "圖表版面配置區 14",
+     "left": 7796283,
+     "top": 1498674,
+     "width": 3465300,
+     "height": 4926555,
+     "cm": [
+      21.66,
+      4.16,
+      9.63,
+      13.68
+     ],
+     "pct": [
+      63.9,
+      21.9,
+      28.4,
+      71.8
+     ],
+     "font_pt": 28.0
+    },
+    {
+     "idx": 0,
+     "type": "TITLE",
+     "name": "標題 1",
+     "left": 736608,
+     "top": 430781,
+     "width": 10515600,
+     "height": 917412,
+     "cm": [
+      2.05,
+      1.2,
+      29.21,
+      2.55
+     ],
+     "pct": [
+      6.0,
+      6.3,
+      86.2,
+      13.4
+     ],
+     "font_pt": 40.0,
+     "prompt": "按一下以編輯母片標題樣式"
+    },
+    {
+     "idx": 17,
+     "type": "FOOTER",
+     "name": "頁尾版面配置區 5",
+     "left": 9900522,
+     "top": 4146629,
+     "width": 4114800,
+     "height": 365125,
+     "cm": [
+      27.5,
+      11.52,
+      11.43,
+      1.01
+     ],
+     "pct": [
+      81.2,
+      60.5,
+      33.8,
+      5.3
+     ],
+     "font_pt": 12.0,
+     "prompt": "The ANSER to Your Coding Needs"
+    },
+    {
+     "idx": 18,
+     "type": "SLIDE_NUMBER",
+     "name": "投影片編號版面配置區 8",
+     "left": 11685205,
+     "top": 6493079,
+     "width": 588359,
+     "height": 365125,
+     "cm": [
+      32.46,
+      18.04,
+      1.63,
+      1.01
+     ],
+     "pct": [
+      95.8,
+      94.7,
+      4.8,
+      5.3
+     ],
+     "font_pt": 16.0,
+     "prompt": ".‹#›"
+    }
+   ],
+   "decorations": [
+    {
+     "name": "矩形 1",
+     "shape_type": "AUTO_SHAPE",
+     "left": 11785910,
+     "top": 0,
+     "width": 406090,
+     "height": 2062976,
+     "pct": [
+      96.7,
+      0.0,
+      3.3,
+      30.1
+     ]
+    },
+    {
+     "name": "矩形 2",
+     "shape_type": "AUTO_SHAPE",
+     "left": 11785910,
+     "top": 2062975,
+     "width": 406090,
+     "height": 4795025,
+     "pct": [
+      96.7,
+      30.1,
+      3.3,
+      69.9
+     ]
+    },
+    {
+     "name": "圖片 3",
+     "shape_type": "PICTURE",
+     "left": 11892360,
+     "top": 434257,
+     "width": 193190,
+     "height": 1215488,
+     "pct": [
+      97.5,
+      6.3,
+      1.6,
+      17.7
+     ]
+    },
+    {
+     "name": "矩形 4",
+     "shape_type": "AUTO_SHAPE",
+     "left": 222631,
+     "top": 622267,
+     "width": 269278,
+     "height": 269278,
+     "pct": [
+      1.8,
+      9.1,
+      2.2,
+      3.9
+     ]
+    }
+   ]
+  },
+  {
+   "index": 8,
+   "name": "2_圖表 + 文字",
+   "master": 0,
+   "placeholders": [
+    {
+     "idx": 14,
+     "type": "CHART",
+     "name": "圖表版面配置區 14",
+     "left": 6096000,
+     "top": 1498674,
+     "width": 5165583,
+     "height": 4926555,
+     "cm": [
+      16.93,
+      4.16,
+      14.35,
+      13.68
+     ],
+     "pct": [
+      50.0,
+      21.9,
+      42.4,
+      71.8
+     ],
+     "font_pt": 28.0
+    },
+    {
+     "idx": 0,
+     "type": "TITLE",
+     "name": "標題 1",
+     "left": 736608,
+     "top": 430781,
+     "width": 10515600,
+     "height": 917412,
+     "cm": [
+      2.05,
+      1.2,
+      29.21,
+      2.55
+     ],
+     "pct": [
+      6.0,
+      6.3,
+      86.2,
+      13.4
+     ],
+     "font_pt": 40.0,
+     "prompt": "按一下以編輯母片標題樣式"
+    },
+    {
+     "idx": 17,
+     "type": "FOOTER",
+     "name": "頁尾版面配置區 5",
+     "left": 9900522,
+     "top": 4146629,
+     "width": 4114800,
+     "height": 365125,
+     "cm": [
+      27.5,
+      11.52,
+      11.43,
+      1.01
+     ],
+     "pct": [
+      81.2,
+      60.5,
+      33.8,
+      5.3
+     ],
+     "font_pt": 12.0,
+     "prompt": "The ANSER to Your Coding Needs"
+    },
+    {
+     "idx": 18,
+     "type": "SLIDE_NUMBER",
+     "name": "投影片編號版面配置區 8",
+     "left": 11685205,
+     "top": 6493079,
+     "width": 588359,
+     "height": 365125,
+     "cm": [
+      32.46,
+      18.04,
+      1.63,
+      1.01
+     ],
+     "pct": [
+      95.8,
+      94.7,
+      4.8,
+      5.3
+     ],
+     "font_pt": 16.0,
+     "prompt": ".‹#›"
+    },
+    {
+     "idx": 19,
+     "type": "BODY",
+     "name": "文字版面配置區 9",
+     "left": 736608,
+     "top": 1498674,
+     "width": 5054591,
+     "height": 4926555,
+     "cm": [
+      2.05,
+      4.16,
+      14.04,
+      13.68
+     ],
+     "pct": [
+      6.0,
+      21.9,
+      41.5,
+      71.8
+     ],
+     "font_pt": 28.0,
+     "prompt": "按一下以編輯母片文字樣式 / 第二層 / 第三層 / 第四層 / 第五層"
+    }
+   ],
+   "decorations": [
+    {
+     "name": "矩形 1",
+     "shape_type": "AUTO_SHAPE",
+     "left": 11785910,
+     "top": 0,
+     "width": 406090,
+     "height": 2062976,
+     "pct": [
+      96.7,
+      0.0,
+      3.3,
+      30.1
+     ]
+    },
+    {
+     "name": "矩形 2",
+     "shape_type": "AUTO_SHAPE",
+     "left": 11785910,
+     "top": 2062975,
+     "width": 406090,
+     "height": 4795025,
+     "pct": [
+      96.7,
+      30.1,
+      3.3,
+      69.9
+     ]
+    },
+    {
+     "name": "圖片 3",
+     "shape_type": "PICTURE",
+     "left": 11892360,
+     "top": 434257,
+     "width": 193190,
+     "height": 1215488,
+     "pct": [
+      97.5,
+      6.3,
+      1.6,
+      17.7
+     ]
+    },
+    {
+     "name": "矩形 4",
+     "shape_type": "AUTO_SHAPE",
+     "left": 222631,
+     "top": 622267,
+     "width": 269278,
+     "height": 269278,
+     "pct": [
+      1.8,
+      9.1,
+      2.2,
+      3.9
+     ]
+    }
+   ]
+  },
+  {
+   "index": 9,
+   "name": "3.文字空白頁",
+   "master": 0,
+   "placeholders": [
+    {
+     "idx": 0,
+     "type": "TITLE",
+     "name": "標題 1",
+     "left": 736608,
+     "top": 434257,
+     "width": 10515600,
+     "height": 914576,
+     "cm": [
+      2.05,
+      1.21,
+      29.21,
+      2.54
+     ],
+     "pct": [
+      6.0,
+      6.3,
+      86.2,
+      13.3
+     ],
+     "font_pt": 40.0,
+     "prompt": "按一下以編輯母片標題樣式"
+    },
+    {
+     "idx": 13,
+     "type": "FOOTER",
+     "name": "頁尾版面配置區 4",
+     "left": 9900522,
+     "top": 4146629,
+     "width": 4114800,
+     "height": 365125,
+     "cm": [
+      27.5,
+      11.52,
+      11.43,
+      1.01
+     ],
+     "pct": [
+      81.2,
+      60.5,
+      33.8,
+      5.3
+     ],
+     "font_pt": 12.0,
+     "prompt": "The ANSER to Your Coding Needs"
+    },
+    {
+     "idx": 14,
+     "type": "SLIDE_NUMBER",
+     "name": "投影片編號版面配置區 7",
+     "left": 11685205,
+     "top": 6493079,
+     "width": 588359,
+     "height": 365125,
+     "cm": [
+      32.46,
+      18.04,
+      1.63,
+      1.01
+     ],
+     "pct": [
+      95.8,
+      94.7,
+      4.8,
+      5.3
+     ],
+     "font_pt": 16.0,
+     "prompt": ".‹#›"
+    },
+    {
+     "idx": 15,
+     "type": "OBJECT",
+     "name": "內容版面配置區 8",
+     "left": 736608,
+     "top": 1533235,
+     "width": 10515600,
+     "height": 4959844,
+     "cm": [
+      2.05,
+      4.26,
+      29.21,
+      13.78
+     ],
+     "pct": [
+      6.0,
+      22.4,
+      86.2,
+      72.3
+     ],
+     "font_pt": 28.0,
+     "prompt": "按一下以編輯母片文字樣式 / 第二層 / 第三層 / 第四層 / 第五層"
+    }
+   ],
+   "decorations": [
+    {
+     "name": "矩形 1",
+     "shape_type": "AUTO_SHAPE",
+     "left": 11785910,
+     "top": 0,
+     "width": 406090,
+     "height": 2062976,
+     "pct": [
+      96.7,
+      0.0,
+      3.3,
+      30.1
+     ]
+    },
+    {
+     "name": "矩形 2",
+     "shape_type": "AUTO_SHAPE",
+     "left": 11785910,
+     "top": 2062975,
+     "width": 406090,
+     "height": 4795025,
+     "pct": [
+      96.7,
+      30.1,
+      3.3,
+      69.9
+     ]
+    },
+    {
+     "name": "圖片 3",
+     "shape_type": "PICTURE",
+     "left": 11892360,
+     "top": 434257,
+     "width": 193190,
+     "height": 1215488,
+     "pct": [
+      97.5,
+      6.3,
+      1.6,
+      17.7
+     ]
+    },
+    {
+     "name": "矩形 5",
+     "shape_type": "AUTO_SHAPE",
+     "left": 222631,
+     "top": 622267,
+     "width": 269278,
+     "height": 269278,
+     "pct": [
+      1.8,
+      9.1,
+      2.2,
+      3.9
+     ]
+    }
+   ]
+  },
+  {
+   "index": 10,
+   "name": "4.表格空白頁",
+   "master": 0,
+   "placeholders": [
+    {
+     "idx": 12,
+     "type": "TABLE",
+     "name": "表格版面配置區 10",
+     "left": 736608,
+     "top": 1468193,
+     "width": 10515600,
+     "height": 4894372,
+     "cm": [
+      2.05,
+      4.08,
+      29.21,
+      13.6
+     ],
+     "pct": [
+      6.0,
+      21.4,
+      86.2,
+      71.4
+     ],
+     "font_pt": 24.0
+    },
+    {
+     "idx": 0,
+     "type": "TITLE",
+     "name": "標題 1",
+     "left": 736608,
+     "top": 434257,
+     "width": 10515600,
+     "height": 914576,
+     "cm": [
+      2.05,
+      1.21,
+      29.21,
+      2.54
+     ],
+     "pct": [
+      6.0,
+      6.3,
+      86.2,
+      13.3
+     ],
+     "font_pt": 40.0,
+     "prompt": "按一下以編輯母片標題樣式"
+    },
+    {
+     "idx": 13,
+     "type": "FOOTER",
+     "name": "頁尾版面配置區 4",
+     "left": 9900522,
+     "top": 4146629,
+     "width": 4114800,
+     "height": 365125,
+     "cm": [
+      27.5,
+      11.52,
+      11.43,
+      1.01
+     ],
+     "pct": [
+      81.2,
+      60.5,
+      33.8,
+      5.3
+     ],
+     "font_pt": 12.0,
+     "prompt": "The ANSER to Your Coding Needs"
+    },
+    {
+     "idx": 14,
+     "type": "SLIDE_NUMBER",
+     "name": "投影片編號版面配置區 7",
+     "left": 11685205,
+     "top": 6493079,
+     "width": 588359,
+     "height": 365125,
+     "cm": [
+      32.46,
+      18.04,
+      1.63,
+      1.01
+     ],
+     "pct": [
+      95.8,
+      94.7,
+      4.8,
+      5.3
+     ],
+     "font_pt": 16.0,
+     "prompt": ".‹#›"
+    }
+   ],
+   "decorations": [
+    {
+     "name": "矩形 1",
+     "shape_type": "AUTO_SHAPE",
+     "left": 11785910,
+     "top": 0,
+     "width": 406090,
+     "height": 2062976,
+     "pct": [
+      96.7,
+      0.0,
+      3.3,
+      30.1
+     ]
+    },
+    {
+     "name": "矩形 2",
+     "shape_type": "AUTO_SHAPE",
+     "left": 11785910,
+     "top": 2062975,
+     "width": 406090,
+     "height": 4795025,
+     "pct": [
+      96.7,
+      30.1,
+      3.3,
+      69.9
+     ]
+    },
+    {
+     "name": "圖片 3",
+     "shape_type": "PICTURE",
+     "left": 11892360,
+     "top": 434257,
+     "width": 193190,
+     "height": 1215488,
+     "pct": [
+      97.5,
+      6.3,
+      1.6,
+      17.7
+     ]
+    },
+    {
+     "name": "矩形 5",
+     "shape_type": "AUTO_SHAPE",
+     "left": 222631,
+     "top": 622267,
+     "width": 269278,
+     "height": 269278,
+     "pct": [
+      1.8,
+      9.1,
+      2.2,
+      3.9
+     ]
+    }
+   ]
+  },
+  {
+   "index": 11,
+   "name": "強調重點頁1",
+   "master": 0,
+   "placeholders": [
+    {
+     "idx": 0,
+     "type": "TITLE",
+     "name": "標題 9",
+     "left": 736607,
+     "top": 434257,
+     "width": 10493187,
+     "height": 914576,
+     "cm": [
+      2.05,
+      1.21,
+      29.15,
+      2.54
+     ],
+     "pct": [
+      6.0,
+      6.3,
+      86.1,
+      13.3
+     ],
+     "font_pt": 40.0,
+     "prompt": "按一下以編輯母片標題樣式"
+    }
+   ],
+   "decorations": [
+    {
+     "name": "矩形 3",
+     "shape_type": "AUTO_SHAPE",
+     "left": 0,
+     "top": 0,
+     "width": 12192000,
+     "height": 6858000,
+     "pct": [
+      0.0,
+      0.0,
+      100.0,
+      100.0
+     ]
+    },
+    {
+     "name": "圖片 2",
+     "shape_type": "PICTURE",
+     "left": 11160000,
+     "top": 5760000,
+     "width": 231295,
+     "height": 1455234,
+     "pct": [
+      91.5,
+      84.0,
+      1.9,
+      21.2
+     ]
+    }
+   ]
+  },
+  {
+   "index": 12,
+   "name": "強調重點頁2",
+   "master": 0,
+   "placeholders": [
+    {
+     "idx": 0,
+     "type": "TITLE",
+     "name": "標題 9",
+     "left": 736607,
+     "top": 434257,
+     "width": 10493187,
+     "height": 914576,
+     "cm": [
+      2.05,
+      1.21,
+      29.15,
+      2.54
+     ],
+     "pct": [
+      6.0,
+      6.3,
+      86.1,
+      13.3
+     ],
+     "font_pt": 40.0,
+     "prompt": "按一下以編輯母片標題樣式"
+    }
+   ],
+   "decorations": [
+    {
+     "name": "圖片 2",
+     "shape_type": "PICTURE",
+     "left": 11160000,
+     "top": 5760000,
+     "width": 231295,
+     "height": 1455234,
+     "pct": [
+      91.5,
+      84.0,
+      1.9,
+      21.2
+     ]
+    },
+    {
+     "name": "圖片 4",
+     "shape_type": "PICTURE",
+     "left": 10548000,
+     "top": 6378773,
+     "width": 1455234,
+     "height": 239348,
+     "pct": [
+      86.5,
+      93.0,
+      11.9,
+      3.5
+     ]
+    }
+   ]
+  },
+  {
+   "index": 13,
+   "name": "結束",
+   "master": 0,
+   "placeholders": [
+    {
+     "idx": 10,
+     "type": "BODY",
+     "name": "文字版面配置區 13",
+     "left": 6992759,
+     "top": 4872163,
+     "width": 4095750,
+     "height": 923330,
+     "cm": [
+      19.42,
+      13.53,
+      11.38,
+      2.56
+     ],
+     "pct": [
+      57.4,
+      71.0,
+      33.6,
+      13.5
+     ],
+     "font_pt": 54.0,
+     "prompt": "Thank you"
+    },
+    {
+     "idx": 11,
+     "type": "FOOTER",
+     "name": "頁尾版面配置區 15",
+     "left": 7095789,
+     "top": 5862858,
+     "width": 3992720,
+     "height": 365125,
+     "cm": [
+      19.71,
+      16.29,
+      11.09,
+      1.01
+     ],
+     "pct": [
+      58.2,
+      85.5,
+      32.7,
+      5.3
+     ],
+     "font_pt": 14.0,
+     "prompt": "The ANSER to Your Coding Needs"
+    }
+   ],
+   "decorations": [
+    {
+     "name": "圖片 3",
+     "shape_type": "PICTURE",
+     "left": 0,
+     "top": 0,
+     "width": 6796438,
+     "height": 6858000,
+     "pct": [
+      0.0,
+      0.0,
+      55.7,
+      100.0
+     ]
+    },
+    {
+     "name": "圖片 4",
+     "shape_type": "PICTURE",
+     "left": 316525,
+     "top": 272613,
+     "width": 1455234,
+     "height": 239348,
+     "pct": [
+      2.6,
+      4.0,
+      11.9,
+      3.5
+     ]
+    },
+    {
+     "name": "水滴形 7",
+     "shape_type": "AUTO_SHAPE",
+     "left": 2532956,
+     "top": 2587083,
+     "width": 1683834,
+     "height": 1683834,
+     "pct": [
+      20.8,
+      37.7,
+      13.8,
+      24.6
+     ]
+    },
+    {
+     "name": "矩形 8",
+     "shape_type": "AUTO_SHAPE",
+     "left": 5354215,
+     "top": 3724507,
+     "width": 1442224,
+     "height": 3133493,
+     "pct": [
+      43.9,
+      54.3,
+      11.8,
+      45.7
+     ]
+    },
+    {
+     "name": "矩形 11",
+     "shape_type": "AUTO_SHAPE",
+     "left": 6992758,
+     "top": 5731750,
+     "width": 4947989,
+     "height": 63743,
+     "pct": [
+      57.4,
+      83.6,
+      40.6,
+      0.9
+     ]
+    }
+   ]
+  }
+ ],
+ "slides": [
+  {
+   "number": 1,
+   "layout": "3_標題投影片",
+   "shapes": [
+    {
+     "name": "標題 1",
+     "shape_type": "PLACEHOLDER",
+     "placeholder": {
+      "idx": 0,
+      "type": "CENTER_TITLE"
+     },
+     "left": 892628,
+     "top": 1723561,
+     "width": 9144000,
+     "height": 2387600,
+     "pct": [
+      7.3,
+      25.1,
+      75.0,
+      34.8
+     ]
+    },
+    {
+     "name": "副標題 2",
+     "shape_type": "PLACEHOLDER",
+     "placeholder": {
+      "idx": 1,
+      "type": "SUBTITLE"
+     },
+     "left": 892628,
+     "top": 4111161,
+     "width": 9144000,
+     "height": 1655762,
+     "pct": [
+      7.3,
+      59.9,
+      75.0,
+      24.1
+     ],
+     "text": "Presenter: Eric   ∣  2026/07/29"
+    },
+    {
+     "name": "頁尾版面配置區 3",
+     "shape_type": "PLACEHOLDER",
+     "placeholder": {
+      "idx": 10,
+      "type": "FOOTER"
+     },
+     "left": -1898404,
+     "top": 4146630,
+     "width": 4114800,
+     "height": 365125,
+     "pct": [
+      -15.6,
+      60.5,
+      33.8,
+      5.3
+     ],
+     "text": "The ANSER to Your Coding Needs"
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "layout": "目錄",
+   "shapes": [
+    {
+     "name": "標題 1",
+     "shape_type": "PLACEHOLDER",
+     "placeholder": {
+      "idx": 0,
+      "type": "TITLE"
+     },
+     "left": 4631338,
+     "top": 837127,
+     "width": 7082307,
+     "height": 824986,
+     "pct": [
+      38.0,
+      12.2,
+      58.1,
+      12.0
+     ]
+    },
+    {
+     "name": "文字版面配置區 2",
+     "shape_type": "PLACEHOLDER",
+     "placeholder": {
+      "idx": 10,
+      "type": "BODY"
+     },
+     "left": 4630738,
+     "top": 1662113,
+     "width": 6573837,
+     "height": 4514850,
+     "pct": [
+      38.0,
+      24.2,
+      53.9,
+      65.8
+     ]
+    },
+    {
+     "name": "頁尾版面配置區 3",
+     "shape_type": "PLACEHOLDER",
+     "placeholder": {
+      "idx": 11,
+      "type": "FOOTER"
+     },
+     "left": 9900522,
+     "top": 4146629,
+     "width": 4114800,
+     "height": 365125,
+     "pct": [
+      81.2,
+      60.5,
+      33.8,
+      5.3
+     ],
+     "text": "The ANSER to Your Coding Needs"
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "layout": "3.文字空白頁",
+   "shapes": [
+    {
+     "name": "標題 1",
+     "shape_type": "PLACEHOLDER",
+     "placeholder": {
+      "idx": 0,
+      "type": "TITLE"
+     },
+     "left": 736608,
+     "top": 434257,
+     "width": 10515600,
+     "height": 914576,
+     "pct": [
+      6.0,
+      6.3,
+      86.2,
+      13.3
+     ]
+    },
+    {
+     "name": "頁尾版面配置區 2",
+     "shape_type": "PLACEHOLDER",
+     "placeholder": {
+      "idx": 13,
+      "type": "FOOTER"
+     },
+     "left": 9900522,
+     "top": 4146629,
+     "width": 4114800,
+     "height": 365125,
+     "pct": [
+      81.2,
+      60.5,
+      33.8,
+      5.3
+     ],
+     "text": "The ANSER to Your Coding Needs"
+    },
+    {
+     "name": "投影片編號版面配置區 3",
+     "shape_type": "PLACEHOLDER",
+     "placeholder": {
+      "idx": 14,
+      "type": "SLIDE_NUMBER"
+     },
+     "left": 11685205,
+     "top": 6493079,
+     "width": 588359,
+     "height": 365125,
+     "pct": [
+      95.8,
+      94.7,
+      4.8,
+      5.3
+     ],
+     "text": ".2"
+    },
+    {
+     "name": "內容版面配置區 4",
+     "shape_type": "PLACEHOLDER",
+     "placeholder": {
+      "idx": 15,
+      "type": "OBJECT"
+     },
+     "left": 736608,
+     "top": 1533235,
+     "width": 10515600,
+     "height": 4959844,
+     "pct": [
+      6.0,
+      22.4,
+      86.2,
+      72.3
+     ]
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "layout": "結束",
+   "shapes": [
+    {
+     "name": "文字版面配置區 1",
+     "shape_type": "PLACEHOLDER",
+     "placeholder": {
+      "idx": 10,
+      "type": "BODY"
+     },
+     "left": 6992759,
+     "top": 4872163,
+     "width": 4095750,
+     "height": 923330,
+     "pct": [
+      57.4,
+      71.0,
+      33.6,
+      13.5
+     ]
+    },
+    {
+     "name": "頁尾版面配置區 2",
+     "shape_type": "PLACEHOLDER",
+     "placeholder": {
+      "idx": 11,
+      "type": "FOOTER"
+     },
+     "left": 7095789,
+     "top": 5862858,
+     "width": 3992720,
+     "height": 365125,
+     "pct": [
+      58.2,
+      85.5,
+      32.7,
+      5.3
+     ],
+     "text": "The ANSER to Your Coding Needs"
+    }
+   ]
+  }
+ ]
+}

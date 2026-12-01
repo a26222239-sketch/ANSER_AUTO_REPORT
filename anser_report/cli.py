@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
-from .config import Config
+from .config import Config, ConfigError
 from .geometry import parse_box_arg
 from .job import Job, JobError
 
@@ -642,7 +642,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         cfg = Config.load()
         return int(args.func(cfg, args) or 0)
-    except JobError as exc:
+    except (JobError, ConfigError) as exc:
         print(f"錯誤：{exc}", file=sys.stderr)
         return 2
     except BrokenPipeError:
