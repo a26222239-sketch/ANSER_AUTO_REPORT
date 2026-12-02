@@ -247,11 +247,9 @@ def snap_box(m: SnapMask, box: Box, grow_x: int, grow_y: int, pad: int = 0) -> B
     return Box(x0, y0, x1, y1)
 
 
-def snap_page_box(img: np.ndarray, box: Box, grow: float = 0.03, pad: float = 0.004,
-                  mask: SnapMask | None = None) -> Box:
-    """對頁面像素座標的方框做貼齊並留白。``grow``、``pad`` 為相對頁面的比例。"""
-    h, w = img.shape[:2]
-    m = mask if mask is not None else content_mask(img)
+def snap_mask_box(m: SnapMask, box: Box, width: int, height: int, grow: float = 0.03,
+                  pad: float = 0.004) -> Box:
+    """用已算好的內容遮罩，對頁面像素座標的方框做貼齊並留白。``grow``、``pad`` 為相對頁面的比例。"""
     s = m.scale
     scaled = Box(int(np.floor(box.x0 * s)), int(np.floor(box.y0 * s)),
                  int(np.ceil(box.x1 * s)), int(np.ceil(box.y1 * s)))
@@ -260,7 +258,14 @@ def snap_page_box(img: np.ndarray, box: Box, grow: float = 0.03, pad: float = 0.
                        pad=int(round(pad * max(mh, mw))))
     full = Box(int(np.floor(snapped.x0 / s)), int(np.floor(snapped.y0 / s)),
                int(np.ceil(snapped.x1 / s)), int(np.ceil(snapped.y1 / s)))
-    return full.clip(w, h)
+    return full.clip(width, height)
+
+
+def snap_page_box(img: np.ndarray, box: Box, grow: float = 0.03, pad: float = 0.004,
+                  mask: SnapMask | None = None) -> Box:
+    """對頁面像素座標的方框做貼齊並留白。``grow``、``pad`` 為相對頁面的比例。"""
+    h, w = img.shape[:2]
+    return snap_mask_box(mask if mask is not None else content_mask(img), box, w, h, grow, pad)
 
 
 def paper_color(img: np.ndarray, m: SnapMask, box: Box) -> np.ndarray | None:

@@ -186,8 +186,8 @@ def _header(canvas: Image.Image, text: str, height: int) -> None:
 
 def render_view(img: np.ndarray, regions: Sequence[dict[str, Any]], size: int = 1600,
                 layers: Sequence[str] = ("figure", "table", "text"), text_labels: bool = False,
-                title: str = "") -> Image.Image:
-    """整頁標記圖。"""
+                title: str = "", legend: str | None = None) -> Image.Image:
+    """整頁標記圖。``legend`` 可換掉標題列的圖例說明（框的意義不是候選區塊時使用）。"""
     h, w = img.shape[:2]
     factor = size / max(h, w)
     vw, vh = max(1, int(round(w * factor))), max(1, int(round(h * factor)))
@@ -206,7 +206,8 @@ def render_view(img: np.ndarray, regions: Sequence[dict[str, Any]], size: int = 
 
     clip = (origin[0], origin[1], origin[0] + vw, origin[1] + vh)
     _draw_regions(canvas, regions, to_view, clip, layers, text_labels)
-    legend = "red F=figure  blue T=table  green B=text block  |  rulers: 0-1000 page coords"
+    if legend is None:
+        legend = "red F=figure  blue T=table  green B=text block  |  rulers: 0-1000 page coords"
     _header(canvas, f"{title}  |  {legend}" if title else legend, header)
     return canvas
 

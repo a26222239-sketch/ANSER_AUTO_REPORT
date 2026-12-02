@@ -123,6 +123,27 @@ def cmd_probe(cfg: Config, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_study(cfg: Config, args: argparse.Namespace) -> int:
+    from .ingest import resolve_input
+    from .study import study_deck
+
+    job = None
+    if not args.no_match:
+        if args.report:
+            job = Job.resolve(cfg, args.report)
+        else:
+            try:
+                job = Job.resolve(cfg, None)
+            except JobError:
+                print("（沒有報告工作區可以對照：只拆解簡報。要找出每張圖片取自表單的哪裡，"
+                      "請先用 `anser-report new <表單掃描檔>` 讀入表單，再用 -r 指定）")
+    outdir = study_deck(cfg, resolve_input(args.deck, cfg), job=job, out=args.out,
+                        render=not args.no_render, long_side=args.detail)
+    print(f"下一步：閱讀 {outdir / 'deck.md'}，並對照 slides/ 的投影片預覽"
+          + ("與 pages/ 的表單使用範圍圖" if job is not None else ""))
+    return 0
+
+
 def cmd_status(cfg: Config, args: argparse.Namespace) -> int:
     job = Job.resolve(cfg, args.report)
     print(f"報告編號：{job.report_id}｜標題：{job.data.get('title') or '（未設定）'}")
@@ -525,6 +546,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--limit", type=int, default=60, help="每個資料夾最多列出幾個檔案（預設 60）")
     p.add_argument("--thumbs", action="store_true", help="產生低解析度縮圖總覽（PDF 各頁、多頁 TIFF、或資料夾內的影像）")
     p.add_argument("--pages", help="搭配 --thumbs：只看部分頁（或資料夾內第幾張），例如 1-60")
+
+    p = add("study", cmd_study, "對照分析：拆解一份做好的簡報（文字、表格、圖片），並找出每張圖片取自表單掃描檔的哪個位置")
+    p.add_argument("deck", help="做好的簡報檔（.pptx）")
+    report_opt(p)
+    p.add_argument("--no-match", action="store_true", help="只拆解簡報，不比對圖片來源")
+    p.add_argument("--no-render", action="store_true", help="不產生投影片預覽圖")
+    p.add_argument("--detail", type=int, default=2400,
+                   help="比對時掃描頁的長邊像素（預設 2400；圖片很小、找不到來源時可調高，例如 3600）")
+    p.add_argument("--out", help="輸出資料夾（預設：inbox/_study/<簡報名稱>/）")
 
     p = add("status", cmd_status, "顯示報告的頁面、候選區塊、切圖與進度")
     report_opt(p)
