@@ -491,7 +491,7 @@ _MIN_INLIERS = 8
 class _Features:
     scale: float                    # 取特徵用的影像 ÷ 原始影像
     points: np.ndarray              # (N, 2) float32，取特徵用的影像上的座標
-    descriptors: np.ndarray | None  # (N, 128) float32
+    descriptors: np.ndarray | None  # (N, 128)；圖片為 float32，頁面存成 uint8
 
 
 def _extract(gray: np.ndarray, long_side: int, limit: int) -> tuple[_Features, np.ndarray]:
@@ -584,6 +584,15 @@ def _similarity(picture: np.ndarray, page: np.ndarray, matrix: np.ndarray) -> fl
     return float(np.nan_to_num(score, nan=0.0, posinf=0.0, neginf=0.0).max())
 
 
+def _value(image: np.ndarray) -> np.ndarray | None:
+    """彩色影像的明度（三個色版取最大值）；灰階影像回傳 None。
+
+    紅、黃、綠這類鮮豔顏色的標註（紅框、箭頭、螢光筆）在明度裡幾乎和白紙一樣，
+    所以用明度比對時，畫在截圖上的標註不會拉低相似度。
+    """
+    return np.ascontiguousarray(image.max(axis=2)) if image.ndim == 3 else None
+
+
 def _accepted(inliers: int, score: float) -> bool:
     return (inliers >= _MIN_INLIERS and score >= 0.5) or (inliers >= 25 and score >= 0.3) or inliers >= 60
 
@@ -595,7 +604,7 @@ def _confidence(score: float, inliers: int = 99, short_side: int = 999) -> str:
     """
     if score >= 0.85:
         return "高" if inliers >= 12 and short_side >= 40 else "中"
-    return "中" if score >= 0.6 else "低"
+    return "中" if score >= 0.6 or inliers >= 40 else "低"
 
 
 def _window_variance(image: np.ndarray, width: int, height: int) -> np.ndarray:
@@ -624,36 +633,58 @@ class SourceFinder:
         self.long_side = int(long_side)
         self.matcher = cv2.BFMatcher(cv2.NORM_L2)
         self._features: dict[int, _Features] = {}
-        self._grays: dict[int, np.ndarray] = {}
+        self._views: dict[int, tuple[np.ndarray, np.ndarray | None]] = {}
         self._smalls: dict[int, tuple[np.ndarray, float]] = {}
         self._masks: dict[int, Any] = {}
 
     # ---- 頁面資料 -------------------------------------------------
+    def _load_views(self, index: int, scale: float | None = None) -> tuple[np.ndarray, np.ndarray | None]:
+        """頁面的灰階與明度版本（縮到取特徵用的大小）。"""
+        page = self.job.load_page(index)
+        gray, value = to_gray(page), _value(page)
+        if scale is None:
+            scale = min(1.0, self.long_side / max(gray.shape))
+        if scale < 1.0:
+            gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+            if value is not None:
+                value = cv2.resize(value, (gray.shape[1], gray.shape[0]), interpolation=cv2.INTER_AREA)
+        return gray, value
+
     def _page(self, index: int) -> _Features:
         if index not in self._features:
-            features, reduced = _extract(to_gray(self.job.load_page(index)), self.long_side, _PAGE_FEATURES)
+            gray, value = self._load_views(index)
+            features, reduced = _extract(gray, self.long_side, _PAGE_FEATURES)
+            if features.descriptors is not None:
+                # SIFT 描述子的值都是 0–255 的整數：每頁都要留著，存成 uint8 省四分之三的記憶體
+                features.descriptors = features.descriptors.astype(np.uint8)
+            features.scale = gray.shape[0] / self.job.page_size(index)[1]
             self._features[index] = features
-            self._keep_gray(index, reduced)
+            self._keep_views(index, (reduced, value))
             # 找「相似位置」用的小圖（每頁都留著，很小）；第二個值是它相對原始頁面的比例
             k = min(1.0, _SEARCH_LONG_SIDE / max(reduced.shape))
             small = cv2.resize(reduced, None, fx=k, fy=k, interpolation=cv2.INTER_AREA) if k < 1.0 else reduced
             self._smalls[index] = (small, features.scale * k)
         return self._features[index]
 
-    def _keep_gray(self, index: int, gray: np.ndarray) -> None:
-        self._grays.pop(index, None)
-        self._grays[index] = gray
-        while len(self._grays) > 6:                             # 只留最近用到的幾頁，控制記憶體
-            self._grays.pop(next(iter(self._grays)))
+    def _keep_views(self, index: int, views: tuple[np.ndarray, np.ndarray | None]) -> None:
+        self._views.pop(index, None)
+        self._views[index] = views
+        while len(self._views) > 6:                             # 只留最近用到的幾頁，控制記憶體
+            self._views.pop(next(iter(self._views)))
 
-    def _gray(self, index: int) -> np.ndarray:
-        if index not in self._grays:
-            gray = to_gray(self.job.load_page(index))
-            scale = self._page(index).scale
-            if scale < 1.0:
-                gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
-            self._keep_gray(index, gray)
-        return self._grays[index]
+    def _page_views(self, index: int) -> tuple[np.ndarray, np.ndarray | None]:
+        if index not in self._views:
+            self._keep_views(index, self._load_views(index, self._page(index).scale))
+        return self._views[index]
+
+    def _score(self, views: tuple[np.ndarray, np.ndarray | None], index: int, matrix: np.ndarray) -> float:
+        """圖片與頁面上對應範圍的相似度：灰階與明度兩種比法取較高者。"""
+        gray, value = views
+        page_gray, page_value = self._page_views(index)
+        score = _similarity(gray, page_gray, matrix)
+        if value is not None:
+            score = max(score, _similarity(value, page_value if page_value is not None else page_gray, matrix))
+        return score
 
     def _margins(self, index: int, box: Box) -> list[int] | None:
         """這個範圍四邊各留了多少空白（千分比；負值表示切到內容）。"""
@@ -745,6 +776,10 @@ class SourceFinder:
         if features.descriptors is None or len(features.points) < _MIN_INLIERS:
             return None
         size = (gray.shape[1], gray.shape[0])
+        value = _value(picture)
+        if value is not None:
+            value = cv2.resize(value, size, interpolation=cv2.INTER_AREA if size[0] < value.shape[1] else cv2.INTER_CUBIC)
+        views = (gray, value)
         indexes = pages or [p["index"] for p in self.job.pages]
         matches: dict[int, tuple[np.ndarray, np.ndarray]] = {}
         found: list[dict[str, Any]] = []
@@ -754,7 +789,7 @@ class SourceFinder:
                 if page.descriptors is None or len(page.points) < _MIN_INLIERS:
                     continue
                 if index not in matches:
-                    pairs = self.matcher.knnMatch(features.descriptors, page.descriptors, k=3)
+                    pairs = self.matcher.knnMatch(features.descriptors, page.descriptors.astype(np.float32), k=3)
                     dist = np.full((len(pairs), 3), np.inf, dtype=np.float32)
                     idx = np.zeros((len(pairs), 3), dtype=np.int64)
                     for row, group in enumerate(pairs):
@@ -764,7 +799,7 @@ class SourceFinder:
                 dist, idx = matches[index]
                 for matrix, inliers in _models(features.points, page.points, dist, idx, strict, size,
                                                max_models=2 if strict else 6):
-                    score = _similarity(gray, self._gray(index), matrix)
+                    score = self._score(views, index, matrix)
                     if not _accepted(inliers, score):
                         continue
                     corners = np.float32([[0, 0], [size[0], 0], [size[0], size[1]], [0, size[1]]])
@@ -800,7 +835,7 @@ class SourceFinder:
             shifted[:, :2] *= scale / best_scale
             shifted[:, 2] = best["_matrix"][:, 2] * (scale / best_scale) + (
                 (place["bbox"][0] - best_box.x0) * scale, (place["bbox"][1] - best_box.y0) * scale)
-            place["similarity"] = round(_similarity(gray, self._gray(place["page"]), shifted), 2)
+            place["similarity"] = round(self._score(views, place["page"], shifted), 2)
         for item in found[1:]:                                  # 特徵比對在別處找到、樣板比對沒涵蓋的位置
             box = Box.from_list(item["bbox"])
             if item["page"] == best["page"] and box.iou(best_box) > 0.3:

@@ -239,6 +239,22 @@ def test_locate_partial_crop_and_margins(project):
     assert left >= 12 and abs(top) <= 8 and abs(bottom) <= 8  # 左邊留了空白，上下貼著表格
 
 
+def test_locate_picture_with_drawn_annotations(project):
+    """截圖上直接畫了紅框、箭頭、螢光標記：仍要找到來源，而且相似度不被標註拉低。"""
+    _, job = project
+    chart = next(r for r in job.regions(1) if r["type"] == "figure" and r["kind"] != "photo")
+    picture = page_crop(job, 1, chart["norm"], scale=0.8).convert("RGB")
+    draw = ImageDraw.Draw(picture)
+    w, h = picture.size
+    draw.rectangle([w * 0.1, h * 0.2, w * 0.45, h * 0.7], outline=(255, 0, 0), width=5)
+    draw.ellipse([w * 0.6, h * 0.3, w * 0.85, h * 0.75], outline=(255, 0, 0), width=5)
+    draw.line([w * 0.5, h * 0.9, w * 0.3, h * 0.6], fill=(255, 0, 0), width=5)
+    draw.rectangle([w * 0.7, h * 0.02, w * 0.98, h * 0.12], fill=(255, 255, 0))
+    found = SourceFinder(job).locate(np.asarray(picture))
+    assert found["page"] == 1 and iou(found["bbox"], chart["bbox"]) > 0.9
+    assert found["similarity"] >= 0.85 and found["confidence"] == "高"
+
+
 def test_locate_unrelated_picture_returns_none(project):
     _, job = project
     finder = SourceFinder(job)
