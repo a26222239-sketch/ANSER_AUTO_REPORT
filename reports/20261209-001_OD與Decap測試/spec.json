@@ -24,159 +24,187 @@
   {
    "type": "表格頁",
    "fields": {
-    "標題": "測試總覽"
+    "標題": "結論"
    },
    "extras": [
     {
      "box": [
       "2.05cm",
-      "3.95cm",
-      "29.2cm",
-      "1.7cm"
+      "4.0cm",
+      "14.2cm",
+      "5cm"
      ],
      "table": {
       "rows": [
        [
-        "Ink name",
-        "Cartridge",
-        "Ink batch",
-        "Technician",
-        "文件編號"
+        "Decap Time",
+        "X1",
+        "U2 ProS"
        ],
        [
-        "Sigma plus",
-        "305SLV1",
-        "2025.11.24",
-        "Benson",
-        "Resolution：01180506｜Decap Time：01180505"
+        "高溫 35°C／50%",
+        {
+         "text": "30 MIN",
+         "tone": "key",
+         "font_size": 18
+        },
+        {
+         "text": "20 MIN",
+         "tone": "key",
+         "font_size": 18
+        }
+       ],
+       [
+        "室溫 20.5°C／62%",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 18
+        },
+        {
+         "text": "30 MIN",
+         "tone": "key",
+         "font_size": 18
+        }
+       ],
+       [
+        "低溫 15°C／30%",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 18
+        },
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 18
+        }
        ]
       ],
       "col_widths": [
-       4.4,
-       4.4,
-       4.4,
-       4.4,
-       11.6
+       5.8,
+       4.2,
+       4.2
       ],
-      "font_size": 12
+      "font_size": 13,
+      "header_height": "0.8cm",
+      "row_height": "1.25cm",
+      "vrules": [
+       1,
+       2
+      ]
+     }
+    },
+    {
+     "box": [
+      "17.05cm",
+      "4.0cm",
+      "14.2cm",
+      "5cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Optical Density",
+        "1st",
+        "Recovery"
+       ],
+       [
+        "600 x 400 (Double)",
+        "0.90–0.92",
+        "0.92–0.94"
+       ],
+       [
+        "300 x 400 (Single left)",
+        "0.84–0.86",
+        "0.84–0.86"
+       ],
+       [
+        "300 x 400 (Single right)",
+        "0.84–0.87",
+        "0.84–0.86"
+       ]
+      ],
+      "col_widths": [
+       6.4,
+       3.9,
+       3.9
+      ],
+      "font_size": 13,
+      "header_height": "0.8cm",
+      "row_height": "1.25cm",
+      "vrules": [
+       1,
+       2
+      ]
      }
     },
     {
      "box": [
       "2.05cm",
-      "6.1cm",
+      "8.75cm",
+      "14.2cm",
+      "0.6cm"
+     ],
+     "font_size": 10,
+     "color": "#595959",
+     "text": "Decap Time＝各測試判定為 OK 的最高 Testing Time（最長測到 120 MIN）。"
+    },
+    {
+     "box": [
+      "17.05cm",
+      "8.75cm",
+      "14.2cm",
+      "0.6cm"
+     ],
+     "font_size": 10,
+     "color": "#595959",
+     "text": "機型 U2 ProS；數值為 C／M／Y／K 四個讀值的範圍。"
+    },
+    {
+     "box": [
+      "2.05cm",
+      "9.9cm",
       "29.2cm",
-      "11.5cm"
+      "6.8cm"
      ],
      "table": {
       "rows": [
        [
-        "測試項目",
-        "條件",
-        "機型",
-        "Fire Parameter",
-        "Temperature",
-        "Humidity",
-        "Testing Date",
-        "掃描頁"
-       ],
-       [
-        "Resolution／Optical Density",
-        "—",
-        "U2 ProS",
-        "12.0 . 84 . 0.15 . 4",
-        "20.5°C",
-        "62%",
-        "2025.11.26",
-        "1"
+        {
+         "text": "總結",
+         "colspan": 2
+        }
        ],
        [
         {
          "text": "Decap Time",
          "rowspan": 2
         },
-        {
-         "text": "高溫",
-         "rowspan": 2
-        },
-        "X1",
-        "8.47 V／1.9 μs",
-        "35°C",
-        "50%",
-        "2025.11.28",
-        "2、3"
+        "X1：室溫 20.5°C 與低溫 15°C 測到 120 MIN 皆為 OK；高溫 35°C 為 30 MIN。"
        ],
        [
-        "U2 ProS",
-        "12.0 . 84 . 0.15 . 4",
-        "35°C",
-        "50%",
-        "2025.11.28",
-        "4、5"
+        "U2 ProS：低溫 15°C 為 120 MIN，室溫 20.5°C 為 30 MIN，高溫 35°C 為 20 MIN（高溫的 1 MIN 紀錄為 NG，5–20 MIN 為 OK）。"
        ],
        [
-        {
-         "text": "Decap Time",
-         "rowspan": 2
-        },
-        {
-         "text": "室溫",
-         "rowspan": 2
-        },
-        "X1",
-        "8.47 V／1.9 μs",
-        "20.5°C",
-        "62%",
-        "2025.11.26",
-        "6"
-       ],
-       [
-        "U2 ProS",
-        "12.0 . 84 . 0.15 . 4",
-        "20.5°C",
-        "62%",
-        "2025.11.26",
-        "7"
-       ],
-       [
-        {
-         "text": "Decap Time",
-         "rowspan": 2
-        },
-        {
-         "text": "低溫",
-         "rowspan": 2
-        },
-        "X1",
-        "8.47 V／1.9 μs",
-        "15°C",
-        "30%",
-        "2025.11.27",
-        "8"
-       ],
-       [
-        "U2 ProS",
-        "12.0 . 84 . 0.15 . 4",
-        "15°C",
-        "30%",
-        "2025.11.27",
-        "9"
+        "Optical Density",
+        "U2 ProS：600 x 400 (Double) 為 0.90–0.94，300 x 400 (Single left／right) 為 0.84–0.87；Recovery 與 1st 相差在 0.03 以內。"
        ]
       ],
+      "variant": "info",
       "col_widths": [
-       6.4,
-       2.4,
-       3.0,
-       5.4,
-       3.3,
-       2.7,
-       3.6,
-       2.4
+       4.6,
+       24.6
       ],
-      "font_size": 12,
-      "row_height": "1.05cm",
+      "font_size": 14,
+      "header_height": "0.8cm",
+      "row_height": "1.25cm",
+      "align": [
+       "left",
+       "left"
+      ],
       "vrules": [
-       2
+       1
       ]
      }
     }
@@ -557,7 +585,7 @@
          "rowspan": 2
         },
         {
-         "text": "紙本圈選 NG 的時間點",
+         "text": "Decap Time",
          "colspan": 2
         }
        ],
@@ -568,45 +596,52 @@
        [
         "高溫 35°C",
         {
-         "text": "60, 120 MIN",
-         "tone": "ng"
+         "text": "30 MIN",
+         "tone": "key",
+         "font_size": 15
         },
         {
-         "text": "1, 30, 60, 120 MIN",
-         "tone": "ng"
+         "text": "20 MIN",
+         "tone": "key",
+         "font_size": 15
         }
        ],
        [
         "室溫 20.5°C",
         {
-         "text": "無（全部 OK）",
-         "tone": "ok"
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 15
         },
         {
-         "text": "60, 120 MIN",
-         "tone": "ng"
+         "text": "30 MIN",
+         "tone": "key",
+         "font_size": 15
         }
        ],
        [
         "低溫 15°C",
         {
-         "text": "無（全部 OK）",
-         "tone": "ok"
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 15
         },
         {
-         "text": "無（全部 OK）",
-         "tone": "ok"
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 15
         }
        ]
       ],
       "header": 2,
       "col_widths": [
-       2.9,
-       3.5,
-       4.1
+       3.3,
+       3.6,
+       3.6
       ],
-      "font_size": 11,
-      "row_height": "1.0cm",
+      "font_size": 12,
+      "header_font_size": 11,
+      "row_height": "1.1cm",
       "vrules": [
        1,
        2
@@ -616,13 +651,14 @@
     {
      "box": [
       "20.75cm",
-      "9.6cm",
+      "9.9cm",
       "10.5cm",
-      "3.2cm"
+      "3.6cm"
      ],
      "font_size": 11,
      "color": "#595959",
      "text": [
+      "Decap Time＝各測試判定為 OK 的最高 Testing Time。",
       "OK／NG 依紙本 Decap Time 表單 Conclusion 欄的圈選結果。",
       "Fire Parameter：X1＝8.47 V／1.9 μs",
       "Fire Parameter：U2 ProS＝12.0 . 84 . 0.15 . 4"
@@ -904,43 +940,51 @@
       "rows": [
        [
         "機型",
-        "紙本圈選 NG 的時間點"
+        "Decap Time"
        ],
        [
         "X1",
-        "60, 120 MIN"
+        {
+         "text": "30 MIN",
+         "tone": "key",
+         "font_size": 17
+        }
        ],
        [
         "U2 ProS",
-        "1, 30, 60, 120 MIN"
+        {
+         "text": "20 MIN",
+         "tone": "key",
+         "font_size": 17
+        }
        ]
       ],
       "col_widths": [
        3.4,
        7.61
       ],
-      "font_size": 11,
+      "font_size": 12,
       "header_height": "0.7cm",
-      "row_height": "0.7cm",
-      "align": [
-       "center",
-       "left"
+      "row_height": "0.95cm",
+      "vrules": [
+       1
       ]
      }
     },
     {
      "box": [
       "20.25cm",
-      "11.32cm",
+      "11.82cm",
       "11.01cm",
-      "6.3cm"
+      "4cm"
      ],
      "table": {
       "rows": [
        [
         "機型",
         "紙本手寫標註",
-        "補充噴印（前段）"
+        "補充噴印（前段）",
+        "判定＊"
        ],
        [
         "X1",
@@ -950,27 +994,8 @@
          "strip": 1,
          "part": "front",
          "size": "decap_front"
-        }
-       ],
-       [
-        "X1",
-        "120 min re",
-        {
-         "page": 3,
-         "strip": 2,
-         "part": "front",
-         "size": "decap_front"
-        }
-       ],
-       [
-        "U2 ProS",
-        "120 re",
-        {
-         "page": 5,
-         "strip": 1,
-         "part": "front",
-         "size": "decap_front"
-        }
+        },
+        "NG"
        ],
        [
         "U2 ProS",
@@ -980,18 +1005,35 @@
          "strip": 2,
          "part": "front",
          "size": "decap_front"
-        }
+        },
+        "OK"
        ]
       ],
       "col_widths": [
-       2.6,
-       3.6,
-       4.81
+       2.1,
+       2.9,
+       4.3,
+       1.71
       ],
       "font_size": 11,
       "header_height": "0.7cm",
-      "row_height": "1.38cm"
+      "row_height": "1.38cm",
+      "tones": {
+       "OK": "ok",
+       "NG": "ng"
+      }
      }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "15.43cm",
+      "11.01cm",
+      "1.6cm"
+     ],
+     "font_size": 10,
+     "color": "#595959",
+     "text": "＊紙本沒有圈選 OK／NG，依圖形判定：最左邊 10 條直線中，從左數來第 1 條有缺失或斷線＝NG，10 條都完整＝OK。"
     }
    ]
   },
@@ -1269,27 +1311,34 @@
       "rows": [
        [
         "機型",
-        "紙本圈選 NG 的時間點"
+        "Decap Time"
        ],
        [
         "X1",
-        "無（全部 OK）"
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 17
+        }
        ],
        [
         "U2 ProS",
-        "60, 120 MIN"
+        {
+         "text": "30 MIN",
+         "tone": "key",
+         "font_size": 17
+        }
        ]
       ],
       "col_widths": [
        3.4,
        7.61
       ],
-      "font_size": 11,
+      "font_size": 12,
       "header_height": "0.7cm",
-      "row_height": "0.7cm",
-      "align": [
-       "center",
-       "left"
+      "row_height": "0.95cm",
+      "vrules": [
+       1
       ]
      }
     }
@@ -1569,27 +1618,195 @@
       "rows": [
        [
         "機型",
-        "紙本圈選 NG 的時間點"
+        "Decap Time"
        ],
        [
         "X1",
-        "無（全部 OK）"
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 17
+        }
        ],
        [
         "U2 ProS",
-        "無（全部 OK）"
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 17
+        }
        ]
       ],
       "col_widths": [
        3.4,
        7.61
       ],
-      "font_size": 11,
+      "font_size": 12,
       "header_height": "0.7cm",
-      "row_height": "0.7cm",
-      "align": [
-       "center",
-       "left"
+      "row_height": "0.95cm",
+      "vrules": [
+       1
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "測試總覽"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.95cm",
+      "29.2cm",
+      "1.7cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "Cartridge",
+        "Ink batch",
+        "Technician",
+        "文件編號"
+       ],
+       [
+        "Sigma plus",
+        "305SLV1",
+        "2025.11.24",
+        "Benson",
+        "Resolution：01180506｜Decap Time：01180505"
+       ]
+      ],
+      "col_widths": [
+       4.4,
+       4.4,
+       4.4,
+       4.4,
+       11.6
+      ],
+      "font_size": 12
+     }
+    },
+    {
+     "box": [
+      "2.05cm",
+      "6.1cm",
+      "29.2cm",
+      "11.5cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "測試項目",
+        "條件",
+        "機型",
+        "Fire Parameter",
+        "Temperature",
+        "Humidity",
+        "Testing Date",
+        "掃描頁"
+       ],
+       [
+        "Resolution／Optical Density",
+        "—",
+        "U2 ProS",
+        "12.0 . 84 . 0.15 . 4",
+        "20.5°C",
+        "62%",
+        "2025.11.26",
+        "1"
+       ],
+       [
+        {
+         "text": "Decap Time",
+         "rowspan": 2
+        },
+        {
+         "text": "高溫",
+         "rowspan": 2
+        },
+        "X1",
+        "8.47 V／1.9 μs",
+        "35°C",
+        "50%",
+        "2025.11.28",
+        "2、3"
+       ],
+       [
+        "U2 ProS",
+        "12.0 . 84 . 0.15 . 4",
+        "35°C",
+        "50%",
+        "2025.11.28",
+        "4、5"
+       ],
+       [
+        {
+         "text": "Decap Time",
+         "rowspan": 2
+        },
+        {
+         "text": "室溫",
+         "rowspan": 2
+        },
+        "X1",
+        "8.47 V／1.9 μs",
+        "20.5°C",
+        "62%",
+        "2025.11.26",
+        "6"
+       ],
+       [
+        "U2 ProS",
+        "12.0 . 84 . 0.15 . 4",
+        "20.5°C",
+        "62%",
+        "2025.11.26",
+        "7"
+       ],
+       [
+        {
+         "text": "Decap Time",
+         "rowspan": 2
+        },
+        {
+         "text": "低溫",
+         "rowspan": 2
+        },
+        "X1",
+        "8.47 V／1.9 μs",
+        "15°C",
+        "30%",
+        "2025.11.27",
+        "8"
+       ],
+       [
+        "U2 ProS",
+        "12.0 . 84 . 0.15 . 4",
+        "15°C",
+        "30%",
+        "2025.11.27",
+        "9"
+       ]
+      ],
+      "col_widths": [
+       6.4,
+       2.4,
+       3.0,
+       5.4,
+       3.3,
+       2.7,
+       3.6,
+       2.4
+      ],
+      "font_size": 12,
+      "row_height": "1.05cm",
+      "vrules": [
+       2
       ]
      }
     }

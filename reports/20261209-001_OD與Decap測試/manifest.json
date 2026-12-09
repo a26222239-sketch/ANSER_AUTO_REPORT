@@ -3,7 +3,7 @@
  "report_id": "20261209-001_OD與Decap測試",
  "title": "Sigma plus OD 與 Decap 測試報告",
  "created_at": "2026-12-09T10:02:30+08:00",
- "finalized_at": "2026-12-09T11:05:05+08:00",
+ "finalized_at": "2026-12-09T11:45:05+08:00",
  "generator": {
   "name": "anser-report",
   "version": "0.1.0"
@@ -554,37 +554,6 @@
    ]
   },
   {
-   "file": "crops/p003_S2-front.png",
-   "page": 3,
-   "source_name": "OD_Decap_20261209095430720.pdf",
-   "source_page": 3,
-   "region": "S2-front",
-   "kind": "strip",
-   "norm": [
-    134,
-    304,
-    251,
-    369
-   ],
-   "bbox": [
-    477,
-    776,
-    893,
-    943
-   ],
-   "width": 416,
-   "height": 167,
-   "rotated": -1.84,
-   "pivot": [
-    665.5,
-    859.5
-   ],
-   "sha256": "35eaac357aae7bd9afa1ccd2e4846bd2b812e2b34e4d6ee45c6414c4dca971a5",
-   "slides": [
-    5
-   ]
-  },
-  {
    "file": "crops/p004_S1-front.png",
    "page": 4,
    "source_name": "OD_Decap_20261209095430720.pdf",
@@ -844,37 +813,6 @@
     2216.0
    ],
    "sha256": "035f8dacf1e07fe53fb2c9a99a7b60bddd44e3a5c4e2253a57e59df15563d5aa",
-   "slides": [
-    5
-   ]
-  },
-  {
-   "file": "crops/p005_S1-front.png",
-   "page": 5,
-   "source_name": "OD_Decap_20261209095430720.pdf",
-   "source_page": 5,
-   "region": "S1-front",
-   "kind": "strip",
-   "norm": [
-    256,
-    30,
-    417,
-    97
-   ],
-   "bbox": [
-    905,
-    76,
-    1473,
-    243
-   ],
-   "width": 568,
-   "height": 167,
-   "rotated": -0.64,
-   "pivot": [
-    1161.5,
-    159.5
-   ],
-   "sha256": "ace9103a852f769654724ff0b5801e43cdb36e32844c0703827e699adfafe1d3",
    "slides": [
     5
    ]
@@ -1968,8 +1906,6 @@
     "crops/p002_S9-front.png",
     "crops/p004_S9-front.png",
     "crops/p003_S1-front.png",
-    "crops/p003_S2-front.png",
-    "crops/p005_S1-front.png",
     "crops/p005_S2-front.png"
    ]
   },
@@ -2027,6 +1963,13 @@
   },
   {
    "number": 8,
+   "type": "表格頁",
+   "layout": "4.表格空白頁",
+   "clone": null,
+   "crops": []
+  },
+  {
+   "number": 9,
    "type": "結束",
    "layout": "結束",
    "clone": null,
@@ -2035,9 +1978,9 @@
  ],
  "output": {
   "file": "20261209-001_OD與Decap測試.pptx",
-  "bytes": 7793064,
-  "sha256": "63d7cb9c5f4e2d827473226d31cc3d47fe5e8b7dcf2f42f282e744a96e27e7da",
-  "slides": 8
+  "bytes": 7618450,
+  "sha256": "c7a46d31433c83c56e5187072230ea458853fadad90fdeaeb353bb2b22cd80f4",
+  "slides": 9
  },
  "preview": "preview/sheet.jpg",
  "delivered_to": null,
