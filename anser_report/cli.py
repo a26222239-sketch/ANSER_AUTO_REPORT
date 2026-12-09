@@ -52,10 +52,13 @@ def _print_strip(strip: dict[str, Any]) -> None:
     front = strip["front"]["norm"] if strip.get("front") else "—"
     full = strip["full"]["norm"] if strip.get("full") else "—"
     tilt = f"｜傾斜 {strip['angle']:+.1f}°（切圖時自動轉正）" if strip.get("angle") else ""
+    notes = "".join(f"\n         ＊{note}" for note in strip.get("notes", []))
+    if strip.get("kind") == "content":               # 圖文噴印（文字＋QR code＋條碼）：只有整條，沒有直線判定
+        print(f"    {strip['id']:<4} 圖文噴印 整條 {full}{tilt}{notes}")
+        return
     check = strip.get("check") or {}
     lines = f"\n         直線判定 {check['verdict']}：{check['reason']}" if check.get("verdict") else ""
-    print(f"    {strip['id']:<4} 噴印條   前段 {front}｜整條 {full}{tilt}{lines}"
-          + ("".join(f"\n         ＊{note}" for note in strip.get("notes", []))))
+    print(f"    {strip['id']:<4} 噴印條   前段 {front}｜整條 {full}{tilt}{lines}{notes}")
 
 
 def _print_pages(job: Job, pages: list[int] | None = None) -> None:
@@ -319,14 +322,20 @@ def cmd_strips(cfg: Config, args: argparse.Namespace) -> int:
             print(f"    偵測結果圖：{render_strips(job, index, job.work / 'strips' / f'p{index:03d}.png')}")
             if args.lines:
                 path = render_line_checks(job, index, job.work / "strips" / f"lines_p{index:03d}.png")
-                print(f"    直線區放大圖：{path}")
+                if path is not None:                 # 只有圖文噴印的頁沒有直線區
+                    print(f"    直線區放大圖：{path}")
     if part and cells:
         sheet = job.work / "strips" / f"sheet_{part}.png"
         contact_sheet(cells, thumb=520).save(sheet)
         print(f"「{PART_LABELS[part]}」總覽（依頁、依編號排列，方便比對切圖範圍是否一致）：{sheet}")
+    kinds = {record.get("kind", "nozzle") for index in pages for record in found.get(index, [])}
     print("規格寫法：{\"page\": 2, \"strip\": 3, \"part\": \"front\"}（front=前段、full=整條）")
-    print("直線判定只在紙本沒有圈選 OK／NG 時使用（有紀錄以紀錄為準）；「?」表示掃描圖上分不出來，"
-          "請加 --lines 輸出直線區放大圖來確認，仍無法確定就請使用者判定。")
+    if "content" in kinds:
+        print("圖文噴印（文字＋QR code＋條碼，例如 Working Frequency 的圖形）只有整條："
+              "{\"page\": 10, \"strip\": 3, \"part\": \"full\"}；範圍不含旁邊的手寫字。")
+    if "nozzle" in kinds:
+        print("直線判定只在紙本沒有圈選 OK／NG 時使用（有紀錄以紀錄為準）；「?」表示掃描圖上分不出來，"
+              "請加 --lines 輸出直線區放大圖來確認，仍無法確定就請使用者判定。")
     return 0
 
 

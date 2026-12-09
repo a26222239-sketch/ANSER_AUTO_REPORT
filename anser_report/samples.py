@@ -1,7 +1,8 @@
 """合成掃描檔產生器（測試與自我檢查用）。
 
-產生三種常見的掃描頁——「報告頁」（照片、圖表、表格、印章、簽名）、「檢查表單」
-（整頁表格內嵌照片）與「噴印測試表單」（每一列一條噴嘴測試圖形）——
+產生幾種常見的掃描頁——「報告頁」（照片、圖表、表格、印章、簽名）、「檢查表單」
+（整頁表格內嵌照片）、「噴印測試表單」（每一列一條噴嘴測試圖形）與
+「工作頻率測試頁」（一條一條的圖文噴印，旁邊手寫頻率與等級）——
 並模擬掃描的歪斜、雜訊、泛黃、陰影與黑邊。
 每一頁都附上各元素的真實位置 (truth)，讓測試可以驗證自動切圖的準確度。
 """
@@ -451,6 +452,131 @@ def page_strips() -> tuple[Image.Image, list[dict[str, Any]]]:
     return img, truth
 
 
+def _fit_text(text: str, width: int, height: int, tone: int = 40) -> Image.Image:
+    """把一行字剛好撐滿 ``width × height`` 的小圖（L 模式，白底）：字的大小才不會受字型影響。"""
+    font = _font(max(12, int(height * 1.6)))
+    probe = Image.new("L", (int(font.getlength(text)) + 40, int(height * 3) + 40), 255)
+    ImageDraw.Draw(probe).text((20, 20), text, font=font, fill=tone)
+    box = Image.eval(probe, lambda v: 255 - v).getbbox()
+    return probe.crop(box).resize((width, height), Image.LANCZOS)
+
+
+def draw_content_strip(page: Image.Image, x: int, y: int, swath: int = 100, angle: float = 0.0,
+                       seed: int = 0, missing_start: int = 0, smear: bool = False,
+                       label: str | None = None, grades: str | None = None,
+                       pen: tuple[int, int, int] = (40, 60, 175)) -> dict[str, Any]:
+    """在頁面上畫一條「圖文噴印」（Working Frequency 測試用的圖形）：
+
+        大字 ABC → 兩行 ABC → 四行 ABC → QR code → 實心區塊 → 一維條碼（下方有數字）
+
+    ``missing_start``：最左邊這麼多像素沒印出來（起噴不良）。
+    ``smear``：條碼糊在一起（高頻時的樣子）——會出現一塊像實心區塊的墨跡。
+    ``label``／``grades``：左邊手寫的頻率（3K…）與右邊手寫的等級（AAA A），顏色為 ``pen``。
+    ``angle``：整條的傾斜角（度，正值＝右端較低），以實心區塊中心為軸。
+    回傳整條與實心區塊的方框（轉正後的座標）。
+    """
+    rng = np.random.default_rng(seed + 500)
+    margin, gap = 60, max(4, swath // 12)
+    big_w, two_w, four_w = int(2.3 * swath), int(0.8 * swath), int(0.42 * swath)
+    cells = 21                                                                    # QR code 的模組數
+    module = swath // cells
+    solid_w, code_w = int(0.75 * swath), int(3.4 * swath)
+    width = big_w + two_w + four_w + cells * module + solid_w + code_w + 4 * gap + 3
+    patch = Image.new("L", (width + 2 * margin, swath + 2 * margin), 255)
+    draw = ImageDraw.Draw(patch)
+    ox, oy = margin, margin
+    cursor = ox
+    patch.paste(_fit_text("ABC", big_w, swath), (cursor, oy))                     # 大字
+    cursor += big_w + gap
+    line = (swath - gap) // 2                                                     # 兩行
+    for n in range(2):
+        patch.paste(_fit_text("ABC", two_w, line), (cursor, oy + n * (line + gap)))
+    cursor += two_w + gap
+    line = (swath - 3 * 3) // 4                                                   # 四行小字
+    for n in range(4):
+        patch.paste(_fit_text("ABC", four_w, line), (cursor, oy + n * (line + 3)))
+    cursor += four_w + gap
+    grid = rng.random((cells, cells)) < 0.5                                       # QR code：三個定位圖形＋隨機模組
+    for cy, cx in ((0, 0), (0, cells - 7), (cells - 7, 0)):
+        grid[cy:cy + 7, cx:cx + 7] = True
+        grid[cy + 1:cy + 6, cx + 1:cx + 6] = False
+        grid[cy + 2:cy + 5, cx + 2:cx + 5] = True
+    for r in range(cells):
+        for c in range(cells):
+            if grid[r, c]:
+                draw.rectangle([cursor + c * module, oy + r * module,
+                                cursor + (c + 1) * module - 1, oy + (r + 1) * module - 1], fill=40)
+    cursor += cells * module + gap
+    solid_x = cursor                                                              # 實心區塊
+    draw.rectangle([solid_x, oy, solid_x + solid_w - 1, oy + swath - 1], fill=70)
+    cursor += solid_w + 3
+    code_x, bars_h = cursor, int(0.78 * swath)                                    # 一維條碼
+    pos = code_x
+    while pos < code_x + code_w - 4:
+        bar = int(rng.integers(1, 4)) * 3
+        draw.rectangle([pos, oy, min(code_x + code_w - 1, pos + bar - 1), oy + bars_h - 1], fill=40)
+        pos += bar + int(rng.integers(1, 4)) * 3
+    draw.rectangle([code_x + code_w - 3, oy, code_x + code_w - 1, oy + bars_h - 1], fill=40)
+    digits = _fit_text("1234567890", int(0.42 * code_w), swath - bars_h - 5)
+    patch.paste(digits, (code_x + int(0.45 * code_w), oy + bars_h + 4))
+    if smear:                                                                     # 條碼前段糊成一片
+        draw.rectangle([code_x + int(0.2 * code_w), oy + 2, code_x + int(0.2 * code_w) + int(0.6 * swath),
+                        oy + bars_h - 1], fill=75)
+    if missing_start:
+        draw.rectangle([ox, oy, ox + missing_start - 1, oy + swath - 1], fill=255)
+
+    pivot = (solid_x + solid_w / 2.0, oy + swath / 2.0)
+    arr = np.asarray(patch)
+    if abs(angle) > 1e-6:
+        matrix = cv2.getRotationMatrix2D(pivot, -angle, 1.0)
+        arr = cv2.warpAffine(arr, matrix, (patch.width, patch.height), flags=cv2.INTER_CUBIC,
+                             borderMode=cv2.BORDER_CONSTANT, borderValue=255)
+    px, py = x - margin, y - margin
+    region = np.asarray(page.crop((px, py, px + patch.width, py + patch.height)).convert("RGB")).copy()
+    region = np.minimum(region, arr[..., None])
+    page.paste(Image.fromarray(region), (px, py))
+    hand = ImageDraw.Draw(page)
+    note = _font(int(0.5 * swath))
+    if label:
+        hand.text((x - int(note.getlength(label)) - int(0.45 * swath), y + int(0.3 * swath)), label, font=note, fill=pen)
+    if grades:
+        hand.text((x + width + int(0.8 * swath), y + int(0.2 * swath)), grades, font=note, fill=pen)
+    sx = x + (solid_x - ox)
+    return {
+        "full": [x, y, x + width, y + swath],
+        "solid": [sx, y, sx + solid_w, y + swath],
+        "angle": angle,
+        "missing": missing_start,
+    }
+
+
+CONTENT_ROWS = [  # (手寫頻率, 手寫等級, 圖形參數)
+    ("3K", "AAA  A", {}),
+    ("4K", "AAA  A", {"angle": -0.8}),                       # 進紙偏了：右端較高
+    ("5K", "AAB  B", {}),
+    ("6K", "AAB  B", {"missing_start": 70}),                 # 起噴不良：最左邊沒印出來
+    ("7K", "AAB  C", {"smear": True}),                       # 條碼糊成一片
+    ("8K", "AAB  C", {"pen": (30, 30, 35)}),                 # 黑筆手寫：不能靠顏色分辨
+]
+
+
+def page_content() -> tuple[Image.Image, list[dict[str, Any]]]:
+    """工作頻率測試頁：白紙上一條一條的圖文噴印，左邊手寫頻率、右邊手寫等級，左上角手寫墨水與機型。
+    回傳 (頁面, 各條的真實位置)。"""
+    img = Image.new("RGB", (PAGE_W, PAGE_H), (255, 255, 255))
+    draw = ImageDraw.Draw(img)
+    pen, note = (40, 60, 175), _font(44)
+    for n, text in enumerate(("Sigma plus", "8.47V 1.9us", "X1")):
+        draw.text((90, 110 + n * 70), text, font=note, fill=pen)
+    truth: list[dict[str, Any]] = []
+    y = 420
+    for n, (label, grades, options) in enumerate(CONTENT_ROWS):
+        truth.append({**draw_content_strip(img, 330, y, seed=n, label=label, grades=grades, **options),
+                      "label": label, "grades": grades})
+        y += 150
+    return img, truth
+
+
 def scanify(img: Image.Image, angle: float = 1.2, seed: int = 0, border: bool = True,
             jpeg_quality: int = 72) -> Image.Image:
     """模擬掃描：泛黃紙色、照明不均、模糊、雜訊、歪斜、掃描黑邊與 JPEG 壓縮。"""
@@ -480,21 +606,25 @@ def scanify(img: Image.Image, angle: float = 1.2, seed: int = 0, border: bool = 
 
 
 def write_samples(outdir: str | Path, scanned: bool = True) -> dict[str, Any]:
-    """寫出範例掃描檔：``scan_sample.pdf``（兩頁）、``scan_form.jpg``（單頁影像）與
-    ``scan_strips.png``（噴印測試表單）。"""
+    """寫出範例掃描檔：``scan_sample.pdf``（兩頁）、``scan_form.jpg``（單頁影像）、
+    ``scan_strips.png``（噴印測試表單）與 ``scan_content.png``（工作頻率測試頁）。"""
     out = Path(outdir)
     out.mkdir(parents=True, exist_ok=True)
     report, truth_report = page_report()
     form, truth_form = page_form()
     strips, truth_strips = page_strips()
+    content, truth_content = page_content()
     if scanned:
         report_scan = scanify(report, angle=1.3, seed=1)
         form_scan = scanify(form, angle=-0.9, seed=2)
         strips_scan = scanify(strips, angle=0.0, seed=3, border=False, jpeg_quality=90)
+        content_scan = scanify(content, angle=0.0, seed=4, border=False, jpeg_quality=90)
     else:
-        report_scan, form_scan, strips_scan = report, form, strips
+        report_scan, form_scan, strips_scan, content_scan = report, form, strips, content
     strips_path = out / "scan_strips.png"
     strips_scan.save(strips_path, dpi=(200, 200))
+    content_path = out / "scan_content.png"
+    content_scan.save(content_path, dpi=(200, 200))
     pdf_path = out / "scan_sample.pdf"
     report_scan.save(pdf_path, "PDF", resolution=200.0, save_all=True, append_images=[form_scan])
     jpg_path = out / "scan_form.jpg"
@@ -507,9 +637,10 @@ def write_samples(outdir: str | Path, scanned: bool = True) -> dict[str, Any]:
         "pdf": pdf_path,
         "jpg": jpg_path,
         "strips": strips_path,
+        "content": content_path,
         "clean_report": clean_report,
         "clean_form": clean_form,
-        "truth": {"report": truth_report, "form": truth_form, "strips": truth_strips},
+        "truth": {"report": truth_report, "form": truth_form, "strips": truth_strips, "content": truth_content},
     }
 
 
