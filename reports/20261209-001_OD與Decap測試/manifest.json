@@ -1,0 +1,2045 @@
+{
+ "schema": "anser-report/manifest@1",
+ "report_id": "20261209-001_OD與Decap測試",
+ "title": "Sigma plus OD 與 Decap 測試報告",
+ "created_at": "2026-12-09T10:02:30+08:00",
+ "finalized_at": "2026-12-09T11:05:05+08:00",
+ "generator": {
+  "name": "anser-report",
+  "version": "0.1.0"
+ },
+ "format": "ANSER公司範本",
+ "template": {
+  "file": "templates/ANSER公司範本/template.pptx",
+  "sha256": "224654eb79df9e98243bb25cf37c981e2d4f3dd3fad3b68ad3c5e657a7578515"
+ },
+ "sources": [
+  {
+   "name": "OD_Decap_20261209095430720.pdf",
+   "path": "inbox/OD_Decap_20261209095430720.pdf",
+   "kind": "pdf",
+   "bytes": 5986859,
+   "sha256": "2dc24eead56be8a582c8524f8df085f0f87ba2cd791ee75e822b18a8cdcb74ea",
+   "pages": 9,
+   "archived": null
+  }
+ ],
+ "pages": [
+  {
+   "index": 1,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 1,
+   "width": 3516,
+   "height": 2492,
+   "dpi": 300.0,
+   "rotation": 270,
+   "deskew": -0.18
+  },
+  {
+   "index": 2,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 2,
+   "width": 3556,
+   "height": 2549,
+   "dpi": 300.0,
+   "rotation": 270,
+   "deskew": -1.12
+  },
+  {
+   "index": 3,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 3,
+   "width": 3560,
+   "height": 2555,
+   "dpi": 300.0,
+   "rotation": 270,
+   "deskew": 1.22
+  },
+  {
+   "index": 4,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 4,
+   "width": 3532,
+   "height": 2515,
+   "dpi": 300.0,
+   "rotation": 270,
+   "deskew": -0.56
+  },
+  {
+   "index": 5,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 5,
+   "width": 3531,
+   "height": 2514,
+   "dpi": 300.0,
+   "rotation": 270,
+   "deskew": -0.54
+  },
+  {
+   "index": 6,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 6,
+   "width": 3535,
+   "height": 2520,
+   "dpi": 300.0,
+   "rotation": 270,
+   "deskew": -0.64
+  },
+  {
+   "index": 7,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 7,
+   "width": 3531,
+   "height": 2514,
+   "dpi": 300.0,
+   "rotation": 270,
+   "deskew": -0.54
+  },
+  {
+   "index": 8,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 8,
+   "width": 3541,
+   "height": 2529,
+   "dpi": 300.0,
+   "rotation": 270,
+   "deskew": -0.78
+  },
+  {
+   "index": 9,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 9,
+   "width": 3527,
+   "height": 2508,
+   "dpi": 300.0,
+   "rotation": 270,
+   "deskew": -0.44
+  }
+ ],
+ "crops": [
+  {
+   "file": "crops/p001_S1-full.png",
+   "page": 1,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 1,
+   "region": "S1-full",
+   "kind": "strip",
+   "norm": [
+    301,
+    231,
+    810,
+    298
+   ],
+   "bbox": [
+    1058,
+    575,
+    2847,
+    743
+   ],
+   "width": 1789,
+   "height": 168,
+   "sha256": "9ace75d96bf622570c1412285efeac34164c56e962ef97059013377d46a4438b",
+   "slides": [
+    3
+   ]
+  },
+  {
+   "file": "crops/p001_S2-full.png",
+   "page": 1,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 1,
+   "region": "S2-full",
+   "kind": "strip",
+   "norm": [
+    299,
+    318,
+    811,
+    385
+   ],
+   "bbox": [
+    1050,
+    792,
+    2850,
+    960
+   ],
+   "width": 1800,
+   "height": 168,
+   "sha256": "180e1b5bc775f4eaf03d6d8d749cff65869d4ea43da72b7810fc96b0b0f5a6c5",
+   "slides": [
+    3
+   ]
+  },
+  {
+   "file": "crops/p001_S3-full.png",
+   "page": 1,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 1,
+   "region": "S3-full",
+   "kind": "strip",
+   "norm": [
+    301,
+    410,
+    810,
+    484
+   ],
+   "bbox": [
+    1059,
+    1022,
+    2847,
+    1205
+   ],
+   "width": 1788,
+   "height": 183,
+   "rotated": -0.35,
+   "pivot": [
+    1303.0,
+    1104.5
+   ],
+   "sha256": "1445237a9861c60ba6fba6f262146e5fa58f64ceaebee58208ec37d24be0ac35",
+   "slides": [
+    3
+   ]
+  },
+  {
+   "file": "crops/p001_S4-full.png",
+   "page": 1,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 1,
+   "region": "S4-full",
+   "kind": "strip",
+   "norm": [
+    299,
+    498,
+    805,
+    567
+   ],
+   "bbox": [
+    1050,
+    1241,
+    2831,
+    1414
+   ],
+   "width": 1781,
+   "height": 173,
+   "rotated": -0.62,
+   "pivot": [
+    1294.0,
+    1324.0
+   ],
+   "sha256": "831626f094277df630fb7a86f104b32e920d8526959dfc72602bb34d72ec3cde",
+   "slides": [
+    3
+   ]
+  },
+  {
+   "file": "crops/p001_S5-full.png",
+   "page": 1,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 1,
+   "region": "S5-full",
+   "kind": "strip",
+   "norm": [
+    304,
+    587,
+    812,
+    655
+   ],
+   "bbox": [
+    1069,
+    1464,
+    2855,
+    1633
+   ],
+   "width": 1786,
+   "height": 169,
+   "sha256": "42342056e27c94cc9786844e170f5211e18424d79efcf84d9f870a34f5454fcd",
+   "slides": [
+    3
+   ]
+  },
+  {
+   "file": "crops/p001_S6-full.png",
+   "page": 1,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 1,
+   "region": "S6-full",
+   "kind": "strip",
+   "norm": [
+    299,
+    676,
+    809,
+    746
+   ],
+   "bbox": [
+    1052,
+    1685,
+    2843,
+    1859
+   ],
+   "width": 1791,
+   "height": 174,
+   "rotated": -0.31,
+   "pivot": [
+    1307.0,
+    1768.0
+   ],
+   "sha256": "baca77fa6a5c11e5d50567350d3833ccedf9a140e7394ca3bf4bc4ef7c218e91",
+   "slides": [
+    3
+   ]
+  },
+  {
+   "file": "crops/p002_S1-front.png",
+   "page": 2,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 2,
+   "region": "S1-front",
+   "kind": "strip",
+   "norm": [
+    219,
+    193,
+    335,
+    258
+   ],
+   "bbox": [
+    778,
+    492,
+    1193,
+    658
+   ],
+   "width": 415,
+   "height": 166,
+   "sha256": "fbb0da6f7eebd1096e76362a1f879a4844c028fd510ca19dc80bafd37b698259",
+   "slides": [
+    5
+   ]
+  },
+  {
+   "file": "crops/p002_S2-front.png",
+   "page": 2,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 2,
+   "region": "S2-front",
+   "kind": "strip",
+   "norm": [
+    214,
+    273,
+    330,
+    339
+   ],
+   "bbox": [
+    760,
+    696,
+    1175,
+    863
+   ],
+   "width": 415,
+   "height": 167,
+   "sha256": "e1292d5c88f53de3e654b65afea01db451e5a00971033c4bc4ee2e1c74c5da1b",
+   "slides": [
+    5
+   ]
+  },
+  {
+   "file": "crops/p002_S3-front.png",
+   "page": 2,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 2,
+   "region": "S3-front",
+   "kind": "strip",
+   "norm": [
+    211,
+    354,
+    328,
+    420
+   ],
+   "bbox": [
+    752,
+    903,
+    1167,
+    1070
+   ],
+   "width": 415,
+   "height": 167,
+   "sha256": "0bdf9437c284dc639249e61b9920ccf0e579012647db467df3140777380e3ff2",
+   "slides": [
+    5
+   ]
+  },
+  {
+   "file": "crops/p002_S4-front.png",
+   "page": 2,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 2,
+   "region": "S4-front",
+   "kind": "strip",
+   "norm": [
+    207,
+    435,
+    323,
+    500
+   ],
+   "bbox": [
+    735,
+    1108,
+    1150,
+    1274
+   ],
+   "width": 415,
+   "height": 166,
+   "sha256": "05589e92af63529dcc412384e5464ffc76fab933bc429f451a1db15d64da8fed",
+   "slides": [
+    5
+   ]
+  },
+  {
+   "file": "crops/p002_S5-front.png",
+   "page": 2,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 2,
+   "region": "S5-front",
+   "kind": "strip",
+   "norm": [
+    216,
+    517,
+    333,
+    582
+   ],
+   "bbox": [
+    769,
+    1319,
+    1185,
+    1484
+   ],
+   "width": 416,
+   "height": 165,
+   "sha256": "a8b8f26c57cbfe8e79baa269d7a6da35d2b1fab4239e9284df1e6b8c6884ab9f",
+   "slides": [
+    5
+   ]
+  },
+  {
+   "file": "crops/p002_S6-front.png",
+   "page": 2,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 2,
+   "region": "S6-front",
+   "kind": "strip",
+   "norm": [
+    212,
+    597,
+    328,
+    663
+   ],
+   "bbox": [
+    753,
+    1523,
+    1168,
+    1689
+   ],
+   "width": 415,
+   "height": 166,
+   "sha256": "f012d60ddda3727280e7b2f5989bb62e765d6a2ad6a3aed3fff33786dbf1033d",
+   "slides": [
+    5
+   ]
+  },
+  {
+   "file": "crops/p002_S7-front.png",
+   "page": 2,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 2,
+   "region": "S7-front",
+   "kind": "strip",
+   "norm": [
+    209,
+    679,
+    326,
+    744
+   ],
+   "bbox": [
+    743,
+    1730,
+    1159,
+    1897
+   ],
+   "width": 416,
+   "height": 167,
+   "sha256": "687db5ed9da0e0e2fdf1a3bfee8458f04d882184c4150644f6cc37c813d4950b",
+   "slides": [
+    5
+   ]
+  },
+  {
+   "file": "crops/p002_S8-front.png",
+   "page": 2,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 2,
+   "region": "S8-front",
+   "kind": "strip",
+   "norm": [
+    211,
+    761,
+    328,
+    826
+   ],
+   "bbox": [
+    750,
+    1939,
+    1166,
+    2105
+   ],
+   "width": 416,
+   "height": 166,
+   "sha256": "b4d2e76291ac2fea4e7552b3b516adcff80e4511722b59c00e50ecfb86174930",
+   "slides": [
+    5
+   ]
+  },
+  {
+   "file": "crops/p002_S9-front.png",
+   "page": 2,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 2,
+   "region": "S9-front",
+   "kind": "strip",
+   "norm": [
+    211,
+    841,
+    328,
+    906
+   ],
+   "bbox": [
+    752,
+    2143,
+    1166,
+    2309
+   ],
+   "width": 414,
+   "height": 166,
+   "sha256": "18a9f42fc35a23ac23fa6ecae5f3f7b7b08d03c1269b9104063f6b2829d02292",
+   "slides": [
+    5
+   ]
+  },
+  {
+   "file": "crops/p003_S1-front.png",
+   "page": 3,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 3,
+   "region": "S1-front",
+   "kind": "strip",
+   "norm": [
+    139,
+    187,
+    256,
+    253
+   ],
+   "bbox": [
+    496,
+    479,
+    911,
+    646
+   ],
+   "width": 415,
+   "height": 167,
+   "rotated": -1.79,
+   "pivot": [
+    684.0,
+    563.0
+   ],
+   "sha256": "ef34b7ff40c51911a8268a47e2b2d6dd698e8f7eb0d3a615754ead7cf40cd2fd",
+   "slides": [
+    5
+   ]
+  },
+  {
+   "file": "crops/p003_S2-front.png",
+   "page": 3,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 3,
+   "region": "S2-front",
+   "kind": "strip",
+   "norm": [
+    134,
+    304,
+    251,
+    369
+   ],
+   "bbox": [
+    477,
+    776,
+    893,
+    943
+   ],
+   "width": 416,
+   "height": 167,
+   "rotated": -1.84,
+   "pivot": [
+    665.5,
+    859.5
+   ],
+   "sha256": "35eaac357aae7bd9afa1ccd2e4846bd2b812e2b34e4d6ee45c6414c4dca971a5",
+   "slides": [
+    5
+   ]
+  },
+  {
+   "file": "crops/p004_S1-front.png",
+   "page": 4,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 4,
+   "region": "S1-front",
+   "kind": "strip",
+   "norm": [
+    222,
+    188,
+    378,
+    254
+   ],
+   "bbox": [
+    783,
+    473,
+    1334,
+    638
+   ],
+   "width": 551,
+   "height": 165,
+   "sha256": "f1e49e3964e0d7e2ade6242e38cabe9a34f2b7ba583a6831c195e69297bab477",
+   "slides": [
+    5
+   ]
+  },
+  {
+   "file": "crops/p004_S2-front.png",
+   "page": 4,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 4,
+   "region": "S2-front",
+   "kind": "strip",
+   "norm": [
+    221,
+    269,
+    377,
+    335
+   ],
+   "bbox": [
+    781,
+    676,
+    1331,
+    843
+   ],
+   "width": 550,
+   "height": 167,
+   "rotated": -0.27,
+   "pivot": [
+    1028.0,
+    758.5
+   ],
+   "sha256": "93829b260918c4ec4f686cc6cbda136ba34952c66bca928d232aa4ded2e94626",
+   "slides": [
+    5
+   ]
+  },
+  {
+   "file": "crops/p004_S3-front.png",
+   "page": 4,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 4,
+   "region": "S3-front",
+   "kind": "strip",
+   "norm": [
+    230,
+    352,
+    388,
+    419
+   ],
+   "bbox": [
+    811,
+    886,
+    1370,
+    1053
+   ],
+   "width": 559,
+   "height": 167,
+   "sha256": "1e06be60a1a95c24a08ac9a0f525eec8f4b98fd99403280db479e8d3fe6ffc8b",
+   "slides": [
+    5
+   ]
+  },
+  {
+   "file": "crops/p004_S4-front.png",
+   "page": 4,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 4,
+   "region": "S4-front",
+   "kind": "strip",
+   "norm": [
+    221,
+    433,
+    381,
+    500
+   ],
+   "bbox": [
+    780,
+    1090,
+    1346,
+    1257
+   ],
+   "width": 566,
+   "height": 167,
+   "rotated": -0.7,
+   "pivot": [
+    1035.5,
+    1174.0
+   ],
+   "sha256": "bcaddec6d8845acb6e32d6c39808c846f237b1a8ee0b5d118ea5d523d8efe11c",
+   "slides": [
+    5
+   ]
+  },
+  {
+   "file": "crops/p004_S5-front.png",
+   "page": 4,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 4,
+   "region": "S5-front",
+   "kind": "strip",
+   "norm": [
+    223,
+    516,
+    382,
+    583
+   ],
+   "bbox": [
+    787,
+    1298,
+    1348,
+    1465
+   ],
+   "width": 561,
+   "height": 167,
+   "rotated": -0.29,
+   "pivot": [
+    1038.5,
+    1381.0
+   ],
+   "sha256": "6ba20c74672ede686c55f67a0e4a3182dd11c7502b6cb25e126b8dc82abf979d",
+   "slides": [
+    5
+   ]
+  },
+  {
+   "file": "crops/p004_S6-front.png",
+   "page": 4,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 4,
+   "region": "S6-front",
+   "kind": "strip",
+   "norm": [
+    221,
+    598,
+    380,
+    664
+   ],
+   "bbox": [
+    782,
+    1503,
+    1343,
+    1670
+   ],
+   "width": 561,
+   "height": 167,
+   "sha256": "6a7e0c1f20b6f36a77ba6bc8c62873d1e6011e933f87566bc70f416aa32dba6c",
+   "slides": [
+    5
+   ]
+  },
+  {
+   "file": "crops/p004_S7-front.png",
+   "page": 4,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 4,
+   "region": "S7-front",
+   "kind": "strip",
+   "norm": [
+    216,
+    682,
+    376,
+    748
+   ],
+   "bbox": [
+    763,
+    1714,
+    1327,
+    1882
+   ],
+   "width": 564,
+   "height": 168,
+   "rotated": -0.9,
+   "pivot": [
+    1016.5,
+    1797.5
+   ],
+   "sha256": "73e928af21bc90cfbc6c18ff9038ff038fb3facaebf0d49ba706feb16f231b7a",
+   "slides": [
+    5
+   ]
+  },
+  {
+   "file": "crops/p004_S8-front.png",
+   "page": 4,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 4,
+   "region": "S8-front",
+   "kind": "strip",
+   "norm": [
+    226,
+    766,
+    386,
+    832
+   ],
+   "bbox": [
+    799,
+    1926,
+    1362,
+    2093
+   ],
+   "width": 563,
+   "height": 167,
+   "rotated": -0.64,
+   "pivot": [
+    1052.0,
+    2009.5
+   ],
+   "sha256": "6563f7f4e16a49d907a27cd433074fc5a9b95dd283f723de6d0123bcc6703e05",
+   "slides": [
+    5
+   ]
+  },
+  {
+   "file": "crops/p004_S9-front.png",
+   "page": 4,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 4,
+   "region": "S9-front",
+   "kind": "strip",
+   "norm": [
+    232,
+    848,
+    391,
+    915
+   ],
+   "bbox": [
+    818,
+    2133,
+    1380,
+    2300
+   ],
+   "width": 562,
+   "height": 167,
+   "rotated": -0.46,
+   "pivot": [
+    1071.0,
+    2216.0
+   ],
+   "sha256": "035f8dacf1e07fe53fb2c9a99a7b60bddd44e3a5c4e2253a57e59df15563d5aa",
+   "slides": [
+    5
+   ]
+  },
+  {
+   "file": "crops/p005_S1-front.png",
+   "page": 5,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 5,
+   "region": "S1-front",
+   "kind": "strip",
+   "norm": [
+    256,
+    30,
+    417,
+    97
+   ],
+   "bbox": [
+    905,
+    76,
+    1473,
+    243
+   ],
+   "width": 568,
+   "height": 167,
+   "rotated": -0.64,
+   "pivot": [
+    1161.5,
+    159.5
+   ],
+   "sha256": "ace9103a852f769654724ff0b5801e43cdb36e32844c0703827e699adfafe1d3",
+   "slides": [
+    5
+   ]
+  },
+  {
+   "file": "crops/p005_S2-front.png",
+   "page": 5,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 5,
+   "region": "S2-front",
+   "kind": "strip",
+   "norm": [
+    253,
+    146,
+    409,
+    212
+   ],
+   "bbox": [
+    893,
+    366,
+    1443,
+    534
+   ],
+   "width": 550,
+   "height": 168,
+   "rotated": -1.92,
+   "pivot": [
+    1140.0,
+    450.0
+   ],
+   "sha256": "4c25aa2eab15cf509c282b4beee77cbb0cd92ac8fc4e32cf987d63815c3369b2",
+   "slides": [
+    5
+   ]
+  },
+  {
+   "file": "crops/p006_S1-front.png",
+   "page": 6,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 6,
+   "region": "S1-front",
+   "kind": "strip",
+   "norm": [
+    222,
+    190,
+    340,
+    256
+   ],
+   "bbox": [
+    785,
+    478,
+    1201,
+    644
+   ],
+   "width": 416,
+   "height": 166,
+   "sha256": "bcf70da81ad13a353f06e564635944e08028599b127ab6c23d7795bb82e0368f",
+   "slides": [
+    6
+   ]
+  },
+  {
+   "file": "crops/p006_S2-front.png",
+   "page": 6,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 6,
+   "region": "S2-front",
+   "kind": "strip",
+   "norm": [
+    223,
+    274,
+    341,
+    340
+   ],
+   "bbox": [
+    789,
+    690,
+    1204,
+    856
+   ],
+   "width": 415,
+   "height": 166,
+   "sha256": "3e25f0fe7fe5364b760a70326de97d3508da72c45d3d9f822f28cd89be935cac",
+   "slides": [
+    6
+   ]
+  },
+  {
+   "file": "crops/p006_S3-front.png",
+   "page": 6,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 6,
+   "region": "S3-front",
+   "kind": "strip",
+   "norm": [
+    225,
+    354,
+    343,
+    420
+   ],
+   "bbox": [
+    797,
+    892,
+    1212,
+    1058
+   ],
+   "width": 415,
+   "height": 166,
+   "sha256": "2f8d2457fe601ffe04abee57a8a50724c5e67d693bc89036a74e4f7133889e55",
+   "slides": [
+    6
+   ]
+  },
+  {
+   "file": "crops/p006_S4-front.png",
+   "page": 6,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 6,
+   "region": "S4-front",
+   "kind": "strip",
+   "norm": [
+    221,
+    437,
+    338,
+    502
+   ],
+   "bbox": [
+    780,
+    1101,
+    1195,
+    1266
+   ],
+   "width": 415,
+   "height": 165,
+   "sha256": "335e7391bea01455ecf4d707e8e205ba7458768998d11035f91f791e38a33868",
+   "slides": [
+    6
+   ]
+  },
+  {
+   "file": "crops/p006_S5-front.png",
+   "page": 6,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 6,
+   "region": "S5-front",
+   "kind": "strip",
+   "norm": [
+    220,
+    519,
+    337,
+    584
+   ],
+   "bbox": [
+    778,
+    1307,
+    1193,
+    1472
+   ],
+   "width": 415,
+   "height": 165,
+   "sha256": "5e2cf7ea4f02d239b24a410f45d5dc234daf33dd44e64a09bc378fa898801fc7",
+   "slides": [
+    6
+   ]
+  },
+  {
+   "file": "crops/p006_S6-front.png",
+   "page": 6,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 6,
+   "region": "S6-front",
+   "kind": "strip",
+   "norm": [
+    214,
+    601,
+    331,
+    667
+   ],
+   "bbox": [
+    756,
+    1515,
+    1170,
+    1680
+   ],
+   "width": 414,
+   "height": 165,
+   "sha256": "1c04c33671573c6df584737ac430d524a65d1caac847c1d70937b976b8f62228",
+   "slides": [
+    6
+   ]
+  },
+  {
+   "file": "crops/p006_S7-front.png",
+   "page": 6,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 6,
+   "region": "S7-front",
+   "kind": "strip",
+   "norm": [
+    218,
+    683,
+    336,
+    748
+   ],
+   "bbox": [
+    771,
+    1720,
+    1186,
+    1886
+   ],
+   "width": 415,
+   "height": 166,
+   "sha256": "4aa4eb4989cdc2783222550777f9a700892bdea6c47f31cf3bd54ec186b9ae15",
+   "slides": [
+    6
+   ]
+  },
+  {
+   "file": "crops/p006_S8-front.png",
+   "page": 6,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 6,
+   "region": "S8-front",
+   "kind": "strip",
+   "norm": [
+    221,
+    766,
+    338,
+    832
+   ],
+   "bbox": [
+    782,
+    1931,
+    1196,
+    2097
+   ],
+   "width": 414,
+   "height": 166,
+   "sha256": "3b1d00584610921c721b24fc6d3d8c02d3498962a48cf1137cad21199c520569",
+   "slides": [
+    6
+   ]
+  },
+  {
+   "file": "crops/p006_S9-front.png",
+   "page": 6,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 6,
+   "region": "S9-front",
+   "kind": "strip",
+   "norm": [
+    221,
+    847,
+    338,
+    913
+   ],
+   "bbox": [
+    781,
+    2134,
+    1194,
+    2300
+   ],
+   "width": 413,
+   "height": 166,
+   "sha256": "8d1c6afc6a0943afc9c39ba5ef29489611a6d78d74f32f2f855f44f5fa2a42d1",
+   "slides": [
+    6
+   ]
+  },
+  {
+   "file": "crops/p007_S1-front.png",
+   "page": 7,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 7,
+   "region": "S1-front",
+   "kind": "strip",
+   "norm": [
+    234,
+    189,
+    392,
+    256
+   ],
+   "bbox": [
+    827,
+    476,
+    1383,
+    643
+   ],
+   "width": 556,
+   "height": 167,
+   "rotated": 0.32,
+   "pivot": [
+    1078.5,
+    559.5
+   ],
+   "sha256": "a2efbce2c99f8713b14e5cc82e0e37ee2fc55bbfef0a37485cce017bfb3f9180",
+   "slides": [
+    6
+   ]
+  },
+  {
+   "file": "crops/p007_S2-front.png",
+   "page": 7,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 7,
+   "region": "S2-front",
+   "kind": "strip",
+   "norm": [
+    237,
+    270,
+    397,
+    337
+   ],
+   "bbox": [
+    838,
+    678,
+    1401,
+    846
+   ],
+   "width": 563,
+   "height": 168,
+   "sha256": "b570014b9b83c650b772f49ac155c2bff71cf4491564d4d3555ec560b20d6324",
+   "slides": [
+    6
+   ]
+  },
+  {
+   "file": "crops/p007_S3-front.png",
+   "page": 7,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 7,
+   "region": "S3-front",
+   "kind": "strip",
+   "norm": [
+    231,
+    352,
+    390,
+    418
+   ],
+   "bbox": [
+    814,
+    886,
+    1378,
+    1052
+   ],
+   "width": 564,
+   "height": 166,
+   "sha256": "e0b68e1737097b5b8d9f5dbdc82a720c0a0eeb7774d8687d862782bbf2ff5200",
+   "slides": [
+    6
+   ]
+  },
+  {
+   "file": "crops/p007_S4-front.png",
+   "page": 7,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 7,
+   "region": "S4-front",
+   "kind": "strip",
+   "norm": [
+    227,
+    434,
+    386,
+    501
+   ],
+   "bbox": [
+    802,
+    1092,
+    1363,
+    1259
+   ],
+   "width": 561,
+   "height": 167,
+   "sha256": "cc9e1317975f9140ace88537c54e05f294512b4fc3353ff9023fca10ef66b736",
+   "slides": [
+    6
+   ]
+  },
+  {
+   "file": "crops/p007_S5-front.png",
+   "page": 7,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 7,
+   "region": "S5-front",
+   "kind": "strip",
+   "norm": [
+    234,
+    517,
+    393,
+    583
+   ],
+   "bbox": [
+    827,
+    1300,
+    1389,
+    1466
+   ],
+   "width": 562,
+   "height": 166,
+   "rotated": -0.37,
+   "pivot": [
+    1080.0,
+    1382.5
+   ],
+   "sha256": "3afdfa57bb8c8f2e82b8ac007c1f0519561b18357dc52d0954f8437ca2a2feb2",
+   "slides": [
+    6
+   ]
+  },
+  {
+   "file": "crops/p007_S6-front.png",
+   "page": 7,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 7,
+   "region": "S6-front",
+   "kind": "strip",
+   "norm": [
+    234,
+    599,
+    393,
+    665
+   ],
+   "bbox": [
+    825,
+    1505,
+    1386,
+    1671
+   ],
+   "width": 561,
+   "height": 166,
+   "sha256": "ed8cd01f7713ac654d3edc18a9fa11c37da09b629c2deb05eac9379ddb76a329",
+   "slides": [
+    6
+   ]
+  },
+  {
+   "file": "crops/p007_S7-front.png",
+   "page": 7,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 7,
+   "region": "S7-front",
+   "kind": "strip",
+   "norm": [
+    232,
+    682,
+    392,
+    748
+   ],
+   "bbox": [
+    819,
+    1714,
+    1383,
+    1880
+   ],
+   "width": 564,
+   "height": 166,
+   "rotated": -0.26,
+   "pivot": [
+    1072.5,
+    1797.5
+   ],
+   "sha256": "a81ff2f83de5fcf7fae5e3fc1ae15205f31a8e269df21282c3543022c27ddf80",
+   "slides": [
+    6
+   ]
+  },
+  {
+   "file": "crops/p007_S8-front.png",
+   "page": 7,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 7,
+   "region": "S8-front",
+   "kind": "strip",
+   "norm": [
+    235,
+    764,
+    393,
+    831
+   ],
+   "bbox": [
+    830,
+    1921,
+    1388,
+    2088
+   ],
+   "width": 558,
+   "height": 167,
+   "rotated": -0.27,
+   "pivot": [
+    1081.5,
+    2004.5
+   ],
+   "sha256": "ddf62730ac3bb4dd571ed5193713668b43cf59f54b8345c9954303dd953596b3",
+   "slides": [
+    6
+   ]
+  },
+  {
+   "file": "crops/p007_S9-front.png",
+   "page": 7,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 7,
+   "region": "S9-front",
+   "kind": "strip",
+   "norm": [
+    223,
+    847,
+    381,
+    914
+   ],
+   "bbox": [
+    789,
+    2130,
+    1346,
+    2297
+   ],
+   "width": 557,
+   "height": 167,
+   "rotated": -0.31,
+   "pivot": [
+    1039.0,
+    2212.5
+   ],
+   "sha256": "413927668dcdad614cd0bac2b0e0ec8314b16d2aa0f09b3e430fad3286572e23",
+   "slides": [
+    6
+   ]
+  },
+  {
+   "file": "crops/p008_S1-front.png",
+   "page": 8,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 8,
+   "region": "S1-front",
+   "kind": "strip",
+   "norm": [
+    216,
+    193,
+    333,
+    258
+   ],
+   "bbox": [
+    764,
+    487,
+    1180,
+    652
+   ],
+   "width": 416,
+   "height": 165,
+   "sha256": "f0e32459e91a102106c3ebd9cd31b1da335d3d710108617779883423fc23a0bc",
+   "slides": [
+    7
+   ]
+  },
+  {
+   "file": "crops/p008_S2-front.png",
+   "page": 8,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 8,
+   "region": "S2-front",
+   "kind": "strip",
+   "norm": [
+    217,
+    272,
+    334,
+    338
+   ],
+   "bbox": [
+    767,
+    689,
+    1182,
+    856
+   ],
+   "width": 415,
+   "height": 167,
+   "sha256": "655b09738ec72b200cd80362918bc3159a2731e5726c85f6ab6846ce852d31a5",
+   "slides": [
+    7
+   ]
+  },
+  {
+   "file": "crops/p008_S3-front.png",
+   "page": 8,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 8,
+   "region": "S3-front",
+   "kind": "strip",
+   "norm": [
+    210,
+    355,
+    327,
+    421
+   ],
+   "bbox": [
+    742,
+    898,
+    1157,
+    1064
+   ],
+   "width": 415,
+   "height": 166,
+   "sha256": "1a18d730485555285b2520aa0e9214b66d12e7223337dbc4cef740a51e44d2c3",
+   "slides": [
+    7
+   ]
+  },
+  {
+   "file": "crops/p008_S4-front.png",
+   "page": 8,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 8,
+   "region": "S4-front",
+   "kind": "strip",
+   "norm": [
+    213,
+    439,
+    328,
+    505
+   ],
+   "bbox": [
+    756,
+    1110,
+    1163,
+    1277
+   ],
+   "width": 407,
+   "height": 167,
+   "rotated": -0.27,
+   "pivot": [
+    944.0,
+    1193.5
+   ],
+   "sha256": "5c2bd7f1388c4e604d7d382a4c687bd38e58e320555d2a2b1111e41e2c4d0f11",
+   "slides": [
+    7
+   ]
+  },
+  {
+   "file": "crops/p008_S5-front.png",
+   "page": 8,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 8,
+   "region": "S5-front",
+   "kind": "strip",
+   "norm": [
+    211,
+    520,
+    328,
+    586
+   ],
+   "bbox": [
+    746,
+    1316,
+    1162,
+    1482
+   ],
+   "width": 416,
+   "height": 166,
+   "sha256": "aee71170c82e64eb6e8fc244b36311a7b557c77cd4c6d417bcd7828a9f29ade4",
+   "slides": [
+    7
+   ]
+  },
+  {
+   "file": "crops/p008_S6-front.png",
+   "page": 8,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 8,
+   "region": "S6-front",
+   "kind": "strip",
+   "norm": [
+    214,
+    601,
+    330,
+    667
+   ],
+   "bbox": [
+    757,
+    1520,
+    1170,
+    1687
+   ],
+   "width": 413,
+   "height": 167,
+   "sha256": "38de533f2debccafe66cc851d86602f1edd14bac4091970095055ee3694f0cf6",
+   "slides": [
+    7
+   ]
+  },
+  {
+   "file": "crops/p008_S7-front.png",
+   "page": 8,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 8,
+   "region": "S7-front",
+   "kind": "strip",
+   "norm": [
+    208,
+    684,
+    325,
+    750
+   ],
+   "bbox": [
+    737,
+    1730,
+    1151,
+    1896
+   ],
+   "width": 414,
+   "height": 166,
+   "sha256": "b0820a398a67bb680f28cc15591c121e5311f50f13802b9ac433c51e22afcfa6",
+   "slides": [
+    7
+   ]
+  },
+  {
+   "file": "crops/p008_S8-front.png",
+   "page": 8,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 8,
+   "region": "S8-front",
+   "kind": "strip",
+   "norm": [
+    214,
+    764,
+    331,
+    830
+   ],
+   "bbox": [
+    758,
+    1933,
+    1172,
+    2100
+   ],
+   "width": 414,
+   "height": 167,
+   "sha256": "84030800142a2136c066caf25a4caabef914bd7c8ea303e03912fd4be6e134c9",
+   "slides": [
+    7
+   ]
+  },
+  {
+   "file": "crops/p008_S9-front.png",
+   "page": 8,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 8,
+   "region": "S9-front",
+   "kind": "strip",
+   "norm": [
+    197,
+    846,
+    314,
+    912
+   ],
+   "bbox": [
+    698,
+    2140,
+    1111,
+    2306
+   ],
+   "width": 413,
+   "height": 166,
+   "sha256": "a29183475b8bae47a507e2a65473ff3153970b1ed681e56affb2ed05c78041eb",
+   "slides": [
+    7
+   ]
+  },
+  {
+   "file": "crops/p009_S1-front.png",
+   "page": 9,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 9,
+   "region": "S1-front",
+   "kind": "strip",
+   "norm": [
+    217,
+    190,
+    370,
+    257
+   ],
+   "bbox": [
+    766,
+    477,
+    1306,
+    644
+   ],
+   "width": 540,
+   "height": 167,
+   "rotated": -0.8,
+   "pivot": [
+    1009.5,
+    560.0
+   ],
+   "sha256": "8315f300fa63d7eb0e3b98c77c268efde3413503b3249281c5f80d8141f6603d",
+   "slides": [
+    7
+   ]
+  },
+  {
+   "file": "crops/p009_S2-front.png",
+   "page": 9,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 9,
+   "region": "S2-front",
+   "kind": "strip",
+   "norm": [
+    216,
+    272,
+    376,
+    339
+   ],
+   "bbox": [
+    762,
+    682,
+    1327,
+    849
+   ],
+   "width": 565,
+   "height": 167,
+   "rotated": -0.57,
+   "pivot": [
+    1017.0,
+    765.0
+   ],
+   "sha256": "54d07297b92ccf62a24e2f23435e7ab5597182519de718f1176d36725b44e679",
+   "slides": [
+    7
+   ]
+  },
+  {
+   "file": "crops/p009_S3-front.png",
+   "page": 9,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 9,
+   "region": "S3-front",
+   "kind": "strip",
+   "norm": [
+    213,
+    354,
+    372,
+    421
+   ],
+   "bbox": [
+    752,
+    888,
+    1312,
+    1055
+   ],
+   "width": 560,
+   "height": 167,
+   "sha256": "16dfd02d55650b7df0ea99e05d779d6ac2906bbd1556c9b312a88736c2ce6028",
+   "slides": [
+    7
+   ]
+  },
+  {
+   "file": "crops/p009_S4-front.png",
+   "page": 9,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 9,
+   "region": "S4-front",
+   "kind": "strip",
+   "norm": [
+    220,
+    436,
+    379,
+    503
+   ],
+   "bbox": [
+    776,
+    1093,
+    1336,
+    1261
+   ],
+   "width": 560,
+   "height": 168,
+   "sha256": "c02cc0f3ac52949db263ad2acd9683256fb62b068354bd402c4a5a34da84ad27",
+   "slides": [
+    7
+   ]
+  },
+  {
+   "file": "crops/p009_S5-front.png",
+   "page": 9,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 9,
+   "region": "S5-front",
+   "kind": "strip",
+   "norm": [
+    224,
+    518,
+    382,
+    585
+   ],
+   "bbox": [
+    789,
+    1300,
+    1349,
+    1466
+   ],
+   "width": 560,
+   "height": 166,
+   "rotated": -0.27,
+   "pivot": [
+    1040.5,
+    1383.5
+   ],
+   "sha256": "e5b60ff52f795b5f7512aa0b4130ec41d7e1504250998fd57122296a708a6bb2",
+   "slides": [
+    7
+   ]
+  },
+  {
+   "file": "crops/p009_S6-front.png",
+   "page": 9,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 9,
+   "region": "S6-front",
+   "kind": "strip",
+   "norm": [
+    222,
+    599,
+    381,
+    667
+   ],
+   "bbox": [
+    782,
+    1503,
+    1345,
+    1672
+   ],
+   "width": 563,
+   "height": 169,
+   "rotated": -0.43,
+   "pivot": [
+    1037.0,
+    1586.5
+   ],
+   "sha256": "8535444c2ce1f8a5673c1abb0c8379fe0bd7de6efd858dd7cc545ce169615241",
+   "slides": [
+    7
+   ]
+  },
+  {
+   "file": "crops/p009_S7-front.png",
+   "page": 9,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 9,
+   "region": "S7-front",
+   "kind": "strip",
+   "norm": [
+    222,
+    682,
+    380,
+    749
+   ],
+   "bbox": [
+    783,
+    1710,
+    1340,
+    1878
+   ],
+   "width": 557,
+   "height": 168,
+   "rotated": -0.41,
+   "pivot": [
+    1033.0,
+    1793.5
+   ],
+   "sha256": "1be1fa4ae00dcdda184478eb35d821125ea705b9aa0d2f34c703e4fc3be182f7",
+   "slides": [
+    7
+   ]
+  },
+  {
+   "file": "crops/p009_S8-front.png",
+   "page": 9,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 9,
+   "region": "S8-front",
+   "kind": "strip",
+   "norm": [
+    210,
+    764,
+    367,
+    830
+   ],
+   "bbox": [
+    741,
+    1915,
+    1296,
+    2082
+   ],
+   "width": 555,
+   "height": 167,
+   "sha256": "1be2dbfc4463198ce55efaa90ea8c0847e309610b22dfc8d9aa2166146fd9051",
+   "slides": [
+    7
+   ]
+  },
+  {
+   "file": "crops/p009_S9-front.png",
+   "page": 9,
+   "source_name": "OD_Decap_20261209095430720.pdf",
+   "source_page": 9,
+   "region": "S9-front",
+   "kind": "strip",
+   "norm": [
+    210,
+    849,
+    368,
+    916
+   ],
+   "bbox": [
+    742,
+    2130,
+    1299,
+    2297
+   ],
+   "width": 557,
+   "height": 167,
+   "rotated": -0.36,
+   "pivot": [
+    993.0,
+    2212.5
+   ],
+   "sha256": "6e426522e4f72406a7190efaebc6f218220c0e656e965dd6c0cf1d6450c67f4b",
+   "slides": [
+    7
+   ]
+  }
+ ],
+ "slides": [
+  {
+   "number": 1,
+   "type": "封面",
+   "layout": "3_標題投影片",
+   "clone": null,
+   "crops": []
+  },
+  {
+   "number": 2,
+   "type": "表格頁",
+   "layout": "4.表格空白頁",
+   "clone": null,
+   "crops": []
+  },
+  {
+   "number": 3,
+   "type": "表格頁",
+   "layout": "4.表格空白頁",
+   "clone": null,
+   "crops": [
+    "crops/p001_S1-full.png",
+    "crops/p001_S2-full.png",
+    "crops/p001_S3-full.png",
+    "crops/p001_S4-full.png",
+    "crops/p001_S5-full.png",
+    "crops/p001_S6-full.png"
+   ]
+  },
+  {
+   "number": 4,
+   "type": "表格頁",
+   "layout": "4.表格空白頁",
+   "clone": null,
+   "crops": []
+  },
+  {
+   "number": 5,
+   "type": "表格頁",
+   "layout": "4.表格空白頁",
+   "clone": null,
+   "crops": [
+    "crops/p002_S1-front.png",
+    "crops/p004_S1-front.png",
+    "crops/p002_S2-front.png",
+    "crops/p004_S2-front.png",
+    "crops/p002_S3-front.png",
+    "crops/p004_S3-front.png",
+    "crops/p002_S4-front.png",
+    "crops/p004_S4-front.png",
+    "crops/p002_S5-front.png",
+    "crops/p004_S5-front.png",
+    "crops/p002_S6-front.png",
+    "crops/p004_S6-front.png",
+    "crops/p002_S7-front.png",
+    "crops/p004_S7-front.png",
+    "crops/p002_S8-front.png",
+    "crops/p004_S8-front.png",
+    "crops/p002_S9-front.png",
+    "crops/p004_S9-front.png",
+    "crops/p003_S1-front.png",
+    "crops/p003_S2-front.png",
+    "crops/p005_S1-front.png",
+    "crops/p005_S2-front.png"
+   ]
+  },
+  {
+   "number": 6,
+   "type": "表格頁",
+   "layout": "4.表格空白頁",
+   "clone": null,
+   "crops": [
+    "crops/p006_S1-front.png",
+    "crops/p007_S1-front.png",
+    "crops/p006_S2-front.png",
+    "crops/p007_S2-front.png",
+    "crops/p006_S3-front.png",
+    "crops/p007_S3-front.png",
+    "crops/p006_S4-front.png",
+    "crops/p007_S4-front.png",
+    "crops/p006_S5-front.png",
+    "crops/p007_S5-front.png",
+    "crops/p006_S6-front.png",
+    "crops/p007_S6-front.png",
+    "crops/p006_S7-front.png",
+    "crops/p007_S7-front.png",
+    "crops/p006_S8-front.png",
+    "crops/p007_S8-front.png",
+    "crops/p006_S9-front.png",
+    "crops/p007_S9-front.png"
+   ]
+  },
+  {
+   "number": 7,
+   "type": "表格頁",
+   "layout": "4.表格空白頁",
+   "clone": null,
+   "crops": [
+    "crops/p008_S1-front.png",
+    "crops/p009_S1-front.png",
+    "crops/p008_S2-front.png",
+    "crops/p009_S2-front.png",
+    "crops/p008_S3-front.png",
+    "crops/p009_S3-front.png",
+    "crops/p008_S4-front.png",
+    "crops/p009_S4-front.png",
+    "crops/p008_S5-front.png",
+    "crops/p009_S5-front.png",
+    "crops/p008_S6-front.png",
+    "crops/p009_S6-front.png",
+    "crops/p008_S7-front.png",
+    "crops/p009_S7-front.png",
+    "crops/p008_S8-front.png",
+    "crops/p009_S8-front.png",
+    "crops/p008_S9-front.png",
+    "crops/p009_S9-front.png"
+   ]
+  },
+  {
+   "number": 8,
+   "type": "結束",
+   "layout": "結束",
+   "clone": null,
+   "crops": []
+  }
+ ],
+ "output": {
+  "file": "20261209-001_OD與Decap測試.pptx",
+  "bytes": 7793064,
+  "sha256": "63d7cb9c5f4e2d827473226d31cc3d47fe5e8b7dcf2f42f282e744a96e27e7da",
+  "slides": 8
+ },
+ "preview": "preview/sheet.jpg",
+ "delivered_to": null,
+ "warnings": []
+}
