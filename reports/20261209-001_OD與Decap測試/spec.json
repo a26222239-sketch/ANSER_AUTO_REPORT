@@ -106,36 +106,42 @@
       "rows": [
        [
         "Optical Density",
-        "1st",
-        "Recovery"
+        "U2 ProS"
        ],
        [
         "600 x 400 (Double)",
-        "0.90–0.92",
-        "0.92–0.94"
+        {
+         "text": "0.94",
+         "tone": "key",
+         "font_size": 18
+        }
        ],
        [
         "300 x 400 (Single left)",
-        "0.84–0.86",
-        "0.84–0.86"
+        {
+         "text": "0.86",
+         "tone": "key",
+         "font_size": 18
+        }
        ],
        [
         "300 x 400 (Single right)",
-        "0.84–0.87",
-        "0.84–0.86"
+        {
+         "text": "0.87",
+         "tone": "key",
+         "font_size": 18
+        }
        ]
       ],
       "col_widths": [
-       6.4,
-       3.9,
-       3.9
+       8.4,
+       5.8
       ],
       "font_size": 13,
       "header_height": "0.8cm",
       "row_height": "1.25cm",
       "vrules": [
-       1,
-       2
+       1
       ]
      }
     },
@@ -159,7 +165,7 @@
      ],
      "font_size": 10,
      "color": "#595959",
-     "text": "機型 U2 ProS；數值為 C／M／Y／K 四個讀值的範圍。"
+     "text": "OD＝各解析度所有讀值（C／M／Y／K，不分 1st／Recovery）的最高值。"
     },
     {
      "box": [
@@ -188,7 +194,7 @@
        ],
        [
         "Optical Density",
-        "U2 ProS：600 x 400 (Double) 為 0.90–0.94，300 x 400 (Single left／right) 為 0.84–0.87；Recovery 與 1st 相差在 0.03 以內。"
+        "U2 ProS：600 x 400 (Double) 為 0.94，300 x 400 (Single left) 為 0.86，300 x 400 (Single right) 為 0.87。"
        ]
       ],
       "variant": "info",
@@ -283,14 +289,15 @@
         },
         {
          "text": "Optical Density",
-         "colspan": 4
+         "colspan": 5
         }
        ],
        [
         "C",
         "M",
         "Y",
-        "K"
+        "K",
+        "最高值"
        ],
        [
         {
@@ -307,7 +314,13 @@
         "0.92",
         "0.90",
         "0.90",
-        "0.91"
+        "0.91",
+        {
+         "text": "0.94",
+         "tone": "key",
+         "font_size": 17,
+         "rowspan": 2
+        }
        ],
        [
         "Recovery",
@@ -317,7 +330,10 @@
          "part": "full",
          "size": "od_full"
         },
-        "0.94",
+        {
+         "text": "0.94",
+         "bold": true
+        },
         "0.92",
         "0.93",
         "0.93"
@@ -334,10 +350,19 @@
          "part": "full",
          "size": "od_full"
         },
-        "0.86",
+        {
+         "text": "0.86",
+         "bold": true
+        },
         "0.84",
         "0.84",
-        "0.85"
+        "0.85",
+        {
+         "text": "0.86",
+         "tone": "key",
+         "font_size": 17,
+         "rowspan": 2
+        }
        ],
        [
         "Recovery",
@@ -347,7 +372,10 @@
          "part": "full",
          "size": "od_full"
         },
-        "0.86",
+        {
+         "text": "0.86",
+         "bold": true
+        },
         "0.84",
         "0.85",
         "0.85"
@@ -364,10 +392,19 @@
          "part": "full",
          "size": "od_full"
         },
-        "0.87",
+        {
+         "text": "0.87",
+         "bold": true
+        },
         "0.84",
         "0.85",
-        "0.85"
+        "0.85",
+        {
+         "text": "0.87",
+         "tone": "key",
+         "font_size": 17,
+         "rowspan": 2
+        }
        ],
        [
         "Recovery",
@@ -385,32 +422,37 @@
       ],
       "header": 2,
       "col_widths": [
-       4.6,
+       4.0,
        2.6,
-       15.2,
-       1.7,
-       1.7,
-       1.7,
-       1.7
+       14.8,
+       1.45,
+       1.45,
+       1.45,
+       1.45,
+       2.0
       ],
       "font_size": 13,
       "header_height": "0.7cm",
       "row_height": "1.55cm",
       "vrules": [
-       3
+       3,
+       7
       ]
      }
     },
     {
      "box": [
       "2.05cm",
-      "16.95cm",
+      "17.05cm",
       "29.2cm",
-      "0.7cm"
+      "1.2cm"
      ],
      "font_size": 11,
      "color": "#595959",
-     "text": "＊紙本另有 300 x 200 (Single 50%) 的 1st／Recovery 兩列，沒有噴印圖形，也沒有填寫 Optical Density。"
+     "text": [
+      "最高值＝該解析度所有讀值的最高值（不分 1st／Recovery、不分 C／M／Y／K），就是這個解析度的 OD 值；粗體是它的來源。",
+      "＊紙本另有 300 x 200 (Single 50%) 的 1st／Recovery 兩列，沒有噴印圖形，也沒有填寫 Optical Density。"
+     ]
     }
    ]
   },
