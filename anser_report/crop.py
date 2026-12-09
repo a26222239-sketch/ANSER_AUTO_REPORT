@@ -324,13 +324,14 @@ def make_crop(job: Job, cfg: Config, page: int, region: str | None = None,
               box_norm: Sequence[float] | None = None, name: str | None = None,
               snap: bool | None = None, pad: float | None = None,
               enhance: str | None = None, cache: dict[int, Any] | None = None,
-              strip: Any | None = None, part: str | None = None) -> dict[str, Any]:
+              strip: Any | None = None, part: str | None = None, flip: bool = False) -> dict[str, Any]:
     """切一張圖並登錄到工作區。``region``、``box_norm``、``strip`` 三者擇一。
 
     * ``region``：候選區塊編號（F1、T2、B5…），或 ``page``（整頁）、``content``（去掉頁邊空白）。
     * ``box_norm``：自訂千分座標 [x0, y0, x1, y1]。
     * ``strip``：噴印條編號（3 或 "S3"），搭配 ``part``：``full``＝整條（預設）、
       ``front``＝前段（不含噴嘴編號格線），或單獨一段 ``lines``／``solid``／``hatch``／``grid``。
+      計數噴印（連續噴印的取樣圖形）只有 ``full``；``flip``＝再轉 180°（工具把正倒判反的時候用）。
     * ``enhance``：``auto``（預設）＝紙張接近白色時把底色拉白，照片與色紙不處理；
       ``whiten``＝一律拉白；``none``＝完全保留掃描原貌。
     """
@@ -358,9 +359,11 @@ def make_crop(job: Job, cfg: Config, page: int, region: str | None = None,
         from .strips import strip_image, strip_record
 
         # 範圍已由噴印條偵測決定；歪的噴印條在這裡一併轉正
-        arr, box, strip_id, part_key, rotated = strip_image(job, img, page, strip, part)
+        arr, box, strip_id, part_key, rotated = strip_image(job, img, page, strip, part, flip=flip)
         pivot = strip_record(job, page, strip).get("pivot") if rotated else None
-        kind, region_id, do_snap = "strip", f"{strip_id}-{part_key}", False
+        kind, region_id, do_snap = "strip", f"{strip_id}-{part_key}" + ("-flip" if flip else ""), False
+    elif flip:
+        raise JobError("\"flip\"（再轉 180°）只用在計數噴印：請搭配 strip 使用")
     elif region is not None:
         key = region.strip()
         if key.lower() == "page":

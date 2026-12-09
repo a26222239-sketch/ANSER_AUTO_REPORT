@@ -26,6 +26,9 @@ anser-report = "anser_report.cli:main"
 [tool.setuptools.packages.find]
 include = ["anser_report*"]
 
+[tool.setuptools.package-data]
+anser_report = ["data/*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"

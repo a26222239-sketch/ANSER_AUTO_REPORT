@@ -1,8 +1,9 @@
 """合成掃描檔產生器（測試與自我檢查用）。
 
 產生幾種常見的掃描頁——「報告頁」（照片、圖表、表格、印章、簽名）、「檢查表單」
-（整頁表格內嵌照片）、「噴印測試表單」（每一列一條噴嘴測試圖形）與
-「工作頻率測試頁」（一條一條的圖文噴印，旁邊手寫頻率與等級）——
+（整頁表格內嵌照片）、「噴印測試表單」（每一列一條噴嘴測試圖形）、
+「工作頻率測試頁」（一條一條的圖文噴印，旁邊手寫頻率與等級）與
+「連續噴印取樣紙」（白紙上散落的計數噴印，有正有倒、有歪有扁）——
 並模擬掃描的歪斜、雜訊、泛黃、陰影與黑邊。
 每一頁都附上各元素的真實位置 (truth)，讓測試可以驗證自動切圖的準確度。
 """
@@ -577,6 +578,86 @@ def page_content() -> tuple[Image.Image, list[dict[str, Any]]]:
     return img, truth
 
 
+def draw_count_print(page: Image.Image, cx: int, cy: int, number: str, swath: int = 100, width: int | None = None,
+                     angle: float = 0.0, flipped: bool = False, tone: int = 45, banded: bool = False) -> dict[str, Any]:
+    """在頁面上畫一個「計數噴印」（連續噴印的取樣圖形）：同一個 8 位數計數號碼重複 4 行，中心在 (cx, cy)。
+
+    數字用套件內建的樣板畫（和實際噴印機的字型一樣，也不受這台電腦裝了什麼字型影響）。
+    ``width``：圖形的寬度（預設 2.3 個噴印高度；紙張移動慢時圖形會被壓扁）。
+    ``angle``：傾斜角（度，正值＝右端較低）；``flipped``：倒著印（紙張倒過來接）。
+    ``banded``：噴嘴狀況不好——墨色偏淡、有橫向的缺線（擦拭之前的樣子）。
+    回傳真實的位置與內容。
+    """
+    from .counts import CELL_H, CELL_PITCH, CELL_W, GLYPH_WIDTH, LINES, digit_templates
+
+    templates = digit_templates()
+    width = int(width or round(2.3 * swath))
+    gap = max(2, round(0.06 * swath))
+    line_h = (swath - (LINES - 1) * gap) // LINES
+    pitch = width / (len(number) - 1 + GLYPH_WIDTH)
+    cell_w = max(2, int(round(pitch * CELL_W / CELL_PITCH)))
+    margin = swath
+    ink = np.zeros((swath + 2 * margin, width + 2 * margin), np.float32)        # 墨跡為正值
+    for row in range(LINES):
+        y = margin + row * (line_h + gap)
+        for n, digit in enumerate(number):
+            glyph = cv2.resize(templates[int(digit)], (cell_w, line_h), interpolation=cv2.INTER_AREA)
+            centre = margin + (n + GLYPH_WIDTH / 2.0) * pitch
+            x = int(round(centre - cell_w / 2.0))
+            ink[y:y + line_h, x:x + cell_w] = np.maximum(ink[y:y + line_h, x:x + cell_w], glyph)
+    ink = np.clip(ink / max(1.0, float(ink.max())), 0.0, 1.0)
+    ink = np.clip((ink - 0.25) / 0.5, 0.0, 1.0)                                 # 樣板是平均出來的，邊緣偏軟：拉回清楚的筆畫
+    if banded:
+        ink[margin + 3::7] = 0.0
+        ink[margin + 4::7] *= 0.3
+        tone = max(tone, 120)
+    patch = 255.0 - ink * (255.0 - tone)
+    pivot = (patch.shape[1] / 2.0, patch.shape[0] / 2.0)
+    turn = -angle + (180.0 if flipped else 0.0)
+    if abs(turn) > 1e-6:
+        matrix = cv2.getRotationMatrix2D(pivot, turn, 1.0)
+        patch = cv2.warpAffine(patch, matrix, (patch.shape[1], patch.shape[0]), flags=cv2.INTER_CUBIC,
+                               borderMode=cv2.BORDER_CONSTANT, borderValue=255)
+    patch = np.clip(patch, 0, 255).astype(np.uint8)
+    px, py = int(round(cx - pivot[0])), int(round(cy - pivot[1]))
+    x0, y0 = max(0, px), max(0, py)                                             # 超出紙張的部分不畫
+    x1, y1 = min(page.width, px + patch.shape[1]), min(page.height, py + patch.shape[0])
+    region = np.asarray(page.crop((x0, y0, x1, y1)).convert("RGB")).copy()
+    region = np.minimum(region, patch[y0 - py:y1 - py, x0 - px:x1 - px, None])
+    page.paste(Image.fromarray(region), (x0, y0))
+    return {"number": number, "center": [cx, cy], "width": width, "height": swath, "angle": angle,
+            "flipped": flipped, "banded": banded}
+
+
+COUNT_PRINTS = [  # (號碼, 中心 x, 中心 y, 參數)；紙張上半部是倒過來印的
+    ("00000038", 520, 330, {"flipped": True}),
+    ("00000041", 1050, 380, {"flipped": True, "angle": 3.0}),
+    ("00000043", 1560, 330, {"flipped": True, "width": 120}),      # 紙張移動太慢：被壓扁
+    ("00016596", 460, 1010, {"angle": -4.0}),
+    ("00016609", 980, 1060, {}),                                   # 0、1、6、9 倒過來還是數字
+    ("00027483", 1500, 1010, {"angle": 2.0, "width": 270}),
+    ("00035205", 1960, 1090, {"banded": True}),                    # 噴嘴狀況不好：偏淡、有橫向缺線
+    ("00035238", 620, 1380, {"angle": 1.0}),                       # 擦拭之後
+]
+
+
+def page_counts() -> tuple[Image.Image, list[dict[str, Any]]]:
+    """連續噴印取樣紙：橫放的白紙，左上角手寫噴印條件，計數噴印散落各處（有正有倒、有歪有扁），
+    另外有疊在一起的、擠成黑塊的、超出紙張的，以及旁邊手寫的「擦拭」。回傳 (頁面, 各個完整圖形的真實位置)。"""
+    img = Image.new("RGB", (PAGE_H, PAGE_W), (255, 255, 255))                    # 橫放
+    draw = ImageDraw.Draw(img)
+    pen, note = (40, 60, 175), _font(40)
+    for n, text in enumerate(("Sigma plus", "10.0.84.0.15.4", "35C 50% 1S3P", "U2 S")):
+        draw.text((70, 520 + n * 62), text, font=note, fill=pen)
+    truth = [draw_count_print(img, cx, cy, number, **options) for number, cx, cy, options in COUNT_PRINTS]
+    draw_count_print(img, 1250, 1400, "00035244")                               # 兩個疊在一起
+    draw_count_print(img, 1330, 1440, "00035250")
+    draw.rectangle([1700, 1330, 1722, 1430], fill=(40, 40, 45))                 # 擠成一條黑塊
+    draw_count_print(img, PAGE_H - 40, 1380, "00035256")                        # 超出紙張右緣
+    draw.text((330, 1230), "擦拭", font=_font(52), fill=pen)                     # 手寫標註
+    return img, truth
+
+
 def scanify(img: Image.Image, angle: float = 1.2, seed: int = 0, border: bool = True,
             jpeg_quality: int = 72) -> Image.Image:
     """模擬掃描：泛黃紙色、照明不均、模糊、雜訊、歪斜、掃描黑邊與 JPEG 壓縮。"""
@@ -607,24 +688,29 @@ def scanify(img: Image.Image, angle: float = 1.2, seed: int = 0, border: bool = 
 
 def write_samples(outdir: str | Path, scanned: bool = True) -> dict[str, Any]:
     """寫出範例掃描檔：``scan_sample.pdf``（兩頁）、``scan_form.jpg``（單頁影像）、
-    ``scan_strips.png``（噴印測試表單）與 ``scan_content.png``（工作頻率測試頁）。"""
+    ``scan_strips.png``（噴印測試表單）、``scan_content.png``（工作頻率測試頁）與
+    ``scan_counts.png``（連續噴印取樣紙）。"""
     out = Path(outdir)
     out.mkdir(parents=True, exist_ok=True)
     report, truth_report = page_report()
     form, truth_form = page_form()
     strips, truth_strips = page_strips()
     content, truth_content = page_content()
+    counts, truth_counts = page_counts()
     if scanned:
         report_scan = scanify(report, angle=1.3, seed=1)
         form_scan = scanify(form, angle=-0.9, seed=2)
         strips_scan = scanify(strips, angle=0.0, seed=3, border=False, jpeg_quality=90)
         content_scan = scanify(content, angle=0.0, seed=4, border=False, jpeg_quality=90)
+        counts_scan = scanify(counts, angle=0.0, seed=5, border=False, jpeg_quality=90)
     else:
-        report_scan, form_scan, strips_scan, content_scan = report, form, strips, content
+        report_scan, form_scan, strips_scan, content_scan, counts_scan = report, form, strips, content, counts
     strips_path = out / "scan_strips.png"
     strips_scan.save(strips_path, dpi=(200, 200))
     content_path = out / "scan_content.png"
     content_scan.save(content_path, dpi=(200, 200))
+    counts_path = out / "scan_counts.png"
+    counts_scan.save(counts_path, dpi=(200, 200))
     pdf_path = out / "scan_sample.pdf"
     report_scan.save(pdf_path, "PDF", resolution=200.0, save_all=True, append_images=[form_scan])
     jpg_path = out / "scan_form.jpg"
@@ -638,9 +724,11 @@ def write_samples(outdir: str | Path, scanned: bool = True) -> dict[str, Any]:
         "jpg": jpg_path,
         "strips": strips_path,
         "content": content_path,
+        "counts": counts_path,
         "clean_report": clean_report,
         "clean_form": clean_form,
-        "truth": {"report": truth_report, "form": truth_form, "strips": truth_strips, "content": truth_content},
+        "truth": {"report": truth_report, "form": truth_form, "strips": truth_strips, "content": truth_content,
+                  "counts": truth_counts},
     }
 
 

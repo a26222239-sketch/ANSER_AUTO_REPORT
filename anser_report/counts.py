@@ -1,0 +1,628 @@
+"""計數噴印（連續噴印測試的取樣圖形）：空白紙上一個一個的小圖形。
+
+連續噴印（Continuous Printing）測試是讓機器不停地印，每隔一段筆數拿白紙取樣。印的內容是「計數號碼」
+——同一個 8 位數重複 4 行::
+
+    00135117
+    00135117        ← 噴印高度固定（一個噴頭的高度，0.5 吋）；寬度隨取樣時紙張移動的快慢而變
+    00135117
+    00135117
+
+紙本沒有表格，圖形散落在整張紙上，而且：
+
+* 每個圖形各自歪幾度（手拿著紙去接）；紙張常常是倒過來再印另一半，所以有一半的圖形是上下顛倒的。
+* 紙張移動太慢時圖形被壓扁（``narrow``）、甚至擠成一條黑塊；好幾個圖形會疊在一起；也有拖成一片的灰影。
+* 噴嘴狀況變差時圖形偏淡、有橫向的缺線——這正是測試要看的，不能因為它不清楚就漏掉。
+
+做法：墨跡（排除藍筆、紅筆的手寫字）橫向膨脹後連成一塊一塊 → 每一塊各自找出讓文字行最清楚的角度並轉正
+→ 依每一直行墨跡的上下範圍，留下「高度剛好是一個噴印高度」的區段（疊在一起的直行比較高，會被排除）
+→ 用內建的數字樣板讀號碼，並比較正放與倒放哪一個讀得通，決定要不要轉 180°。
+
+讀出來的號碼只是輔助：挑圖與寫進報告之前，一定要由人（Claude）看 ``work/strips/counts_pNNN.png`` 逐一核對。
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Sequence
+
+import cv2
+import numpy as np
+
+from .geometry import Box
+from .imgio import read_image, to_gray
+
+SWATH = 0.5             # 吋：噴印高度（一個噴頭的高度）
+HEIGHT_MIN, HEIGHT_MAX = 0.78, 1.15     # 單一圖形的高度範圍（以噴印高度為單位）；更高＝好幾個疊在一起
+MERGE_X, MERGE_Y = 0.42, 0.10           # 墨跡膨脹的寬、高（以噴印高度為單位）：把同一個圖形的字連成一塊
+                                        # （高度要蓋過行距，再加上噴嘴不出墨時多出來的橫向缺線）
+TILT_MAX = 20.0         # 度：圖形傾斜的搜尋範圍
+BAR_ASPECT = 0.45       # 寬／高比這小：擠成一條黑塊，沒有可看的內容
+NARROW_ASPECT = 1.5     # 比這小：被壓扁
+WIDE_ASPECT = 3.4       # 比這大：被拉長（或兩個圖形左右相連）
+FILL_MIN = 0.08         # 方框內的墨跡比例低於這個值：拖出來的灰影，不是圖形
+DIGITS = 8              # 計數號碼的位數
+LINES = 4               # 同一個號碼重複的行數
+READ_SURE = 0.75        # 每個位置的樣板相似度都高於這個值、而且每一行讀到的都一樣：工具讀到的號碼可信度高（仍要目視核對）
+READ_MIN = 0.50         # 最不像的位置低於這個值：當作讀不出來
+READ_MARGIN = 0.05      # 第一候選至少要比第二候選像這麼多
+ORIENT_MARGIN = 0.15    # 正放與倒放的相似度差這麼多（較像的那一邊也讀得出號碼）：這個圖形自己就分得出正倒
+NEAR_Y = 3.0            # 找「同方向的鄰居」時上下距離加重的倍數：一張紙通常上半、下半各印一次，方向相反
+PAD = 0.07              # 切圖時四周留白（以噴印高度為單位）
+
+CELL_H, CELL_W, CELL_PITCH = 24, 22, 16     # 數字樣板的格子大小與字距（像素）
+GLYPH_WIDTH = 0.90      # 一般數字（1 以外）的寬度，以字距為單位（實測 0.83–0.97；1 是 0.45）
+SHAPES = {"normal": "完整", "narrow": "壓扁", "wide": "拉長", "cut": "超出紙張"}
+_DATA = Path(__file__).parent / "data" / "count_digits.png"
+
+
+@dataclass
+class CountPrint:
+    """一個計數噴印。``center`` 是頁面像素；``w``／``h`` 是轉正之後的寬高。"""
+
+    center: tuple[float, float]
+    angle: float                    # 轉正要用的角度（度，正值＝右端較低）；倒過來印的已經加上 180
+    w: int
+    h: int
+    shape: str = "normal"
+    fill: float = 0.0
+    number: str | None = None       # 工具讀到的號碼（讀不出來為 None）
+    score: float = 0.0              # 樣板相似度 0–1（8 個位置裡最不像的那一個）
+    agree: float = 0.0              # 把握度：1.0＝每一行讀到的都一樣，也沒有幾乎一樣像的第二候選
+    flipped: bool = False           # 倒過來印的
+    notes: list[str] = field(default_factory=list)
+
+    @property
+    def sure(self) -> bool:
+        return self.number is not None and self.score >= READ_SURE and self.agree >= 0.99
+
+    def box(self, pad: int) -> Box:
+        """切圖用的方框（以 ``center`` 為軸、轉正之後的座標）。"""
+        cx, cy = self.center
+        return Box(int(round(cx - self.w / 2.0)) - pad, int(round(cy - self.h / 2.0)) - pad,
+                   int(round(cx + self.w / 2.0)) + pad, int(round(cy + self.h / 2.0)) + pad)
+
+
+# ---------------------------------------------------------------- 找圖形
+def _warp(img: np.ndarray, center: Sequence[float], angle: float, size: tuple[int, int],
+          border: Any = 0, interpolation: int = cv2.INTER_NEAREST) -> np.ndarray:
+    """以 ``center`` 為中心、轉正 ``angle`` 度之後，取出 ``size``（寬, 高）大小的影像。"""
+    w, h = int(size[0]), int(size[1])
+    matrix = cv2.getRotationMatrix2D((float(center[0]), float(center[1])), float(angle), 1.0)
+    matrix[0, 2] += w / 2.0 - center[0]
+    matrix[1, 2] += h / 2.0 - center[1]
+    return cv2.warpAffine(img, matrix, (w, h), flags=interpolation,
+                          borderMode=cv2.BORDER_CONSTANT, borderValue=border)
+
+
+def _sharpness(mask: np.ndarray) -> float:
+    rows = mask.sum(axis=1).astype(np.float64)
+    return float(((rows[1:] - rows[:-1]) ** 2).sum())
+
+
+def _level_angle(mask: np.ndarray, center: tuple[float, float], side: int) -> float:
+    """墨塊裡文字行的傾斜角（正值＝右端較低）：找出讓橫向投影最銳利（行與行分得最開）的角度。"""
+    best = (-1.0, 0.0)
+    for angle in np.arange(-TILT_MAX, TILT_MAX + 0.01, 1.0):
+        value = _sharpness(_warp(mask, center, angle, (side, side)))
+        if value > best[0]:
+            best = (value, float(angle))
+    coarse = best[1]
+    for angle in np.arange(coarse - 1.0, coarse + 1.01, 0.2):
+        value = _sharpness(_warp(mask, center, angle, (side, side)))
+        if value > best[0]:
+            best = (value, float(angle))
+    return round(best[1], 1)
+
+
+def _segments(mask: np.ndarray, unit: float, gap: int) -> tuple[list[list[int]], int]:
+    """在轉正後的墨塊裡，找出「上下範圍不超過一個噴印高度」的連續直行區段。
+
+    回傳 ([[x0, x1, top, bottom, 是否緊貼別的圖形]…], 疊在一起的區段數)。
+    """
+    has = mask.any(axis=0)
+    top = np.where(has, mask.argmax(axis=0), -1)
+    bottom = np.where(has, mask.shape[0] - mask[::-1].argmax(axis=0), -1)
+    limit = HEIGHT_MAX * unit
+    out: list[list[int]] = []
+    current: list[int] | None = None
+    blank, touching, stacked, in_stack = 0, False, 0, False
+    for x in range(mask.shape[1]):
+        if not has[x]:
+            blank += 1
+            if blank > gap:
+                if current is not None:
+                    out.append(current)
+                    current = None
+                touching = in_stack = False
+            continue
+        t, b = int(top[x]), int(bottom[x])
+        if b - t > limit:                                   # 這一直行有兩個以上的圖形疊在一起
+            if current is not None:
+                current[4] = 1
+                out.append(current)
+                current = None
+            if not in_stack:
+                stacked += 1
+            touching = in_stack = True
+            blank = 0
+            continue
+        in_stack = False
+        if current is not None:
+            nt, nb = min(current[2], t), max(current[3], b)
+            if nb - nt <= limit:
+                current[1], current[2], current[3] = x + 1, nt, nb
+                blank = 0
+                continue
+            current[4] = current[4] or int(blank <= 2)      # 緊貼著另一個（高低錯開的）圖形
+            out.append(current)
+            current = [x, x + 1, t, b, int(blank <= 2)]
+        else:
+            current = [x, x + 1, t, b, int(touching)]
+        touching = False
+        blank = 0
+    if current is not None:
+        out.append(current)
+    return out, stacked
+
+
+def _trim(mask: np.ndarray, x0: int, x1: int, top: int, bottom: int, unit: float) -> tuple[int, int, int, int]:
+    """把區段收緊到真正有字的範圍：兩端零星的墨點（拖出來的灰影、紙上的髒點）不算。"""
+    sub = mask[top:bottom, x0:x1]
+    size = max(3, int(0.06 * unit))
+    kernel = np.ones(size, np.float32) / size
+    cols = np.convolve(sub.sum(axis=0).astype(np.float32), kernel, mode="same")
+    keep = np.flatnonzero(cols >= 0.2 * float(np.percentile(cols, 75)))
+    if keep.size:
+        x0, x1 = x0 + int(keep[0]), x0 + int(keep[-1]) + 1
+        sub = mask[top:bottom, x0:x1]
+    rows = np.convolve(sub.sum(axis=1).astype(np.float32), np.ones(3, np.float32) / 3, mode="same")
+    keep = np.flatnonzero(rows >= 0.1 * float(np.percentile(rows, 75)))
+    if keep.size:
+        top, bottom = top + int(keep[0]), top + int(keep[-1]) + 1
+    return x0, x1, top, bottom
+
+
+def find_counts(img: np.ndarray, dpi: float = 300.0, read: bool = True) -> tuple[list[CountPrint], dict[str, int]]:
+    """找出頁面上的計數噴印。回傳 (圖形清單, 其他墨塊的統計)。
+
+    清單只列「單獨一個、高度是一個噴印高度」的圖形（完整、壓扁、拉長、超出紙張），由上到下、由左到右排序；
+    擠成黑塊的、疊在一起的、拖成灰影的不列入，只在統計裡計數（``bar``／``stacked``／``smear``）。
+    """
+    from .strips import colored_mask, ink_mask
+
+    ink = ink_mask(img)
+    colored = colored_mask(img, ink)
+    if colored is not None:                                  # 藍筆、紅筆寫的字（表頭、擦拭／抽墨的標註）不算
+        ink = ink & (1 - cv2.dilate(colored, np.ones((5, 5), np.uint8)))
+    height, width = ink.shape
+    unit = SWATH * dpi
+    kx, ky = max(3, int(MERGE_X * unit)), max(1, int(MERGE_Y * unit))
+    merged = cv2.dilate(ink, cv2.getStructuringElement(cv2.MORPH_RECT, (kx, ky)))
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(merged, 8)
+    gray = to_gray(img)
+    found: list[CountPrint] = []
+    other = {"bar": 0, "stacked": 0, "smear": 0}
+    edge = max(2, int(0.06 * unit))
+    for label in range(1, count):
+        x, y, bw, bh, _ = (int(v) for v in stats[label])
+        if bh < 0.6 * unit or bh > 6.0 * unit or bw - kx > 16 * unit:
+            continue
+        own = ((labels[y:y + bh, x:x + bw] == label) & (ink[y:y + bh, x:x + bw] > 0)).astype(np.uint8)
+        if int(own.sum()) < 0.02 * unit * unit:
+            continue
+        side = int(np.hypot(bw, bh)) + 8
+        local = (bw / 2.0, bh / 2.0)
+        angle = _level_angle(own, local, side)
+        level = _warp(own, local, angle, (side, side))
+        back = cv2.getRotationMatrix2D((side / 2.0, side / 2.0), -angle, 1.0)
+        pieces, stacked = _segments(level, unit, kx)
+        if stacked or any(piece[4] for piece in pieces):         # 一團疊在一起的圖形算一處
+            other["stacked"] += 1
+        for x0, x1, top, bottom, touching in pieces:
+            if bottom - top < HEIGHT_MIN * unit or x1 - x0 < 0.04 * unit or touching:
+                continue
+            x0, x1, top, bottom = _trim(level, x0, x1, top, bottom, unit)
+            w, h = x1 - x0, bottom - top
+            if h < HEIGHT_MIN * unit or w < 0.04 * unit:
+                continue
+            fill = float(level[top:bottom, x0:x1].mean())
+            aspect = w / float(h)
+            if aspect < BAR_ASPECT:
+                other["bar"] += 1
+                continue
+            if fill < FILL_MIN:
+                other["smear"] += 1
+                continue
+            lx, ly = (x0 + x1) / 2.0, (top + bottom) / 2.0
+            cx = back[0, 0] * lx + back[0, 1] * ly + back[0, 2] + x + local[0] - side / 2.0
+            cy = back[1, 0] * lx + back[1, 1] * ly + back[1, 2] + y + local[1] - side / 2.0
+            shape = "narrow" if aspect < NARROW_ASPECT else "normal" if aspect <= WIDE_ASPECT else "wide"
+            item = CountPrint(center=(float(cx), float(cy)), angle=float(angle), w=int(w), h=int(h),
+                              shape=shape, fill=round(fill, 3))
+            corners = _corners(item)
+            if any(px < edge or py < edge or px > width - edge or py > height - edge for px, py in corners):
+                item.shape = "cut"
+                item.notes.append("圖形超出紙張邊緣，不完整")
+            found.append(item)
+    if read:
+        _read_all(found, gray, unit)
+    row = 0.9 * unit
+    found.sort(key=lambda p: (round(p.center[1] / row), p.center[0]))
+    return found, other
+
+
+def _corners(item: CountPrint) -> list[tuple[float, float]]:
+    """圖形四個角在頁面上的位置。"""
+    cx, cy = item.center
+    matrix = cv2.getRotationMatrix2D((cx, cy), -float(item.angle), 1.0)
+    out = []
+    for dx, dy in ((-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)):
+        px, py = cx + dx * item.w, cy + dy * item.h
+        out.append((float(matrix[0, 0] * px + matrix[0, 1] * py + matrix[0, 2]),
+                    float(matrix[1, 0] * px + matrix[1, 1] * py + matrix[1, 2])))
+    return out
+
+
+def count_image(img: np.ndarray, item: CountPrint, pad: int = 6, flip: bool = False) -> np.ndarray:
+    """切出轉正後的圖形（四周留 ``pad`` 像素）；``flip`` 再多轉 180°。"""
+    border: Any = (255, 255, 255) if img.ndim == 3 else 255
+    return _warp(img, item.center, item.angle + (180.0 if flip else 0.0), (item.w + 2 * pad, item.h + 2 * pad),
+                 border=border, interpolation=cv2.INTER_CUBIC)
+
+
+# ---------------------------------------------------------------- 讀號碼
+@lru_cache(maxsize=1)
+def digit_templates() -> np.ndarray:
+    """0–9 的數字樣板，形狀 (10, CELL_H, CELL_W)，墨跡為正值。
+
+    樣板是 ANSER 噴印機計數號碼的字型（由實際的取樣紙平均而來），存成一張 10 格的灰階圖。
+    """
+    strip = read_image(_DATA)
+    if strip.ndim == 3:
+        strip = strip[..., 0]
+    if strip.shape != (CELL_H, CELL_W * 10):
+        raise ValueError(f"數字樣板的大小不對：{strip.shape}（應為 {(CELL_H, CELL_W * 10)}）")
+    return np.stack([255.0 - strip[:, d * CELL_W:(d + 1) * CELL_W].astype(np.float32) for d in range(10)])
+
+
+def _runs(flags: np.ndarray, min_len: int = 1) -> list[tuple[int, int]]:
+    padded = np.concatenate([[0], np.asarray(flags, np.int8), [0]])
+    change = np.flatnonzero(np.diff(padded))
+    return [(int(change[i]), int(change[i + 1])) for i in range(0, len(change), 2)
+            if change[i + 1] - change[i] >= min_len]
+
+
+def _ink_of(gray: np.ndarray) -> np.ndarray | None:
+    """小圖裡的墨跡（0/1）：門檻取紙色與墨色的中間；幾乎沒有對比時回傳 None。"""
+    paper, dark = float(np.percentile(gray, 97)), float(np.percentile(gray, 2))
+    if paper - dark < 40:
+        return None
+    return (gray < (paper + dark) / 2.0).astype(np.uint8)
+
+
+def _text_lines(ink: np.ndarray) -> list[tuple[int, int]] | None:
+    """把轉正後的圖形分成 4 行。行與行分得開就用墨跡的斷點；有橫向缺線（噴嘴不出墨）時改成等分。"""
+    rows = ink.sum(axis=1).astype(np.float64)
+    if rows.max() <= 0:
+        return None
+    bands = _runs(rows > 0.10 * rows.max(), 3)
+    if len(bands) == LINES:
+        return bands
+    inked = np.flatnonzero(rows > 0.10 * rows.max())
+    top, bottom = int(inked[0]), int(inked[-1]) + 1
+    if bottom - top < 4 * LINES:
+        return None
+    step = (bottom - top) / float(LINES)
+    out = []
+    for n in range(LINES):
+        a, b = int(round(top + n * step)), int(round(top + (n + 1) * step))
+        inside = np.flatnonzero(rows[a:b] > 0.10 * rows.max())
+        if inside.size == 0:
+            return None
+        out.append((a + int(inside[0]), a + int(inside[-1]) + 1))
+    return out
+
+
+def _cells(gray: np.ndarray, ink: np.ndarray, band: tuple[int, int]) -> list[list[np.ndarray]] | None:
+    """一行裡的 8 個字，各自縮放成固定大小的格子；切不出 8 個字回傳 None。
+
+    每個字回傳一到兩種縮放方式：第一種依這一行的字距縮放（整個圖形被壓扁或拉長時，字的寬窄比例不變）；
+    紙張移動忽快忽慢時，個別的字會特別寬或特別窄（最常見的是最後一個字被拉寬），
+    所以寬度和一般數字差得多的字，再補一種「縮放成一般數字寬度」的版本，比對時取比較像的那一種。
+    """
+    y0, y1 = band
+    line, mask = gray[y0:y1], ink[y0:y1]
+    cols = mask.sum(axis=0)
+    chars = _runs(cols > 0, 2)
+    if not chars:
+        return None
+    if len(chars) == DIGITS:
+        centres = [(a + b) / 2.0 for a, b in chars]
+        pitch = float(np.median(np.diff(centres)))
+    else:                                    # 字黏在一起或斷開：數字是等寬的，依字距平均切成 8 格
+        left, right = chars[0][0], chars[-1][1]
+        pitch = (right - left) / (DIGITS - 1 + GLYPH_WIDTH)
+        chars = []
+        for n in range(DIGITS):
+            a = max(0, int(round(left + n * pitch - 0.11 * pitch)))
+            b = min(line.shape[1], int(round(left + (n + 1) * pitch - 0.11 * pitch)))
+            inside = np.flatnonzero(cols[a:b] > 0)
+            if inside.size == 0:
+                return None
+            chars.append((a + int(inside[0]), a + int(inside[-1]) + 1))
+    if pitch <= 2:
+        return None
+    paper = float(np.percentile(gray, 97))
+    scale = CELL_PITCH / pitch
+    usual = int(round(GLYPH_WIDTH * CELL_PITCH))
+
+    def cell_of(glyph: np.ndarray, w: int) -> np.ndarray:
+        w = min(CELL_W, max(1, w))
+        cell = np.zeros((CELL_H, CELL_W), np.float32)
+        x = (CELL_W - w) // 2
+        cell[:, x:x + w] = cv2.resize(glyph, (w, CELL_H), interpolation=cv2.INTER_AREA)
+        return cell
+
+    out = []
+    for a, b in chars:
+        glyph = np.clip(paper - line[:, a:b].astype(np.float32), 0, None)
+        w = int(round((b - a) * scale))
+        forms = [cell_of(glyph, w)]
+        if abs(w - usual) >= 3:
+            forms.append(cell_of(glyph, usual))
+        out.append(forms)
+    return out
+
+
+def _ncc(a: np.ndarray, b: np.ndarray) -> float:
+    a = a - a.mean()
+    b = b - b.mean()
+    norm = float(np.sqrt((a * a).sum() * (b * b).sum()))
+    return float((a * b).sum() / norm) if norm > 0 else 0.0
+
+
+def read_number(gray: np.ndarray, templates: np.ndarray | None = None) -> tuple[str | None, float, float]:
+    """讀轉正後圖形裡的計數號碼。回傳 (號碼, 樣板相似度, 把握度)；讀不出來時號碼為 None。
+
+    相似度是 8 個位置裡最不像的那一個（各行平均）；把握度 1.0 表示每一行、每一個位置讀到的都一樣，
+    而且沒有哪個位置的第二候選幾乎一樣像（6 和 8、1 和 7 這類）——其餘情況會低於 1。
+    """
+    templates = digit_templates() if templates is None else templates
+    if gray.ndim == 3:
+        gray = to_gray(gray)
+    ink = _ink_of(gray)
+    bands = _text_lines(ink) if ink is not None else None
+    if bands is None:
+        return None, 0.0, 0.0
+    table: list[list[list[float]]] = [[] for _ in range(DIGITS)]      # 位置 → 各行 → 0–9 的相似度
+    for band in bands:
+        cells = _cells(gray, ink, band)
+        if cells is None:
+            continue
+        for n, forms in enumerate(cells):
+            table[n].append([max(_ncc(cell, templates[d]) for cell in forms) for d in range(10)])
+    lines = len(table[0])
+    if not lines:
+        return None, 0.0, 0.0
+    digits, weakest, confidence = [], 1.0, 1.0
+    for rows in table:
+        values = np.asarray(rows, np.float64)                          # (行數, 10)
+        mean = values.mean(axis=0)
+        digit = int(np.argmax(mean))
+        runner = float(np.partition(mean, -2)[-2])
+        same = float((values.argmax(axis=1) == digit).mean())
+        digits.append(digit)
+        weakest = min(weakest, float(mean[digit]))
+        if float(mean[digit]) - runner < READ_MARGIN:                  # 第二候選幾乎一樣像：不算有把握
+            same = min(same, 0.75)
+        confidence = min(confidence, same)
+    if lines < 2:                             # 只有一行讀得到：不算一致
+        confidence = min(confidence, 0.5)
+    return "".join(str(d) for d in digits), weakest, confidence
+
+
+def _zeros(number: str | None) -> int:
+    return len(number) - len(number.lstrip("0")) if number else 0
+
+
+def _read_both(item: CountPrint, gray: np.ndarray, unit: float) -> dict[bool, tuple[str | None, float, float]]:
+    """正放與倒放各讀一次：{是否倒放: (號碼, 相似度, 把握度)}。"""
+    patch = count_image(gray, item, max(4, int(0.04 * unit)))
+    return {False: read_number(patch), True: read_number(cv2.rotate(patch, cv2.ROTATE_180))}
+
+
+def _apply_reading(item: CountPrint, result: tuple[str | None, float, float], flipped: bool) -> None:
+    number, score, agree = result
+    if flipped != item.flipped:
+        item.flipped = flipped
+        item.angle = round(item.angle + (180.0 if flipped else -180.0), 1)
+    item.score, item.agree = round(score, 3), round(agree, 2)
+    item.number = number if number is not None and score >= READ_MIN else None
+
+
+def _read_all(items: Sequence[CountPrint], gray: np.ndarray, unit: float) -> None:
+    """讀每個圖形的號碼，並決定它是正的還是倒的（倒的把 ``angle`` 加 180）。
+
+    正放與倒放各讀一次。一邊明顯比另一邊像數字（相似度差 ``ORIENT_MARGIN`` 以上）的圖形，自己就分得出正倒
+    ——號碼不一定讀得準，但方向可信。其餘的分不出來：讀不出號碼的（太淡、被壓扁），以及只由 0、6、8、9
+    組成、倒過來還是一個號碼的。同一次取樣的圖形方向一樣、又印在一起，所以這些圖形跟最近的、
+    分得出正倒的那一個同方向——取樣紙通常是上半張印完、倒過來再印另外半張，所以「最近」以上下距離為主
+    （``NEAR_Y``）；整頁都分不出來時，取前面的 0 比較多的那一邊（計數號碼前面補 0）。
+    這樣定出來的方向仍可能是錯的：帶「？」的圖形要用之前，看總覽圖確認是正的。
+    """
+    both = [_read_both(item, gray, unit) for item in items]
+    clear = []
+    for item, results in zip(items, both):
+        def rank(flipped: bool) -> tuple[float, int, float]:
+            number, score, _ = results[flipped]
+            return (round(score / 0.06), _zeros(number), score) if number else (-1.0, 0, 0.0)
+
+        upright, upside = results[False][1], results[True][1]
+        own = max(upright, upside) >= READ_MIN and abs(upright - upside) >= ORIENT_MARGIN
+        flipped = upside > upright if own else rank(True) > rank(False)
+        _apply_reading(item, results[flipped], flipped)
+        clear.append(own)
+    anchors = [item for item, own in zip(items, clear) if own]
+    for item, results, own in zip(items, both, clear):
+        if own or not anchors:
+            continue
+        near = min(anchors, key=lambda a: (a.center[0] - item.center[0]) ** 2
+                   + (NEAR_Y * (a.center[1] - item.center[1])) ** 2)
+        if near.flipped != item.flipped:
+            _apply_reading(item, results[near.flipped], near.flipped)
+    for item in items:
+        if item.number is None:
+            item.notes.append("工具讀不出號碼（太淡、被壓扁或不完整）：請放大目視")
+        elif not item.sure:
+            item.notes.append("工具讀到的號碼把握度不高：請放大目視核對")
+
+
+# ---------------------------------------------------------------- 與工作區整合
+def is_count_page(items: Sequence[CountPrint]) -> bool:
+    """這一頁是不是連續噴印的取樣紙：至少有一個圖形的 4 行都讀成同一個 8 位數，而且和數字樣板很像。"""
+    return any(item.sure for item in items)
+
+
+def count_records(items: Sequence[CountPrint], width: int, height: int, dpi: float = 300.0) -> list[dict[str, Any]]:
+    """轉成工作區的噴印條紀錄（``kind == "count"``，只有 ``full``）。方框是以 ``pivot`` 為軸轉正之後的座標。"""
+    pad = max(3, int(round(PAD * SWATH * dpi)))
+    records = []
+    for number, item in enumerate(items, start=1):
+        box = item.box(pad)
+        records.append({
+            "id": f"S{number}",
+            "kind": "count",
+            "front": None,
+            "full": {"bbox": box.as_list(), "norm": box.clip(width, height).to_norm(width, height)},
+            "parts": {name: None for name in ("lines", "solid", "hatch", "grid")},
+            "rel": {},
+            "notes": list(item.notes),
+            "angle": round(float(item.angle), 1),
+            "pivot": [round(item.center[0], 1), round(item.center[1], 1)],
+            "shape": item.shape,
+            "flipped": bool(item.flipped),
+            "number": item.number,
+            "score": round(float(item.score), 2),
+            "sure": bool(item.sure),
+        })
+    return records
+
+
+def describe(record: dict[str, Any]) -> str:
+    """一行文字說明（給 ``anser-report strips`` 印出來）。"""
+    number = record.get("number") or "讀不出來"
+    mark = "" if record.get("sure") else "？"
+    shape = SHAPES.get(record.get("shape", "normal"), record.get("shape", ""))
+    turn = "倒著印（已轉 180°）" if record.get("flipped") else "正的"
+    tilt = float(record.get("angle") or 0.0) - (180.0 if record.get("flipped") else 0.0)
+    return (f"計數噴印 號碼 {number}{mark}（相似度 {float(record.get('score') or 0):.2f}）｜{shape}｜{turn}"
+            f"｜傾斜 {tilt:+.1f}°｜整條 {record['full']['norm']}")
+
+
+# ---------------------------------------------------------------- 取樣
+def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int = 16,
+                blocked: Sequence[int] = ()) -> list[dict[str, Any]]:
+    """依使用者的取樣規則（2026-12-09），從可用的計數號碼裡挑出要放進報告的號碼。
+
+    規則：最小的號碼一定是第一個、最大的一定是最後一個；旁邊寫了「擦拭」或「抽墨」的號碼（``marked``）一定要取，
+    它前面的那一個號碼（擦拭／抽墨之前、比較模糊的）也要取；其餘的在最小值與最大值之間平均分配。
+    一個噴印條件最多 ``limit`` 個（使用者規定 16 個＝2 張投影片，每張 8 個）。
+
+    ``numbers`` 是可以用的號碼（圖形完整、號碼已核對）；``blocked`` 是不要自動挑的號碼（例如印得不好看的），
+    但它們仍然可以是最小值、最大值、有標註的號碼或它前面的那一個。
+    回傳由小到大的清單：``[{"number": 38, "why": "min"}, …]``，``why`` 為 min／max／marked／before／spread。
+    """
+    pool = sorted(set(int(n) for n in numbers))
+    if not pool:
+        return []
+    limit = max(1, int(limit))
+    why: dict[int, str] = {}
+
+    def fix(number: int, reason: str) -> None:
+        why.setdefault(number, reason)
+
+    fix(pool[0], "min")
+    if len(pool) > 1:
+        fix(pool[-1], "max")
+    for mark in sorted(set(int(m) for m in marked)):
+        if mark not in pool:
+            raise ValueError(f"有標註的號碼 {mark:08d} 不在可用的號碼裡")
+        earlier = [n for n in pool if n < mark]
+        if earlier:
+            fix(earlier[-1], "before")
+        why[mark] = "marked"                                 # 既是最小／最大又有標註：以標註為準
+    if len(why) > limit:
+        raise ValueError(f"一定要取的號碼就有 {len(why)} 個，超過上限 {limit} 個：請向使用者確認怎麼取")
+    free = limit - len(why)
+    anchors = sorted(why)
+    avoid = set(int(n) for n in blocked)
+    gaps = [(a, b) for a, b in zip(anchors, anchors[1:]) if any(a < n < b and n not in avoid for n in pool)]
+    span = float(sum(b - a for a, b in gaps))
+    if free > 0 and gaps and span > 0:
+        # 名額依各段的長度比例分配（最大餘數法），每一段裡等距取樣，各取最接近的號碼
+        shares = [free * (b - a) / span for a, b in gaps]
+        seats = [int(s) for s in shares]
+        order = sorted(range(len(gaps)), key=lambda i: shares[i] - seats[i], reverse=True)
+        for i in order[:free - sum(seats)]:
+            seats[i] += 1
+        for (a, b), seat in zip(gaps, seats):
+            inside = [n for n in pool if a < n < b and n not in avoid]
+            seat = min(seat, len(inside))
+            for k in range(1, seat + 1):
+                target = a + (b - a) * k / float(seat + 1)
+                choice = min((n for n in inside if n not in why), key=lambda n: abs(n - target), default=None)
+                if choice is not None:
+                    why[choice] = "spread"
+    return [{"number": n, "why": why[n]} for n in sorted(why)]
+
+
+# ---------------------------------------------------------------- 檢視圖
+def render_counts_sheet(img: np.ndarray, records: Sequence[dict[str, Any]], page: int, out: Path,
+                        scale: float = 1.0) -> Path | None:
+    """把一頁的計數噴印（轉正後）排成一張圖，標上編號與工具讀到的號碼，用來逐一目視核對。
+
+    綠色標題＝工具讀得很有把握；橘色＝把握度不高或讀不出來（一樣要看，只是更要小心）。
+    """
+    from PIL import Image, ImageDraw
+
+    from .overlay import get_font
+    from .strips import extract
+
+    if not records:
+        return None
+    font = get_font(20, cjk=True)
+    tiles = []
+    for record in records:
+        box = Box.from_list(record["full"]["bbox"])
+        arr = extract(img, box.clip(img.shape[1], img.shape[0]), record.get("pivot"), float(record.get("angle") or 0.0))
+        tile = Image.fromarray(arr).convert("RGB")
+        if scale != 1.0:
+            tile = tile.resize((max(1, int(tile.width * scale)), max(1, int(tile.height * scale))), Image.LANCZOS)
+        number = record.get("number") or "讀不出來"
+        label = f"p{page} {record['id']}  {number}{'' if record.get('sure') else ' ？'}"
+        extra = "".join(f"  {text}" for text in (SHAPES.get(record.get("shape"), ""), "倒" if record.get("flipped") else "")
+                        if text and text != "完整")
+        canvas = Image.new("RGB", (max(tile.width + 16, 330), tile.height + 46), "white")
+        canvas.paste(tile, (8, 38))
+        draw = ImageDraw.Draw(canvas)
+        draw.rectangle([0, 0, canvas.width, 32], fill=(0, 120, 60) if record.get("sure") else (215, 120, 0))
+        draw.text((8, 4), label + extra, fill="white", font=font)
+        tiles.append(canvas)
+    per_row = 4
+    rows = [tiles[i:i + per_row] for i in range(0, len(tiles), per_row)]
+    width = max(sum(t.width for t in row) + 10 * (len(row) - 1) for row in rows)
+    height = sum(max(t.height for t in row) for row in rows) + 10 * (len(rows) - 1)
+    sheet = Image.new("RGB", (width, height), (235, 235, 235))
+    y = 0
+    for row in rows:
+        x = 0
+        for tile in row:
+            sheet.paste(tile, (x, y))
+            x += tile.width + 10
+        y += max(t.height for t in row) + 10
+    out.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(out)
+    return out

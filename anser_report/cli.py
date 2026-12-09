@@ -53,6 +53,11 @@ def _print_strip(strip: dict[str, Any]) -> None:
     full = strip["full"]["norm"] if strip.get("full") else "—"
     tilt = f"｜傾斜 {strip['angle']:+.1f}°（切圖時自動轉正）" if strip.get("angle") else ""
     notes = "".join(f"\n         ＊{note}" for note in strip.get("notes", []))
+    if strip.get("kind") == "count":                 # 計數噴印（連續噴印的取樣圖形）：只有整條，號碼是工具讀的
+        from .counts import describe
+
+        print(f"    {strip['id']:<4} {describe(strip)}")
+        return
     if strip.get("kind") == "content":               # 圖文噴印（文字＋QR code＋條碼）：只有整條，沒有直線判定
         print(f"    {strip['id']:<4} 圖文噴印 整條 {full}{tilt}{notes}")
         return
@@ -299,6 +304,7 @@ def cmd_detect(cfg: Config, args: argparse.Namespace) -> int:
 
 
 def cmd_strips(cfg: Config, args: argparse.Namespace) -> int:
+    from .counts import render_counts_sheet
     from .overlay import contact_sheet
     from .strips import (PART_LABELS, detect_job_strips, normalize_part, render_line_checks, render_strips,
                          strip_image)
@@ -308,22 +314,33 @@ def cmd_strips(cfg: Config, args: argparse.Namespace) -> int:
     found = detect_job_strips(job, pages)
     part = normalize_part(args.part) if args.part else None
     cells: list[tuple[Any, str]] = []
+    count_pages: list[int] = []
     for index in pages:
         records = found.get(index, [])
-        print(f"第 {index} 頁｜噴印條 {len(records)} 條")
-        img = job.load_page(index) if part and records else None
+        counting = bool(records) and records[0].get("kind") == "count"
+        print(f"第 {index} 頁｜{'計數噴印' if counting else '噴印條'} {len(records)} {'個' if counting else '條'}")
+        img = job.load_page(index) if records and (part or counting) else None
         for record in records:
             _print_strip(record)
-            if img is not None:
+            if img is not None and part:
                 entry = record.get(part) if part in ("front", "full") else record["parts"].get(part)
                 if entry:
                     cells.append((strip_image(job, img, index, record["id"], part)[0], f"p{index} {record['id']}"))
         if records:
             print(f"    偵測結果圖：{render_strips(job, index, job.work / 'strips' / f'p{index:03d}.png')}")
-            if args.lines:
-                path = render_line_checks(job, index, job.work / "strips" / f"lines_p{index:03d}.png")
-                if path is not None:                 # 只有圖文噴印的頁沒有直線區
-                    print(f"    直線區放大圖：{path}")
+        if counting:
+            count_pages.append(index)
+            other = job.page(index).get("count_other") or {}
+            skipped = [f"{name} {other[key]} 處" for key, name in
+                       (("stacked", "疊在一起"), ("bar", "擠成黑塊"), ("smear", "拖成灰影")) if other.get(key)]
+            if skipped:
+                print(f"    沒有列入的墨塊：{'、'.join(skipped)}（需要其中的號碼時，用千分座標 box 手動切）")
+            sheet = render_counts_sheet(img, records, index, job.work / "strips" / f"counts_p{index:03d}.png")
+            print(f"    轉正後的總覽（逐一核對號碼用）：{sheet}")
+        elif records and args.lines:
+            path = render_line_checks(job, index, job.work / "strips" / f"lines_p{index:03d}.png")
+            if path is not None:                     # 只有圖文噴印的頁沒有直線區
+                print(f"    直線區放大圖：{path}")
     if part and cells:
         sheet = job.work / "strips" / f"sheet_{part}.png"
         contact_sheet(cells, thumb=520).save(sheet)
@@ -336,6 +353,109 @@ def cmd_strips(cfg: Config, args: argparse.Namespace) -> int:
     if "nozzle" in kinds:
         print("直線判定只在紙本沒有圈選 OK／NG 時使用（有紀錄以紀錄為準）；「?」表示掃描圖上分不出來，"
               "請加 --lines 輸出直線區放大圖來確認，仍無法確定就請使用者判定。")
+    if count_pages:
+        numbers = sorted(int(record["number"]) for index in count_pages for record in found[index]
+                         if record.get("number") and record.get("sure"))
+        span = f"；工具有把握的號碼範圍 {numbers[0]:08d}–{numbers[-1]:08d}" if numbers else ""
+        print(f"計數噴印（連續噴印的取樣圖形）只有整條：{{\"page\": {count_pages[0]}, \"strip\": 1, \"part\": \"full\"}}；"
+              f"倒著印的會自動轉 180°{span}。")
+        print("號碼是工具用數字樣板讀的，只是輔助：帶「？」的沒有把握或讀不出來，其餘的也要看總覽圖逐一核對。"
+              "核對後用 `anser-report pick` 依取樣規則挑圖。")
+    return 0
+
+
+def _count_key(text: str) -> tuple[int, str]:
+    """把「22:S9」「p22:9」這類寫法換成 (頁碼, 編號)。"""
+    page, _, strip = text.strip().partition(":")
+    page, strip = page.strip().lower().lstrip("p"), strip.strip().upper().lstrip("S")
+    if not page.isdigit() or not strip.isdigit():
+        raise JobError(f"圖形要寫成「頁碼:編號」，例如 22:S9（收到 {text!r}）")
+    return int(page), f"S{int(strip)}"
+
+
+def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
+    """連續噴印：依使用者的取樣規則，從計數噴印裡挑出要放進報告的圖形。"""
+    from .counts import SHAPES, pick_counts, render_counts_sheet
+    from .overlay import contact_sheet
+    from .strips import detect_job_strips, strip_image
+
+    job = Job.resolve(cfg, args.report)
+    pages = _pages_arg(job, args.page)
+    if any(job.page(index).get("strips") is None for index in pages):
+        detect_job_strips(job, pages)
+    fixed: dict[tuple[int, str], str] = {}
+    for item in args.set or []:
+        key, _, value = item.partition("=")
+        value = value.strip()
+        if not value.isdigit():
+            raise JobError(f"--set 要寫成「頁碼:編號=號碼」，例如 22:S9=00055205（收到 {item!r}）")
+        fixed[_count_key(key)] = value.zfill(8)
+    skipped = {_count_key(item) for item in args.skip or []}
+    turned = {_count_key(item) for item in args.flip or []}
+    prints: dict[int, dict[str, Any]] = {}              # 號碼 → 圖形
+    unread = 0
+    for index in pages:
+        for record in job.page(index).get("strips") or []:
+            if record.get("kind") != "count":
+                continue
+            key = (index, record["id"])
+            if key in skipped:
+                continue
+            number = fixed.get(key) or record.get("number")
+            if not number:
+                unread += 1
+                continue
+            entry = {"page": index, "id": record["id"], "shape": record.get("shape", "normal"),
+                     "checked": key in fixed, "sure": bool(record.get("sure")) or key in fixed,
+                     "score": float(record.get("score") or 0.0)}
+            # 同一個號碼出現兩次（多半是讀錯）：留核對過的、形狀完整的、相似度高的
+            rank = (entry["checked"], entry["shape"] == "normal", entry["sure"], entry["score"])
+            old = prints.get(int(number))
+            if old is None or rank > (old["checked"], old["shape"] == "normal", old["sure"], old["score"]):
+                prints[int(number)] = entry
+    missing = sorted(set(fixed) - {(e["page"], e["id"]) for e in prints.values()} - skipped)
+    if missing:
+        raise JobError("--set 指定的圖形不存在：" + "、".join(f"{page}:{sid}" for page, sid in missing)
+                       + "（先執行 `anser-report strips` 看編號）")
+    if not prints:
+        raise JobError("這些頁面沒有讀得到號碼的計數噴印。先執行 `anser-report strips`，"
+                       "讀不出來的用 --set 頁碼:編號=號碼 補上")
+    marked = [int(text) for text in args.mark or []]
+    blocked = [number for number, entry in prints.items() if entry["shape"] != "normal" or not entry["sure"]]
+    try:
+        chosen = pick_counts(sorted(prints), marked=marked, limit=args.limit, blocked=blocked)
+    except ValueError as exc:
+        raise JobError(str(exc)) from None
+    reasons = {"min": "最小值（第一個）", "max": "最大值（最後一個）", "marked": "紙本有標註（擦拭／抽墨）",
+               "before": "標註的前一個", "spread": "平均分配"}
+    per_slide = max(1, args.per_slide)
+    print(f"連續噴印取樣：{len(prints)} 個號碼可用（另有 {unread} 個圖形讀不出號碼），取 {len(chosen)} 個"
+          f"（上限 {args.limit} 個；每張投影片 {per_slide} 個 → {(len(chosen) + per_slide - 1) // per_slide} 張）")
+    cells: list[tuple[Any, str]] = []
+    refs: list[dict[str, Any]] = []
+    cache: dict[int, Any] = {}
+    previous: int | None = None
+    for order, pick in enumerate(chosen, start=1):
+        number = pick["number"]
+        entry = prints[number]
+        flag = "" if entry["checked"] else "（工具有把握）" if entry["sure"] else "（工具沒有把握：務必目視）"
+        gap = "" if previous is None else f"｜和前一個相差 {number - previous}"
+        print(f"  {order:>2}. {number:08d}｜第 {entry['page']} 頁 {entry['id']}｜{SHAPES.get(entry['shape'], entry['shape'])}"
+              f"｜{reasons[pick['why']]}{flag}{gap}")
+        previous = number
+        if entry["page"] not in cache:
+            cache[entry["page"]] = job.load_page(entry["page"])
+        flip = (entry["page"], entry["id"]) in turned
+        image = strip_image(job, cache[entry["page"]], entry["page"], entry["id"], "full", flip=flip)[0]
+        cells.append((image, f"{order}. {number:08d}  p{entry['page']} {entry['id']}  {reasons[pick['why']]}"))
+        refs.append({"page": entry["page"], "strip": int(entry["id"][1:]), "part": "full", **({"flip": True} if flip else {})})
+    sheet = job.work / "strips" / "pick.png"
+    sheet.parent.mkdir(parents=True, exist_ok=True)
+    contact_sheet(cells, cols=4, thumb=460).save(sheet)
+    print(f"挑出來的圖形（依號碼排列；逐一核對號碼與方向——倒的加 --flip 頁碼:編號）：{sheet}")
+    print("規格片段（依序）：" + json.dumps(refs, ensure_ascii=False))
+    print("提醒：最小值與最大值要對照第一張、最後一張取樣紙確認——疊在一起或讀不出來的圖形裡如果有更小／更大的號碼，"
+          "要用 --set 補上或手動切圖；「標註的前一個」要目視確認確實是擦拭／抽墨之前、比較模糊的那一個。")
     return 0
 
 
@@ -353,7 +473,8 @@ def cmd_crop(cfg: Config, args: argparse.Namespace) -> int:
     if box is not None:
         targets.append({"box_norm": box})
     if args.strip:
-        targets += [{"strip": t.strip(), "part": args.part} for t in args.strip.split(",") if t.strip()]
+        targets += [{"strip": t.strip(), "part": args.part, "flip": bool(args.flip)}
+                    for t in args.strip.split(",") if t.strip()]
     if not targets:
         raise JobError("請指定 --region（可用逗號列出多個）、--box x0,y0,x1,y1 或 --strip（噴印條編號）")
     cache: dict[int, Any] = {}
@@ -670,6 +791,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--part", default="full",
                    help="噴印條要取哪一段：full=整條（預設）、front=前段（不含噴嘴編號格線）、"
                         "lines／solid／hatch／grid=單獨一段")
+    p.add_argument("--flip", action="store_true", help="計數噴印再轉 180°（工具把正倒判反的時候用）")
     p.add_argument("--name", help="輸出檔名（不含副檔名）")
     p.add_argument("--snap", action="store_true", help="強制貼齊內容邊界")
     p.add_argument("--no-snap", action="store_true", help="不貼齊，完全依指定座標")
@@ -677,12 +799,26 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--enhance", choices=["none", "auto", "whiten"],
                    help="auto = 紙張接近白色時把底色拉白（預設）；whiten = 一律拉白；none = 保留原貌")
 
-    p = add("strips", cmd_strips, "找出各頁的噴印條（測試圖形）並分段：直線區／實心區塊／橫線區／噴嘴編號格線")
+    p = add("strips", cmd_strips, "找出各頁的噴印條（噴嘴測試圖形、圖文噴印、連續噴印的計數噴印）並分段")
     report_opt(p)
     p.add_argument("-p", "--page", help="頁碼，例如 1-3,5（預設全部）")
     p.add_argument("--part", help="另外輸出某一段的總覽圖：front=前段、full=整條、lines／solid／hatch／grid")
     p.add_argument("--lines", action="store_true",
                    help="另外輸出每頁的直線區放大圖（標上直線判定），用來確認第 1 條直線有沒有缺失或斷線")
+
+    p = add("pick", cmd_pick, "連續噴印：依取樣規則從計數噴印裡挑圖（最小值、最大值、有擦拭／抽墨標註的與它前一個、其餘平均分配）")
+    report_opt(p)
+    p.add_argument("-p", "--page", help="同一個噴印條件的取樣紙頁碼，例如 13-27（預設全部）")
+    p.add_argument("--limit", type=int, default=16, help="一個噴印條件最多取幾個（預設 16＝2 張投影片）")
+    p.add_argument("--per-slide", type=int, default=8, help="每張投影片放幾個（預設 8）")
+    p.add_argument("--mark", action="append", metavar="號碼",
+                   help="紙本上旁邊寫了「擦拭」或「抽墨」的號碼（可重複指定）；它和它前面的那一個都會取")
+    p.add_argument("--set", action="append", metavar="頁碼:編號=號碼",
+                   help="目視核對後更正或補上號碼，例如 22:S9=00055205（可重複指定）")
+    p.add_argument("--skip", action="append", metavar="頁碼:編號",
+                   help="不要用的圖形（印得不完整、工具框錯…），例如 14:S2（可重複指定）")
+    p.add_argument("--flip", action="append", metavar="頁碼:編號",
+                   help="工具把正倒判反的圖形（總覽圖上是倒的），例如 24:S5：規格片段會加上 \"flip\": true（可重複指定）")
 
     p = add("crops", cmd_crops, "列出目前的切圖並產生切圖總覽")
     report_opt(p)

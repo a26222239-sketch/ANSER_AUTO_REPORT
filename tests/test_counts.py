@@ -1,0 +1,363 @@
+"""計數噴印（連續噴印的取樣圖形）：偵測、轉正、讀號碼、取樣規則與切圖（使用模擬的連續噴印取樣紙）。"""
+
+from __future__ import annotations
+
+import json
+
+import numpy as np
+import pytest
+from pptx import Presentation
+
+from anser_report import counts as ct
+from anser_report import strips as st
+from anser_report.builder import build_report
+from anser_report.cli import main
+from anser_report.crop import make_crop
+from anser_report.imgio import read_image, to_gray
+from anser_report.ingest import ingest
+from anser_report.job import Job, JobError
+from anser_report.samples import (COUNT_PRINTS, STRIP_ROWS, draw_count_print, page_content, page_counts, page_form,
+                                  page_strips, scanify)
+from anser_report.template import import_template
+
+NUMBERS = [number for number, *_ in COUNT_PRINTS]
+NARROW, AMBIGUOUS, BANDED = "00000043", "00016609", "00035205"    # 被壓扁的、倒過來也是數字的、偏淡有缺線的
+
+
+@pytest.fixture(scope="module")
+def count_page():
+    """模擬掃描的連續噴印取樣紙（200 dpi）與各個完整圖形的真實位置。"""
+    page, truth = page_counts()
+    scan = scanify(page, angle=0.0, seed=5, border=False, jpeg_quality=90)
+    return np.asarray(scan), truth
+
+
+@pytest.fixture(scope="module")
+def found(count_page):
+    img, _ = count_page
+    return ct.find_counts(img, dpi=200.0)
+
+
+@pytest.fixture()
+def count_job(cfg, samples, master):
+    """已讀入噴印測試表單（第 1 頁）與連續噴印取樣紙（第 2 頁）、已匯入母片的報告工作區。"""
+    import_template(cfg, master, name="標準報告", render=False, log=lambda _: None)
+    job = Job.create(cfg, title="連續噴印", report_id="C001")
+    ingest(job, cfg, [samples["strips"], samples["counts"]], log=lambda _: None)
+    job.save()
+    return cfg, job
+
+
+def nearest(items, truth):
+    cx, cy = truth["center"]
+    return min(items, key=lambda item: (item.center[0] - cx) ** 2 + (item.center[1] - cy) ** 2)
+
+
+# ---------------------------------------------------------------- 偵測、轉正、讀號碼
+def test_every_count_print_is_found_and_read(found, count_page):
+    items, _ = found
+    _, truth = count_page
+    assert ct.is_count_page(items)
+    for expected in truth:
+        item = nearest(items, expected)
+        assert abs(item.center[0] - expected["center"][0]) <= 6 and abs(item.center[1] - expected["center"][1]) <= 6
+        assert item.number == expected["number"] and item.sure
+        assert abs(item.w - expected["width"]) <= 8 and abs(item.h - expected["height"]) <= 5
+    # 由上到下、由左到右編號：上半部（倒著印的）排在前面
+    assert [item.number for item in items[:3]] == NUMBERS[:3]
+
+
+def test_upside_down_prints_are_turned_and_tilt_is_measured(found, count_page):
+    items, _ = found
+    _, truth = count_page
+    for expected in truth:
+        item = nearest(items, expected)
+        assert item.flipped == expected["flipped"]
+        tilt = item.angle - (180.0 if item.flipped else 0.0)
+        assert tilt == pytest.approx(expected["angle"], abs=0.5)
+    img, _ = count_page
+    upright = ct.count_image(to_gray(img), nearest(items, truth[0]), pad=6)
+    assert ct.read_number(upright)[0] == truth[0]["number"]              # 切出來的圖是正的
+
+
+def test_number_that_reads_both_ways_keeps_the_leading_zeros(found, count_page):
+    """00016609 倒過來是 60991000，一樣讀得通：計數號碼前面補 0，所以取 0 在前面的那一邊。"""
+    items, _ = found
+    _, truth = count_page
+    item = nearest(items, next(t for t in truth if t["number"] == AMBIGUOUS))
+    assert item.number == AMBIGUOUS and not item.flipped
+    page, _ = page_counts()
+    alone = np.asarray(page.crop((800, 960, 1160, 1160)).rotate(180))    # 同一個圖形倒過來放
+    (flipped,), _ = ct.find_counts(alone, dpi=200.0)
+    assert flipped.number == AMBIGUOUS and flipped.flipped
+
+
+def test_squeezed_and_faint_prints_are_still_listed(found, count_page):
+    """被壓扁的、偏淡又有橫向缺線的（擦拭之前的樣子）都要找得到：後者正是取樣規則指定要截的圖。"""
+    items, _ = found
+    _, truth = count_page
+    narrow = nearest(items, next(t for t in truth if t["number"] == NARROW))
+    banded = nearest(items, next(t for t in truth if t["number"] == BANDED))
+    assert narrow.shape == "narrow" and banded.shape == "normal"
+    assert banded.number == BANDED
+    assert all(nearest(items, t).shape == "normal" for t in truth if t["number"] != NARROW)
+
+
+def test_overlaps_bars_and_handwriting_are_not_listed(found, count_page):
+    items, other = found
+    _, truth = count_page
+    assert other["stacked"] == 1 and other["bar"] == 1                   # 疊在一起的一團、擠成黑塊的一條
+    cut = [item for item in items if item.shape == "cut"]
+    assert len(cut) == 1 and not cut[0].sure and cut[0].center[0] > 2200  # 超出紙張右緣的那一個
+    assert len(items) == len(truth) + 1                                  # 手寫的條件與「擦拭」不算圖形
+    assert not any(1150 < item.center[0] < 1450 and 1330 < item.center[1] < 1500 for item in items)
+
+
+def test_unreadable_print_follows_its_neighbours_orientation():
+    """讀不出號碼的圖形分不出正倒：跟最近的、讀得出來的圖形同方向。"""
+    from PIL import Image, ImageFilter
+
+    for flipped in (True, False):
+        page = Image.new("RGB", (1400, 700), (255, 255, 255))
+        draw_count_print(page, 900, 240, "00012351", flipped=flipped, width=70, tone=0)   # 壓扁又糊在一起：讀不出來
+        page = page.filter(ImageFilter.GaussianBlur(1.6))
+        draw_count_print(page, 400, 200, "00012345", flipped=flipped)
+        items, _ = ct.find_counts(np.asarray(page), dpi=200.0)
+        assert [item.shape for item in items] == ["normal", "narrow"]
+        assert items[0].number == "00012345" and items[0].sure and items[0].flipped == flipped
+        assert not items[1].sure and items[1].flipped == flipped
+        assert any("目視" in note for note in items[1].notes)
+
+
+def test_orientation_comes_from_the_print_itself_then_from_the_same_half(monkeypatch):
+    """正倒的判斷：自己分得出來的照自己的；分不出來的跟「同一半張紙」最近的那一個（上下距離加重）。"""
+    def item(x, y):
+        return ct.CountPrint(center=(float(x), float(y)), angle=0.0, w=240, h=100)
+
+    top = item(500, 250)            # 上半張：倒著印，讀得很清楚
+    faint = item(1300, 640)         # 下半張：正的，偏淡——號碼沒有把握（0.74），但倒放明顯讀不通
+    squeezed = item(500, 600)       # 下半張：被壓扁，兩邊都讀不出來；直線距離離 top 比較近，但和 faint 同一半張
+    both_ways = item(1100, 300)     # 上半張：只有 0 和 8，正放倒放都是號碼
+    readings = {
+        id(top): {False: ("89005500", 0.38, 0.5), True: ("00110082", 0.90, 1.0)},
+        id(faint): {False: ("00105040", 0.74, 1.0), True: ("04000000", 0.28, 0.5)},
+        id(squeezed): {False: ("77544422", 0.30, 0.5), True: ("77794422", 0.33, 0.25)},
+        id(both_ways): {False: ("00008000", 0.90, 1.0), True: ("00080000", 0.91, 1.0)},
+    }
+    monkeypatch.setattr(ct, "_read_both", lambda it, gray, unit: readings[id(it)])
+    items = [top, faint, squeezed, both_ways]
+    ct._read_all(items, np.zeros((10, 10), np.uint8), 100.0)
+    assert top.flipped and top.sure and top.number == "00110082" and top.angle == 180.0
+    assert not faint.flipped and faint.number == "00105040" and not faint.sure      # 沒把握，但方向照自己的
+    assert not squeezed.flipped and squeezed.number is None                         # 跟同一半張的 faint，不是跟 top
+    assert both_ways.flipped and both_ways.number == "00080000"                     # 跟旁邊的 top 同方向
+    assert any("目視" in note for note in faint.notes + squeezed.notes)
+    # 整頁都分不出來：取前面的 0 比較多的那一邊
+    alone = item(800, 400)
+    readings[id(alone)] = {False: ("00008000", 0.90, 1.0), True: ("00080000", 0.91, 1.0)}
+    ct._read_all([alone], np.zeros((10, 10), np.uint8), 100.0)
+    assert not alone.flipped and alone.number == "00008000"
+
+
+def test_forms_and_other_prints_are_not_count_pages(samples):
+    for make in (page_strips, page_content, page_form):
+        page, _ = make()
+        items, _ = ct.find_counts(np.asarray(page), dpi=200.0)
+        assert not ct.is_count_page(items)
+    for index in (1, 2):                                                 # 一般的報告頁
+        import pypdfium2 as pdfium
+
+        pdf = pdfium.PdfDocument(str(samples["pdf"]))
+        img = np.asarray(pdf[index - 1].render(scale=200 / 72).to_pil().convert("RGB"))
+        assert not ct.is_count_page(ct.find_counts(img, dpi=200.0)[0])
+
+
+def test_digit_templates_tell_every_digit_apart():
+    templates = ct.digit_templates()
+    assert templates.shape == (10, ct.CELL_H, ct.CELL_W) and float(templates.max()) > 200
+    for a in range(10):
+        scores = [ct._ncc(templates[a], templates[b]) for b in range(10)]
+        assert int(np.argmax(scores)) == a
+        assert sorted(scores)[-2] < 0.85                                 # 第二像的也差得夠多
+
+
+# ---------------------------------------------------------------- 取樣規則
+def test_pick_keeps_the_ends_and_spreads_the_rest():
+    numbers = [38 + 5000 * n for n in range(28)]                         # 每 5000 筆取樣一次
+    chosen = ct.pick_counts(numbers, limit=16)
+    picked = [c["number"] for c in chosen]
+    assert len(picked) == 16 and picked == sorted(picked)
+    assert chosen[0] == {"number": numbers[0], "why": "min"} and chosen[-1] == {"number": numbers[-1], "why": "max"}
+    assert {c["why"] for c in chosen[1:-1]} == {"spread"}
+    gaps = np.diff(picked)
+    assert gaps.max() <= 2 * gaps.min()                                  # 平均分配：沒有特別密或特別疏的地方
+
+
+def test_pick_takes_the_marked_number_and_the_one_before_it():
+    """旁邊寫了擦拭／抽墨的號碼一定要取，它前面的那一個（擦拭前、比較模糊的）也要取。"""
+    numbers = [38, 5217, 10077, 16596, 20174, 25052, 30108, 35118, 40040, 45043, 50066,
+               55188, 55194, 55199, 55205, 55238, 55244, 55279, 60470, 65628, 70181, 75133, 80207, 85082,
+               90217, 92956, 97840, 100030, 105034, 110082, 115008, 120008, 125014, 130062, 135140]
+    chosen = ct.pick_counts(numbers, marked=[55238], limit=16)
+    why = {c["number"]: c["why"] for c in chosen}
+    assert len(chosen) == 16
+    assert why[38] == "min" and why[135140] == "max" and why[55238] == "marked" and why[55205] == "before"
+    picked = sorted(why)
+    assert picked.index(55238) == picked.index(55205) + 1                # 兩個排在一起
+    below = [n for n in picked if n < 55205]
+    above = [n for n in picked if n > 55238]
+    assert len(below) == 6 and len(above) == 8                           # 名額依兩段的長度比例分配
+    assert max(np.diff(below)) <= 16000 and max(np.diff(above)) <= 16000
+
+
+def test_pick_avoids_blocked_numbers_but_keeps_required_ones():
+    numbers = list(range(100, 2100, 100))
+    blocked = [100, 1000, 1100, 2000]                                    # 例如被壓扁的、工具沒有把握的
+    chosen = ct.pick_counts(numbers, marked=[1100], limit=8, blocked=blocked)
+    why = {c["number"]: c["why"] for c in chosen}
+    assert why[100] == "min" and why[2000] == "max" and why[1100] == "marked"
+    assert why[1000] == "before"                                         # 標註的前一個照取，不管它印得好不好
+    assert all(n not in blocked for n, reason in why.items() if reason == "spread")
+    assert len(chosen) == 8
+
+
+def test_pick_with_few_numbers_and_errors():
+    assert ct.pick_counts([]) == []
+    assert ct.pick_counts([7]) == [{"number": 7, "why": "min"}]
+    assert [c["number"] for c in ct.pick_counts([5, 9, 30], limit=16)] == [5, 9, 30]
+    with pytest.raises(ValueError, match="不在可用的號碼裡"):
+        ct.pick_counts([1, 2, 3], marked=[9])
+    with pytest.raises(ValueError, match="超過上限"):
+        ct.pick_counts(list(range(1, 40)), marked=[10, 20, 30], limit=4)
+
+
+# ---------------------------------------------------------------- 與工作區整合
+def test_detect_job_strips_records_counts(count_job, samples):
+    cfg, job = count_job
+    result = st.detect_job_strips(job)
+    assert [r["kind"] for r in result[1]] == ["nozzle"] * len(STRIP_ROWS)
+    records = result[2]
+    assert [r["id"] for r in records] == [f"S{n}" for n in range(1, len(records) + 1)]
+    assert {r["kind"] for r in records} == {"count"}
+    assert sorted(r["number"] for r in records if r["sure"]) == sorted(NUMBERS)
+    for record in records:
+        assert record["front"] is None and record["full"] and "check" not in record
+        assert all(value is None for value in record["parts"].values())
+        assert len(record["pivot"]) == 2 and record["shape"] in ct.SHAPES
+    assert [r["flipped"] for r in records[:3]] == [True, True, True]
+    assert job.page(2)["count_other"] == {"bar": 1, "stacked": 1, "smear": 0}
+    assert "count_other" not in job.page(1)
+    # 計數噴印不影響噴嘴測試圖形：和只有噴印測試表單時算出來的一樣
+    nozzle_only = st.find_strips(read_image(samples["strips"]), dpi=200.0, finish=False)
+    assert job.data["strip_reference"] == {k: round(v, 4) for k, v in st.reference_of(nozzle_only).items()}
+    saved = json.loads((job.work / "job.json").read_text(encoding="utf-8"))
+    assert [r["kind"] for r in saved["pages"][1]["strips"]] == ["count"] * len(records)
+
+
+def test_crop_count_print_is_upright(count_job):
+    cfg, job = count_job
+    records = st.detect_job_strips(job)[2]
+    for record in records:
+        if not record["sure"]:
+            continue
+        crop = make_crop(job, cfg, 2, strip=record["id"])                # 預設整條
+        assert crop["kind"] == "strip" and crop["region"] == f"{record['id']}-full"
+        arr = read_image(job.root / crop["file"])
+        assert arr.shape[:2] == (crop["height"], crop["width"])
+        assert ct.read_number(to_gray(arr))[0] == record["number"]       # 倒著印的也轉正了
+        gray = to_gray(arr)
+        assert gray[:2].min() > 150 and gray[-2:].min() > 150 and gray[:, :2].min() > 150 and gray[:, -2:].min() > 150
+        if record["flipped"]:
+            assert crop["rotated"] == pytest.approx(180.0, abs=5.0)
+    with pytest.raises(JobError, match="計數噴印.*只有整條"):
+        make_crop(job, cfg, 2, strip=1, part="front")
+    # 工具把正倒判反的時候：flip 再轉 180°（只有計數噴印可以用）
+    record = next(r for r in records if r["sure"] and r["shape"] == "normal")
+    plain = make_crop(job, cfg, 2, strip=record["id"])
+    upright = read_image(job.root / plain["file"])
+    turned = make_crop(job, cfg, 2, strip=record["id"], flip=True)
+    assert turned["region"] == f"{record['id']}-full-flip" and turned["file"] != plain["file"]
+    arr = read_image(job.root / turned["file"])
+    assert arr.shape == upright.shape
+    assert abs(turned.get("rotated", 0.0) - plain.get("rotated", 0.0)) == pytest.approx(180.0, abs=0.01)
+    assert ct.read_number(to_gray(arr)[::-1, ::-1].copy())[0] == record["number"]     # 轉回來就是原來的號碼
+    with pytest.raises(JobError, match="flip.*計數噴印"):
+        make_crop(job, cfg, 1, strip=1, part="front", flip=True)
+    with pytest.raises(JobError, match="flip.*計數噴印"):
+        make_crop(job, cfg, 2, region="page", flip=True)
+
+
+def test_count_overlay_sheet_and_cli(count_job, capsys):
+    cfg, job = count_job
+    assert main(["strips", "-r", "C001"]) == 0
+    out = capsys.readouterr().out
+    assert "第 2 頁｜計數噴印 9 個" in out and out.count("計數噴印 號碼") == 9
+    assert "倒著印（已轉 180°）" in out and "壓扁" in out and "超出紙張" in out
+    assert "疊在一起 1 處、擠成黑塊 1 處" in out
+    assert "00000038–00035238" in out and "anser-report pick" in out
+    assert (job.work / "strips" / "p002.png").is_file()
+    sheet = read_image(job.work / "strips" / "counts_p002.png")
+    assert sheet.shape[0] > 300 and sheet.shape[1] > 900
+    assert not (job.work / "strips" / "counts_p001.png").exists()
+    assert main(["status", "-r", "C001"]) == 0
+    assert "計數噴印 號碼 00000038" in capsys.readouterr().out
+
+
+def test_pick_command_follows_the_sampling_rule(count_job, capsys):
+    cfg, job = count_job
+    records = st.detect_job_strips(job)[2]
+    by_number = {r["number"]: r["id"] for r in records if r["number"]}
+    assert main(["pick", "-r", "C001", "--mark", "35238", "--limit", "5"]) == 0
+    out = capsys.readouterr().out
+    lines = [line for line in out.splitlines() if line.strip()[:2].rstrip(".").isdigit()]
+    assert len(lines) == 5
+    assert "00000038" in lines[0] and "最小值" in lines[0]
+    assert "00035205" in lines[-2] and "標註的前一個" in lines[-2]
+    assert "00035238" in lines[-1] and "紙本有標註" in lines[-1]          # 既是最大值又有標註：以標註為準
+    assert NARROW not in "".join(lines[1:-2])                            # 被壓扁的不會被自動挑到
+    refs = json.loads(out.split("規格片段（依序）：", 1)[1].splitlines()[0])
+    assert refs[0] == {"page": 2, "strip": int(by_number["00000038"][1:]), "part": "full"}
+    assert (job.work / "strips" / "pick.png").is_file()
+    # 目視核對後更正號碼、排除不要的圖形
+    target = by_number["00016609"]
+    assert main(["pick", "-r", "C001", "--set", f"2:{target}=00016600", "--skip", f"2:{by_number['00016596']}"]) == 0
+    out = capsys.readouterr().out
+    assert "00016600" in out and "00016609" not in out and "00016596" not in out
+    assert main(["pick", "-r", "C001", "--mark", "99999999"]) != 0
+    assert "不在可用的號碼裡" in capsys.readouterr().err
+    # 總覽圖上是倒的（工具把正倒判反）：--flip 會在規格片段加上 "flip": true
+    first = by_number["00000038"]
+    assert main(["pick", "-r", "C001", "--limit", "4", "--flip", f"2:{first}"]) == 0
+    refs = json.loads(capsys.readouterr().out.split("規格片段（依序）：", 1)[1].splitlines()[0])
+    assert refs[0] == {"page": 2, "strip": int(first[1:]), "part": "full", "flip": True}
+    assert all("flip" not in ref for ref in refs[1:])
+
+
+def test_count_prints_in_table_cells_share_one_size(count_job):
+    """連續噴印頁：圖形長短不一（紙張移動的快慢不同），指定同一個尺寸後一樣大。"""
+    cfg, job = count_job
+    found = st.detect_job_strips(job)[2]
+    records = [r for r in found if r["sure"] and r["shape"] == "normal"]
+    assert len(records) >= 6 and len({(r["full"]["bbox"][2] - r["full"]["bbox"][0]) // 10 for r in records}) > 1
+    rows = [["計數", "噴印", "計數", "噴印"]]
+    for left, right in zip(records[0::2], records[1::2]):
+        rows.append([left["number"], {"page": 2, "strip": left["id"], "part": "full", "size": "count"},
+                     right["number"], {"page": 2, "strip": right["id"], "part": "full", "size": "count"}])
+    spec = {
+        "options": {"image_sizes": {"count": ["5cm", "2.1cm"]}},
+        "slides": [{"layout": "只有標題", "placeholders": {"title": "Continuous Printing"}, "extras": [
+            {"box": ["1.5cm", "4cm", "17cm", "12cm"],
+             "table": {"rows": rows, "col_widths": [3, 5.5, 3, 5.5], "row_height": "2.5cm"}}]}],
+    }
+    result = build_report(cfg, spec, job=job)
+    assert not result.warnings
+    slide = Presentation(str(result.path)).slides[0]
+    pictures = [s for s in slide.shapes if s.shape_type is not None and s.shape_type.name == "PICTURE"]
+    assert len(pictures) == 2 * (len(rows) - 1)
+    assert {(p.width, p.height) for p in pictures} == {(1800000, 756000)}
+    # 被壓扁的圖形硬拉成一樣大會明顯變形：build 會提醒（所以挑圖時不挑壓扁的）
+    narrow = next(r for r in found if r["shape"] == "narrow")
+    spec["slides"][0]["extras"][0]["table"]["rows"] = [
+        ["計數", "噴印"], [narrow["number"], {"page": 2, "strip": narrow["id"], "part": "full", "size": "count"}]]
+    spec["slides"][0]["extras"][0]["table"]["col_widths"] = [3, 5.5]
+    assert any("長寬比" in warning for warning in build_report(cfg, spec, job=job).warnings)

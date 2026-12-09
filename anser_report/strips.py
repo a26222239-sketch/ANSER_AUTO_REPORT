@@ -28,6 +28,10 @@ Decap 測試停噴越久，起噴的頭幾條直線越容易缺漏。若只看�
 
 它沒有直線區／橫線區／噴嘴編號格線，只有「整條」（``full``）：從最左邊的字到條碼結束，不含旁邊的手寫字。
 一樣以實心區塊定位；判斷依據是實心區塊左邊緊鄰一大塊墨跡（噴嘴測試圖形的左邊只有細直線）。
+
+第三種是「計數噴印」（``kind == "count"``）：連續噴印測試在白紙上取樣的小圖形（同一個計數號碼重複 4 行），
+沒有實心區塊可以定位，偵測與讀號碼在 :mod:`anser_report.counts`；只有在整頁找不到前兩種圖形時才會去找它，
+紀錄的格式和切圖的寫法則和其他噴印條一樣（只有 ``full``）。
 """
 
 from __future__ import annotations
@@ -898,9 +902,14 @@ def detect_job_strips(job: Job, pages: Sequence[int] | None = None) -> dict[int,
 
     各段的相對位置以整份報告所有噴印條的中位數為準，因此一律重算全部頁面；
     ``pages`` 只決定回傳哪些頁。
+    找不到噴嘴測試圖形與圖文噴印的頁，會再看它是不是連續噴印的取樣紙（計數噴印，見 :mod:`anser_report.counts`）；
+    計數噴印不參與上述的校正，也不影響其他頁的結果。
     """
+    from .counts import count_records, find_counts, is_count_page
+
     indexes = [page["index"] for page in job.pages]
     found: dict[int, list[Strip]] = {}
+    counts: dict[int, tuple[list[Any], dict[str, int]]] = {}
     packed: dict[int, tuple[np.ndarray, int]] = {}          # 遮罩以位元壓縮暫存，頁數多也不佔記憶體
     for index in indexes:
         img = job.load_page(index)
@@ -909,6 +918,10 @@ def detect_job_strips(job: Job, pages: Sequence[int] | None = None) -> dict[int,
         found[index] = analyse(ink, dpi, gray=to_gray(img), color=img)
         if found[index]:
             packed[index] = (np.packbits(ink, axis=1), ink.shape[1])
+        else:
+            items, other = find_counts(img, dpi)
+            if is_count_page(items):
+                counts[index] = (items, other)
     reference = reference_of([s for group in found.values() for s in group])
     out: dict[int, list[dict[str, Any]]] = {}
     for index in indexes:
@@ -916,8 +929,15 @@ def detect_job_strips(job: Job, pages: Sequence[int] | None = None) -> dict[int,
             bits, columns = packed.pop(index)
             regularize(found[index], np.unpackbits(bits, axis=1, count=columns), reference)
         width, height = job.page_size(index)
-        records = [_record(s, n, width, height) for n, s in enumerate(found[index], start=1)]
-        job.page(index)["strips"] = records
+        page = job.page(index)
+        page.pop("count_other", None)
+        if index in counts:
+            items, other = counts[index]
+            records = count_records(items, width, height, float(page.get("dpi") or 300.0))
+            page["count_other"] = other                      # 沒有列入的墨塊：擠成黑塊的、疊在一起的、拖成灰影的
+        else:
+            records = [_record(s, n, width, height) for n, s in enumerate(found[index], start=1)]
+        page["strips"] = records
         out[index] = records
     job.data["strip_reference"] = {k: round(v, 4) for k, v in reference.items()}
     job.save()
@@ -957,6 +977,9 @@ def strip_box(job: Job, page: int, strip: Any, part: str | None = None) -> tuple
     key = normalize_part(part)
     entry = record.get(key) if key in ("front", "full") else record["parts"].get(key)
     if entry is None:
+        if record.get("kind") == "count":
+            raise JobError(f"第 {page} 頁的噴印條 {record['id']} 是計數噴印（連續噴印的取樣圖形），"
+                           f"只有整條：請用 \"part\": \"full\"（不是「{PART_LABELS[key]}」）")
         if record.get("kind") == "content" and key != "solid":
             raise JobError(f"第 {page} 頁的噴印條 {record['id']} 是圖文噴印（文字＋QR code＋條碼），"
                            f"只有整條：請用 \"part\": \"full\"（不是「{PART_LABELS[key]}」）")
@@ -965,11 +988,18 @@ def strip_box(job: Job, page: int, strip: Any, part: str | None = None) -> tuple
 
 
 def strip_image(job: Job, img: np.ndarray, page: int, strip: Any,
-                part: str | None = None) -> tuple[np.ndarray, Box, str, str, float]:
-    """切出噴印條的某一段（歪的會先轉正）。回傳 (影像, 方框, 噴印條編號, 段名, 轉正角度)。"""
+                part: str | None = None, flip: bool = False) -> tuple[np.ndarray, Box, str, str, float]:
+    """切出噴印條的某一段（歪的會先轉正）。回傳 (影像, 方框, 噴印條編號, 段名, 轉正角度)。
+
+    ``flip``：再多轉 180°——計數噴印的正倒是工具判斷的，判反的時候用它更正（只有計數噴印可以用）。
+    """
     record = strip_record(job, page, strip)
     box, strip_id, key = strip_box(job, page, strip, part)
     angle = float(record.get("angle") or 0.0)
+    if flip:
+        if record.get("kind") != "count":
+            raise JobError(f"第 {page} 頁的 {strip_id} 不是計數噴印：\"flip\"（再轉 180°）只用在計數噴印的方向被判反的時候")
+        angle = angle - 180.0 if angle > 0 else angle + 180.0
     h, w = img.shape[:2]
     box = box.clip(w, h)
     return extract(img, box, record.get("pivot"), angle), box, strip_id, key, angle
@@ -977,13 +1007,16 @@ def strip_image(job: Job, img: np.ndarray, page: int, strip: Any,
 
 # ---------------------------------------------------------------- 檢視圖
 _COLORS = {"lines": (0, 150, 80), "solid": (200, 0, 0), "hatch": (230, 130, 0), "grid": (30, 90, 220),
-           "front": (200, 0, 160), "full": (90, 90, 90), "content": (0, 140, 150)}
+           "front": (200, 0, 160), "full": (90, 90, 90), "content": (0, 140, 150),
+           "count": (0, 130, 60), "count?": (215, 120, 0)}
 
 
 def render_strips(job: Job, page: int, out: Path, long_side: int = 2200) -> Path:
     """畫出某頁的噴印條偵測結果：各段的框（綠＝直線區、紅＝實心、橘＝橫線區、藍＝格線），
     紫框＝前段 front，灰框＝整條 full，左側標出編號 S1、S2…
-    圖文噴印（文字＋QR code＋條碼）只有整條：青色粗框，編號也是青色。"""
+    圖文噴印（文字＋QR code＋條碼）只有整條：青色粗框，編號也是青色。
+    計數噴印（連續噴印的取樣圖形）：綠框＝工具讀號碼有把握，橘框＝沒有把握或讀不出來；編號標在框的上方，
+    倒著印的在編號後面加「倒」。"""
     from PIL import Image, ImageDraw
 
     from .overlay import get_font
@@ -1006,6 +1039,17 @@ def render_strips(job: Job, page: int, out: Path, long_side: int = 2200) -> Path
             outline = [(x * scale, y * scale) for x, y in corners]
             draw.line(outline + outline[:1], fill=color, width=width)
 
+        if record.get("kind") == "count":
+            color = _COLORS["count" if record.get("sure") else "count?"]
+            box = record["full"]["bbox"]
+            rect(box, color, 4)
+            corners = on_page([(box[0], box[1]), (box[2], box[1]), (box[2], box[3]), (box[0], box[3])])
+            tx = min(x for x, _ in corners) * scale
+            ty = max(2.0, min(y for _, y in corners) * scale - font.size - 6)
+            label = record["id"] + ("倒" if record.get("flipped") else "")
+            draw.rectangle([tx - 3, ty - 2, tx + draw.textlength(label, font=font) + 4, ty + font.size + 4], fill=color)
+            draw.text((tx, ty), label, fill=(255, 255, 255), font=font)
+            continue
         content = record.get("kind") == "content"
         if record.get("full"):
             rect(record["full"]["bbox"], _COLORS["content" if content else "full"], 3 if content else 2)
