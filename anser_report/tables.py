@@ -6,7 +6,7 @@
 樣式（可在 format.yaml 的 ``defaults.table_style`` 或規格的 ``options.table_style`` 覆寫任何一項）::
 
     深色表頭（白字粗體）＋表頭下方一條品牌色細線
-    內文白底、列與列之間淺灰髮絲線、不畫直線（可用 vrules 指定哪幾欄之間要線）
+    內文白底、列與列之間淺灰髮絲線、不畫直線（可用 vrules 指定哪幾欄之間要線、hrules 指定分組的橫線）
     第一欄可設為「列標題」（粗體、淺灰底）
     狀態標色 tone：ok＝綠、ng＝紅、muted＝灰字…（也可用 tones 依文字自動套用，例如 OK／NG）
 
@@ -37,6 +37,7 @@ DEFAULT_STYLE: dict[str, Any] = {
     "body": {"fill": "FFFFFF", "color": "262626", "align": "center"},
     "rule": {"color": "D9D9D9", "width": 0.75},            # 列與列之間
     "vrule": {"color": "D9D9D9", "width": 0.75},           # 指定要畫直線的欄界
+    "hrule": {"color": "7F7F7F", "width": 1.0},            # 指定要畫分組橫線的列界（比一般列線深）
     "bottom": {"color": "7F7F7F", "width": 1.0},           # 表格最下緣
     "first_col": {"bold": True, "fill": "F2F2F2"},
     "label": {"color": "595959", "fill": "F2F2F2", "bold": True, "align": "left"},   # variant=info 的標籤欄
@@ -310,6 +311,7 @@ def render_table(builder: Any, slide: Any, payload: dict[str, Any], box: tuple[i
     tones_by_text = {str(k): str(v) for k, v in (options.get("tones") or {}).items()}
     vrules_opt = options.get("vrules")
     vrules = set(range(1, n_cols)) if vrules_opt is True else {int(v) for v in (vrules_opt or [])}
+    hrules = {int(v) for v in (options.get("hrules") or [])}
 
     def resolved(cell: Cell) -> dict[str, Any]:
         if cell.header:
@@ -425,7 +427,8 @@ def render_table(builder: Any, slide: Any, payload: dict[str, Any], box: tuple[i
         else:
             borders = {
                 "top": None if cell.row > header_rows or header_rows else style["bottom"],
-                "bottom": style["bottom"] if last_row == n_rows - 1 else style["rule"],
+                "bottom": style["bottom"] if last_row == n_rows - 1 else
+                style["hrule"] if (last_row + 1) in hrules else style["rule"],
                 "left": style["vrule"] if cell.col in vrules else None,
                 "right": style["vrule"] if (last_col + 1) in vrules else None,
             }

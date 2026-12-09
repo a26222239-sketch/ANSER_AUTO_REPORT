@@ -132,6 +132,20 @@ def test_designed_look_replaces_the_template_style(project):
     assert border_of(table.cell(2, 1), "lnB") == ("7F7F7F", 1.0)                     # 表格最下緣
 
 
+def test_hrules_separate_row_groups(project):
+    """合併的結論表：OD 與 Decap 兩組之間畫一條比較深的橫線。"""
+    rows = [[{"text": "測試項目", "colspan": 2}, "X1", "U2 ProS"],
+            [{"text": "Optical Density", "rowspan": 2}, "600 x 400", "—", "0.94"], ["300 x 400", "—", "0.87"],
+            [{"text": "Decap Time", "rowspan": 2}, "高溫", "30 MIN", "20 MIN"], ["室溫", "120 MIN", "30 MIN"]]
+    result, frame, _ = build_table(project, {"rows": rows, "hrules": [3]})
+    assert not result.warnings
+    table = frame.table
+    assert border_of(table.cell(1, 2), "lnB") == ("D9D9D9", 0.75)                    # 組內：一般的列線
+    assert border_of(table.cell(2, 2), "lnB") == ("7F7F7F", 1.0)                     # 第 3 列的上緣：分組線
+    assert border_of(table.cell(1, 0), "lnB") == ("7F7F7F", 1.0)                     # 跨列的列標題也跟著畫
+    assert border_of(table.cell(3, 2), "lnB") == ("D9D9D9", 0.75)
+
+
 def test_key_tone_marks_conclusion_values(project):
     """結論數值（例如 Decap Time）：粗體加顏色，字級可以另外放大，底色不變。"""
     rows = [["機型", "Decap Time"], ["X1", {"text": "60 MIN", "tone": "key", "font_size": 17}], ["U2 ProS", "30 MIN"]]
