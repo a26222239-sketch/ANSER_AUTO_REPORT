@@ -49,16 +49,23 @@ anser-report doctor      # 套件、LibreOffice、中文字型、已匯入的報
     **A＝清楚且可辨識，B＝較模糊但仍可辨識，C＝模糊且不可辨識。判定標準：QR code＋一維碼必須達 B 以上。**
   - **材質測試（Substrate）**：分 3 秒與 60 秒兩個結果；分數 5 分最高、0 分最低。紙本最後的「4/30」「29/30」是
     **能附著的材質總數——分母是測試的材質總數，分子是附著分數 3 分以上的材質數。**
-- 目前的排法以 `reports/20261209-001_OD與Decap測試/spec.json` 為準（第五版）：封面 → 結論 → Resolution｜Optical Density
-  → Decap Time｜結果總表 → Decap Time｜高溫／室溫／低溫 → Working Frequency｜X1／U2 ProS（一個機型一頁）
+- **使用者看過第五版（加入 Working Frequency 與材質測試）後確認的內容**（2026-12-09；全文在 `rules`）：
+  - **U2S＝U2 Smart，和 U2 ProS 是不同的機型**；機型不同，噴印參數會略為調整。紙本寫「U2 S」的是 U2 Smart，
+    **不可當成 U2 ProS**，參數照紙本寫。（第五版把「U2 S」當成 U2 ProS、還把參數不同標成「待確認」，是錯的。）
+  - **Working Frequency 的結果＝QR code＋一維碼的等級達 B 以上的最高頻率**（第一個案例：X1 12K、U2 Smart 9K）。
+  - **Working Frequency 不寫各頻率的「判定」欄**，只寫出最高頻率。
+- 目前的排法以 `reports/20261209-001_OD與Decap測試/spec.json` 為準（第六版）：封面 → 結論 → Resolution｜Optical Density
+  → Decap Time｜結果總表 → Decap Time｜高溫／室溫／低溫 → Working Frequency｜X1／U2 Smart（一個機型一頁）
   → Substrate｜材質附著 → 測試總覽 → 結束。做同類表單時從這份規格改起。
 - **還沒有明確確認的事項**列在 `format.yaml` 末尾（同類噴印的固定尺寸數值、表格樣式與 Decap Time 的顏色、
   要不要保留結束頁與結果總表、封面寫法、OD 的合格標準、連 BASELINE 都 NG 時怎麼寫、OD 頁要不要只留一個值、
   結論頁合併表格的細節——機型分欄、X1 的 OD 寫「—」、總結文字改成附註）。使用者看過第二版後說「目前先這樣」：
   這些部分**維持目前的做法**，但不是逐項確認過的規則——使用者之後有指示就照指示改，並寫進 `rules`。
-  **Working Frequency 與 Substrate 的排法是第五版才加的提案，使用者還沒看過**（同樣列在 `format.yaml` 末尾）：
-  Working Frequency 的結果寫成「判定為 OK 的最高頻率」（比照 Decap Time；第一個案例 X1 12K、U2 ProS 9K）、
-  每個頻率的 OK／NG 與等級標色、一個機型一頁、Substrate 的表格排法與以 3 分為界的標色、結論表新增的列、封面標題。
+  **Working Frequency 與 Substrate 的排法是第五版加的提案**：使用者看過後只指出上面三點，其餘沒有提出意見，
+  但不算逐項確認（同樣列在 `format.yaml` 末尾）——等級標色、最高頻率的標示、一個機型一頁、圖文噴印的固定尺寸、
+  Substrate 的表格排法與以 3 分為界的標色、結論表的機型分欄（X1｜U2 ProS｜U2 Smart，沒有做的測試寫「—」）與新增的列、
+  封面標題、機型寫全名「U2 Smart」（紙本寫「U2 S」）、U2 Smart 的 Fire Parameter 判讀（「10.0 . 84 . 0.15 . 4」，
+  紙本第 2 位數字有塗改，使用者沒有逐字確認）。
 - 使用者的做法（2026-12-01）：會提供「測試表單＋對應做好的 PPT」當範例，要機器人從中學會怎麼剪圖、
   怎麼設計表格、怎麼比較或下結論，再寫成規則。收到後照下面「學習報告邏輯」一節處理。
 
@@ -193,15 +200,20 @@ anser-report doctor      # 套件、LibreOffice、中文字型、已匯入的報
 7. **OD 值＝該解析度所有讀值的最高值**（C／M／Y／K 四個讀值、1st 與 Recovery 都算進去，不分第幾次），一種解析度一個值；
    **300 x 400 的 Single left／right 合併成一個值**（600 x 400、300 x 400 各一個）。OD 頁保留紙本的噴印與每個讀值，
    在 Optical Density 底下加「最高值」一欄（跨該解析度所有的列），來源的讀值用粗體。
-8. **結論頁是一張合併的表格**（OD 與 Decap 不分開寫）：表頭是墨水名稱（底下分機型），列依序是 Optical Density 的
-   各解析度、Decap Time 的高溫／室溫／低溫，數值用 `"tone": "key"`；兩組之間用 `hrules` 畫分組線。
+8. **結論頁是一張合併的表格**（OD 與 Decap 不分開寫）：表頭是墨水名稱，底下分機型——整份報告出現的機型各一欄
+   （第一個案例：X1｜U2 ProS｜U2 Smart）；列依序是 Optical Density 的各解析度、Decap Time 的高溫／室溫／低溫
+   （再接 Working Frequency、Substrate），數值用 `"tone": "key"`；各組之間用 `hrules` 畫分組線。
    紙本沒有測的組合寫「—」（例如 OD 只在 U2 ProS 測）。定義與提醒寫在表格下方的附註。
 9. 一份掃描檔常含好幾種測試（OD、Decap 高溫／室溫／低溫、不同機型）：先整理出「哪一頁是什麼測試、什麼條件、哪個機型」，
    再決定每種測試怎麼呈現；Decap 是高溫、室溫還是低溫，看表頭記載的溫度，一個溫度一頁。
+10. **機型照紙本分，不要自己合併**：X1、U2 ProS、U2 Smart（紙本會簡寫成「U2 S」）是三種不同的機型，噴印參數也不同
+    （第一個案例：X1「8.47 V／1.9 μs」、U2 ProS「12.0 . 84 . 0.15 . 4」、U2 Smart「10.0 . 84 . 0.15 . 4」）。
+    名稱相近、參數和別張表單不同，都**不是**抄錯或同一個機型的理由——照紙本寫；遇到沒看過的機型寫法，問使用者。
 
 ## Working Frequency 與材質測試（Substrate）
 
-**Working Frequency（工作頻率）**的紙本是一張白紙：左上角手寫墨水名稱、噴印參數、機型，下面每個頻率一條
+**Working Frequency（工作頻率）**的紙本是一張白紙：左上角手寫墨水名稱、噴印參數、機型
+（機型可能是簡寫：「U2 S」＝U2 Smart，**不是 U2 ProS**），下面每個頻率一條
 「圖文噴印」（由左到右：大字 ABC → 2 行 ABC → 4 行 ABC → QR code → 實心區塊 → 一維條碼），
 左邊手寫頻率（3K、4K…12K），右邊手寫四個等級（AAA A）。沒有表頭，所以通常沒有日期、溫濕度、Cartridge、
 Technician、文件編號——**紙本沒有的就不寫**，測試總覽裡寫「—」並加註。
@@ -213,10 +225,12 @@ Technician、文件編號——**紙本沒有的就不寫**，測試總覽裡寫
    不同機型的圖形長短略有不同，用同一個 `image_sizes` 名稱調成一樣大。
 3. 四個等級放大後逐字核對（手寫的 A、B、C），依序填進「ABC｜2 行 ABC｜4 行 ABC｜QR code＋一維碼」四欄，
    用 `"tones": {"A": "ok", "B": "warn", "C": "ng"}` 標色。**等級只照紙本寫，不要自己看圖評等級。**
-4. **判定＝QR code＋一維碼（第四個等級）達 B 以上才算過**（A、B＝OK，C＝NG）。
-   目前的做法（待使用者確認）：每個頻率加一欄「判定」，右側的「機型｜Working Frequency」寫**判定為 OK 的最高頻率**
-   （`"tone": "key"`），結論頁合併表格也寫這個值。中間有頻率不達標、更高的頻率又達標時，先問使用者怎麼寫。
-5. 一個機型一頁；右側放紙本有的資訊（Ink name、機型、Fire Parameter、測試的頻率範圍）、等級說明與判定標準。
+4. **Working Frequency＝QR code＋一維碼（第四個等級）達 B 以上的最高頻率**（使用者確認；A、B 算達標，C 不算）。
+   寫在右側的「機型｜Working Frequency」表與結論頁合併表格，用 `"tone": "key"`。
+   **不要加各頻率的「判定」欄**（使用者指示：只寫出最高頻率）——表格只有「Frequency｜噴印｜四個等級」。
+   中間有頻率不達標、更高的頻率又達標時，先問使用者怎麼寫。
+5. 一個機型一頁；右側放紙本有的資訊（Ink name、機型、Fire Parameter、測試的頻率範圍）、
+   「機型｜Working Frequency」、等級說明，以及一行 Working Frequency 的定義。
 
 **材質測試（Substrate）**的紙本是表單：表頭（Ink name、Fire Parameter、Cartridge、Date、Temp.、Humidity、Technician），
 下面每種材質一列，有「3 sec」「60 sec」兩個手寫分數（0–5 分，5 分最高），右下角手寫合計（例：4/30、29/30）。

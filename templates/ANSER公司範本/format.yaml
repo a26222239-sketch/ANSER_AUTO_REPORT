@@ -153,16 +153,21 @@ rules:
   - 'Working Frequency 的判定標準：QR code＋一維碼的等級必須達 B 以上。'
   - '材質測試（Substrate）：分 3 秒與 60 秒兩個結果；分數 5 分最高、0 分最低。'
   - '材質測試最後的「4/30」「29/30」是能附著的材質總數：分母是測試的材質總數，分子是附著分數 3 分以上的材質數。'
+  # ---- 以下為使用者 2026-12-09 看過第五版（加入 Working Frequency 與材質測試）後確認的內容 ----
+  - 'U2S＝U2 Smart，和 U2 ProS 是不同的機型；機型不同，噴印參數會略為調整。紙本寫「U2 S」的是 U2 Smart，不可當成 U2 ProS；參數照紙本寫。'
+  - 'Working Frequency 的結果＝QR code＋一維碼的等級達 B 以上的最高頻率（第一個案例：X1 12K、U2 Smart 9K）。'
+  - 'Working Frequency 不寫各頻率的「判定」欄，只依上一條寫出最高頻率。'
 
-# 目前的排法（reports/20261209-001_OD與Decap測試/spec.json，第五版：加入 Working Frequency 與 Substrate；
-# OD 與 Decap 的部分使用者看過後表示「目前先這樣」，新加入的部分還沒看過）：
-#   封面 → 結論（一張合併的表：表頭是墨水名稱與機型，列依序是 OD 各解析度、Decap Time 高溫／室溫／低溫、
-#   Working Frequency、Substrate 的 3 sec／60 sec）
+# 目前的排法（reports/20261209-001_OD與Decap測試/spec.json，第六版。OD 與 Decap 的部分使用者看過後表示
+# 「目前先這樣」；Working Frequency 與 Substrate 是第五版加入的，使用者看過後指出「U2 S＝U2 Smart，不是 U2 ProS」
+# 與「不寫判定欄」，並確認 Working Frequency 寫最高頻率——第六版照這三點修改，其餘的排法使用者沒有提出意見）：
+#   封面 → 結論（一張合併的表：表頭是墨水名稱，底下分機型 X1｜U2 ProS｜U2 Smart；列依序是 OD 各解析度、
+#   Decap Time 高溫／室溫／低溫、Working Frequency、Substrate 的 3 sec／60 sec；沒有做這項測試的機型寫「—」）
 #   → Resolution｜Optical Density（整條噴印＋C／M／Y／K 讀值＋最高值）
 #   → Decap Time｜結果總表 → Decap Time｜高溫／室溫／低溫（各一頁：兩個機型並排的前段噴印與 Conclusion，
 #   右側是表頭資訊與「機型｜Decap Time」）
-#   → Working Frequency｜X1、Working Frequency｜U2 ProS（一個機型一頁：每個頻率一列——整條噴印、四個等級、判定；
-#   右側是表頭資訊、「機型｜Working Frequency」、等級說明與判定標準）
+#   → Working Frequency｜X1、Working Frequency｜U2 Smart（一個機型一頁：每個頻率一列——整條噴印、四個等級，
+#   不寫判定欄；右側是紙本有的資訊、「機型｜Working Frequency」（最高頻率）與等級說明）
 #   → Substrate｜材質附著（30 種材質的 3 sec／60 sec 分數，分兩欄；右側是表頭資訊與附著的材質數）
 #   → 測試總覽 → 結束
 #
@@ -177,21 +182,25 @@ rules:
 #   7. 直線判定標「?」的噴印（掃描圖上分不出來：第 1 條只是偏淡）一律請使用者判定，不硬判
 #   8. OD 頁保留紙本的 1st／Recovery 噴印與 C／M／Y／K 讀值，另加「最高值」一欄（來源讀值用粗體）；
 #      要不要只留一個值，待使用者確認
-#   9. 結論頁合併表格的細節：墨水名稱放在數值欄的上方、底下分機型（X1／U2 ProS）；OD 只在 U2 ProS 測試，
-#      X1 欄寫「—」；原本的總結文字拿掉，改成表格下方的附註（OD、Decap Time 的定義，以及
-#      「短時間 NG、長時間又 OK」的提醒）。使用者只指定了「表頭是墨水名稱 → OD → Decap（含三溫）」，其餘是提案
-#  10. Working Frequency 的結果怎麼寫：目前比照 Decap Time，寫「判定為 OK（QR code＋一維碼達 B 以上）的最高頻率」
-#      （第一個案例：X1 12K、U2 ProS 9K），粗體加顏色。使用者只說了判定標準，沒有說結果要寫成一個頻率——待確認；
-#      中間有一個頻率不達標、更高的頻率又達標時怎麼寫，也還沒遇到（遇到時先問）
-#  11. Working Frequency 每個頻率的「判定」欄：依判定標準寫 OK／NG（紙本只有等級，沒有 OK／NG）；
-#      等級的標色（A 綠、B 黃、C 紅）
+#   9. 結論頁合併表格的細節：墨水名稱放在數值欄的上方、底下分機型——整份報告出現的機型各一欄
+#      （第一個案例：X1｜U2 ProS｜U2 Smart，欄的順序是提案）；沒有做這項測試的機型寫「—」
+#      （OD 與 Substrate 只在 U2 ProS 測試、Decap 在 X1 與 U2 ProS、Working Frequency 在 X1 與 U2 Smart）；
+#      原本的總結文字拿掉，改成表格下方的附註（各項數值的定義、「短時間 NG、長時間又 OK」的提醒、「—」的意思）。
+#      使用者只指定了「表頭是墨水名稱 → OD → Decap（含三溫）」，其餘是提案
+#  10. Working Frequency 的最高頻率用粗體加顏色標示（比照 Decap Time）；中間有一個頻率不達標、
+#      更高的頻率又達標時怎麼寫，還沒遇到（遇到時先問）
+#  11. Working Frequency 四個等級的標色（A 綠、B 黃、C 紅）
 #  12. Working Frequency 一個機型一頁（一頁 10 個頻率）；圖文噴印的固定尺寸（目前整條 7.1 × 1.0 cm，兩個機型一樣大）
 #  13. Substrate 頁的排法：30 種材質重打成表格、分兩欄各 15 列；分數以 3 分為界標色（3 分以上綠、未達 3 分紅）；
 #      右側列出「附著的材質數」，並註明 3 sec 達 3 分以上與 60 sec 未達 3 分的材質
 #  14. 結論頁合併表格新增的列：Working Frequency 一列（條件欄寫測試範圍 3K–12K）、Substrate 兩列（3 sec／60 sec，
-#      寫「附著的材質數/測試的材質數」）；只在一個機型測試的項目，另一個機型寫「—」
+#      寫「附著的材質數/測試的材質數」）
 #  15. 封面標題改成「<墨水名稱> 墨水測試報告」，副標題第一行列出報告包含的測試項目
 #  16. 紙本手寫的合計（4/30、29/30）和逐項分數算出來的不一致時：停下來向使用者回報，不自行改任何一邊
 #      （第一個案例兩者一致）
 #  17. Working Frequency 的紙本沒有表頭（只手寫墨水名稱、噴印參數、機型）：報告上只寫紙本有的，
 #      日期、溫濕度等在測試總覽寫「—」
+#  18. 機型名稱的寫法：紙本手寫「U2 S」，報告上寫成「U2 Smart」（使用者說明 U2S＝U2 Smart；要寫全名還是
+#      照紙本寫「U2 S」，沒有指定）
+#  19. 第一個案例 U2 Smart 的 Fire Parameter：紙本第 2 位數字有塗改，判讀為「10.0 . 84 . 0.15 . 4」。
+#      使用者表示 U2 Smart 的參數本來就會和 U2 ProS（12.0）略有不同，但沒有逐字確認這個數字
