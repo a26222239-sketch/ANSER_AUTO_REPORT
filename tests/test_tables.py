@@ -6,6 +6,8 @@ import pytest
 from pptx import Presentation
 from pptx.oxml.ns import qn
 
+from conftest import needs_soffice
+
 from anser_report import textmetrics as tm
 from anser_report.builder import SpecError, build_report
 from anser_report.tables import DEFAULT_STYLE, NO_STYLE_NO_GRID, build_model, merge_style
@@ -211,6 +213,61 @@ def test_rows_grow_when_text_wraps(project):
 
     result, _, _ = build_table(project, {"rows": [["Conclusion", "B"], ["x", "y"]], "col_widths": ["1.6cm", "4cm"]})
     assert len(result.warnings) == 1 and "Conclusion" in result.warnings[0] and "加寬" in result.warnings[0]
+
+
+def _merged_header(cell):
+    """兩層表頭，最右邊一格往下合併兩列；內文放得很鬆，方便只看表頭。"""
+    return {"rows": [[{"text": "項目", "rowspan": 2}, {"text": "Optical Density", "colspan": 2}, cell],
+                     ["C", "M"], ["a", "0.92", "0.90", "0.94"], ["b", "0.86", "0.84", "0.87"]],
+            "header": 2, "col_widths": ["3cm", "3cm", "3cm", "2.6cm"], "font_size": 13,
+            "header_height": "0.7cm", "row_height": "1.5cm"}
+
+
+def test_merged_cell_must_fit_its_last_row(project):
+    """跨列儲存格的內容要放得進它的最後一列：LibreOffice 把內容高度整個算在最後一列，放不下就自己撐高，
+    疊在儲存格上的圖片會跟著錯位——所以列高要先照這個規則定好。"""
+    _, frame, _ = build_table(project, _merged_header({"text": "最高", "rowspan": 2}))
+    one = [r.height for r in frame.table.rows]
+    assert one[0] == pytest.approx(0.7 * CM, abs=0.02 * CM) and one[1] <= 0.8 * CM   # 單行：幾乎不必加高
+
+    _, frame, _ = build_table(project, _merged_header({"text": ["OD", "最高值"], "rowspan": 2}))
+    two = [r.height for r in frame.table.rows]
+    need = (tm.line_height(13, "OD") + tm.line_height(13, "最高值")) * 12700
+    assert two[0] == one[0]                                                         # 前面的列不動
+    assert two[1] >= need and two[1] > 1.15 * CM                                     # 最後一列容得下兩行
+    assert two[2:] == one[2:]
+
+    body = {"rows": [["項目", "值"], [{"text": ["第一行", "第二行", "第三行"], "rowspan": 2}, "1"], ["2"]],
+            "font_size": 12, "row_height": "0.7cm"}
+    _, frame, _ = build_table(project, body)
+    heights = [r.height for r in frame.table.rows]
+    assert heights[1] == pytest.approx(0.7 * CM, abs=2) and heights[2] >= 3 * tm.line_height(12, "第一行") * 12700
+
+
+@needs_soffice
+@pytest.mark.parametrize("cell", [{"text": ["OD", "最高值"], "rowspan": 2}, {"text": "最高值", "rowspan": 2},
+                                  {"text": ["OD", "max", "value"], "rowspan": 2, "font_size": 11}])
+def test_planned_header_height_is_what_libreoffice_draws(project, tmp_path, cell):
+    """實際排版一次：表頭底下的紅色分隔線要落在事先算好的位置（圖片就是照這個位置擺的）。"""
+    import numpy as np
+
+    from anser_report.imgio import read_image
+    from anser_report.render import render_pptx
+
+    top = 4.0
+    result, frame, _ = build_table(project, _merged_header(cell), box=("1.5cm", f"{top}cm", "20cm", "12cm"))
+    planned = sum(r.height for r in list(frame.table.rows)[:2]) / CM
+    png = render_pptx(result.path, tmp_path / "preview", width=1600)[0]
+    img = read_image(png)[:, :, :3].astype(int)
+    slide_w = Presentation(str(result.path)).slide_width / CM
+    scale = img.shape[1] / slide_w                                   # 像素／公分
+    red = (img[:, :, 0] > 170) & (img[:, :, 1] < 70) & (img[:, :, 2] < 70)
+    x0, x1 = int(2.0 * scale), int(12.5 * scale)
+    y0 = int((top + 0.3) * scale)
+    rows = np.where(red[y0:, x0:x1].mean(axis=1) > 0.6)[0]
+    assert len(rows), "預覽圖上找不到表頭的紅色分隔線"
+    drawn = (rows.mean() + y0) / scale - top
+    assert drawn == pytest.approx(planned, abs=0.08)
 
 
 def test_tall_table_is_reported(project):

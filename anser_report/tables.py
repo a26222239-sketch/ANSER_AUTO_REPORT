@@ -373,12 +373,13 @@ def render_table(builder: Any, slide: Any, payload: dict[str, Any], box: tuple[i
             row_h.append(max(need, header_fixed) if header_fixed else need + header_slack)
         else:
             row_h.append(max(need, fixed_row) if fixed_row else need)
-    for cell in sorted((c for c in model.cells if c.rowspan > 1), key=lambda c: c.rowspan):
-        rows = range(cell.row, cell.row + cell.rowspan)        # 跨列的格子：不夠高就平均加到各列
-        lack = needs[id(cell)] - sum(row_h[r] for r in rows)
-        if lack > 0:
-            for i, r in enumerate(rows):
-                row_h[r] += lack // len(rows) + (lack % len(rows) if i == len(rows) - 1 else 0)
+    for cell in sorted((c for c in model.cells if c.rowspan > 1), key=lambda c: (c.row + c.rowspan, c.rowspan)):
+        # 跨列的格子：內容要放得進它的「最後一列」。LibreOffice 排版時把跨列儲存格的內容高度整個算在最後一列
+        # （不扣掉前面幾列），不夠就把那一列撐高——疊在儲存格上的圖片就會對不上列。先照這個規則把列高定好，
+        # LibreOffice 與 PowerPoint 就都不會再自己加高。
+        last = cell.row + cell.rowspan - 1
+        if needs[id(cell)] > row_h[last]:
+            row_h[last] = needs[id(cell)]
     body_rows = n_rows - header_rows
     if fixed_row is None and body_rows and options.get("fill_height", False):
         spare = height - sum(row_h)

@@ -136,7 +136,8 @@ rules:
   # ---- 以下為使用者 2026-12-09 看過試做報告（第一版、第二版）後確認的內容 ----
   - '頁序：結論放在封面（標題頁）後的第一頁；測試總覽放在最後。'
   - '結論頁寫整份報告的總結，不是各細項分別下結論。'
-  - '結論頁的內容先維持第二版試做報告的做法：Decap Time 表、OD 數值範圍表、總結文字；OD 只列數值，不判定合格與否。'
+  - '結論頁的內容先維持第二版試做報告的做法：Decap Time 表、OD 表、總結文字；OD 只列數值，不判定合格與否。'
+  - 'OD 值只看最高值，不分第幾次（1st／Recovery）：一種解析度只取一個值，就是該解析度所有讀值的最高值。'
   - 'Decap：一個溫度一頁。'
   - 'Decap Time＝該測試判定為 OK 的最高 Testing Time（例：120 MIN 為 NG、60 MIN 為 OK，Decap Time 就是 60 MIN）。Decap 頁右側的表格寫出這個測試的 Decap Time，用粗體加顏色標示（像標記結論）；不要列「紙本圈選 NG 的時間點」。'
   - 'Decap Time 的特殊情況：較短的時間 NG、較長的時間又 OK 時，仍寫 OK 的最高時間（例：1 MIN 為 NG、5–20 MIN 為 OK、30 MIN 起為 NG，Decap Time 是 20 MIN）；全部 OK 時寫測到的最長時間（例：120 MIN），不寫「≥」。'
@@ -147,7 +148,7 @@ rules:
 
 # 目前的排法（第二版試做報告 reports/20261209-001_OD與Decap測試/spec.json；頁序、一溫一頁、Decap Time 的標示
 # 已依使用者的回覆調整；使用者看過後表示「目前先這樣」）：
-#   封面 → 結論（Decap Time 表＋OD 數值範圍表＋總結）→ Resolution｜Optical Density（整條噴印＋C／M／Y／K）
+#   封面 → 結論（Decap Time 表＋OD 表＋總結）→ Resolution｜Optical Density（整條噴印＋C／M／Y／K 讀值＋最高值）
 #   → Decap Time｜結果總表 → Decap Time｜高溫／室溫／低溫（各一頁：兩個機型並排的前段噴印與 Conclusion，
 #   右側是表頭資訊與「機型｜Decap Time」）→ 測試總覽 → 結束
 #
@@ -157,6 +158,10 @@ rules:
 #   2. 表格的新樣式、Decap Time 的標示顏色（目前是範本的紅色粗體，和 NG 同色系）
 #   3. 測試總覽之後保留範本的結束頁（Thank you）；保留「Decap Time｜結果總表」這一頁
 #   4. 封面標題與副標題的寫法（範本範例為「Presenter: 姓名 ∣ 日期」）
-#   5. OD 的合格標準（目前只列數值範圍與 Recovery、1st 的差距，不判定）
+#   5. OD 的合格標準（目前只列各解析度的 OD 值，不判定）
 #   6. 連 BASELINE 都是 NG 時 Decap Time 怎麼寫（還沒遇到；遇到時先問）
 #   7. 直線判定標「?」的噴印（掃描圖上分不出來：第 1 條只是偏淡）一律請使用者判定，不硬判
+#   8. OD 的「一種解析度」目前照紙本的 Test Conditions 分列：600 x 400 (Double)、300 x 400 (Single left)、
+#      300 x 400 (Single right) 各取一個值；300 x 400 的 left／right 要不要再合併成一個值，待使用者確認
+#   9. OD 頁保留紙本的 1st／Recovery 噴印與 C／M／Y／K 讀值，另加「最高值」一欄（來源讀值用粗體）；
+#      要不要只留一個值，待使用者確認
