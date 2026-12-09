@@ -1,5 +1,5 @@
 {
- "title": "Sigma plus OD 與 Decap 測試報告",
+ "title": "Sigma plus 墨水測試報告",
  "options": {
   "image_max_dpi": 400,
   "image_sizes": {
@@ -10,6 +10,10 @@
    "od_full": [
     "14.4cm",
     "1.35cm"
+   ],
+   "wf_full": [
+    "7.1cm",
+    "1.0cm"
    ]
   }
  },
@@ -17,8 +21,8 @@
   {
    "type": "封面",
    "fields": {
-    "標題": "Sigma plus\nOD 與 Decap 測試報告",
-    "副標題": "Cartridge 305SLV1｜Ink batch 2025.11.24\nTesting Date 2025.11.26–11.28｜Technician：Benson"
+    "標題": "Sigma plus\n墨水測試報告",
+    "副標題": "Optical Density｜Decap Time｜Working Frequency｜Substrate\nCartridge 305SLV1｜Ink batch 2025.11.24\nTesting Date 2025.11.26–12.9｜Technician：Benson"
    }
   },
   {
@@ -30,9 +34,9 @@
     {
      "box": [
       "2.05cm",
-      "4.0cm",
+      "3.85cm",
       "29.2cm",
-      "10.5cm"
+      "11.4cm"
      ],
      "table": {
       "rows": [
@@ -68,7 +72,7 @@
         {
          "text": "0.94",
          "tone": "key",
-         "font_size": 20
+         "font_size": 18
         }
        ],
        [
@@ -83,7 +87,7 @@
         {
          "text": "0.87",
          "tone": "key",
-         "font_size": 20
+         "font_size": 18
         }
        ],
        [
@@ -98,12 +102,12 @@
         {
          "text": "30 MIN",
          "tone": "key",
-         "font_size": 20
+         "font_size": 18
         },
         {
          "text": "20 MIN",
          "tone": "key",
-         "font_size": 20
+         "font_size": 18
         }
        ],
        [
@@ -114,12 +118,12 @@
         {
          "text": "120 MIN",
          "tone": "key",
-         "font_size": 20
+         "font_size": 18
         },
         {
          "text": "30 MIN",
          "tone": "key",
-         "font_size": 20
+         "font_size": 18
         }
        ],
        [
@@ -130,12 +134,65 @@
         {
          "text": "120 MIN",
          "tone": "key",
-         "font_size": 20
+         "font_size": 18
         },
         {
          "text": "120 MIN",
          "tone": "key",
-         "font_size": 20
+         "font_size": 18
+        }
+       ],
+       [
+        {
+         "text": "Working Frequency"
+        },
+        {
+         "text": "3K–12K",
+         "tone": "sub"
+        },
+        {
+         "text": "12K",
+         "tone": "key",
+         "font_size": 18
+        },
+        {
+         "text": "9K",
+         "tone": "key",
+         "font_size": 18
+        }
+       ],
+       [
+        {
+         "text": "Substrate",
+         "rowspan": 2
+        },
+        {
+         "text": "3 sec",
+         "tone": "sub"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": "4/30",
+         "tone": "key",
+         "font_size": 18
+        }
+       ],
+       [
+        {
+         "text": "60 sec",
+         "tone": "sub"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": "29/30",
+         "tone": "key",
+         "font_size": 18
         }
        ]
       ],
@@ -146,33 +203,36 @@
        8.0,
        8.0
       ],
-      "font_size": 15,
-      "header_font_size": 14,
-      "header_height": "0.9cm",
-      "row_height": "1.6cm",
+      "font_size": 14,
+      "header_font_size": 13,
+      "header_height": "0.8cm",
+      "row_height": "1.2cm",
       "vrules": [
        1,
        2,
        3
       ],
       "hrules": [
-       4
+       4,
+       7,
+       8
       ]
      }
     },
     {
      "box": [
       "2.05cm",
-      "14.15cm",
+      "15.25cm",
       "29.2cm",
-      "2.2cm"
+      "2.8cm"
      ],
-     "font_size": 11,
+     "font_size": 10,
      "color": "#595959",
      "text": [
       "Optical Density＝各解析度所有讀值的最高值（不分 1st／Recovery）；只在 U2 ProS 測試。",
-      "Decap Time＝各測試判定為 OK 的最高 Testing Time（最長測到 120 MIN）。",
-      "U2 ProS 高溫 35°C：1 MIN 紀錄為 NG，5–20 MIN 為 OK，30 MIN 起為 NG。"
+      "Decap Time＝各測試判定為 OK 的最高 Testing Time（最長測到 120 MIN）。U2 ProS 高溫 35°C：1 MIN 紀錄為 NG，5–20 MIN 為 OK，30 MIN 起為 NG。",
+      "Working Frequency＝QR code＋一維碼的等級達 B 以上的最高頻率（測試範圍 3K–12K）。",
+      "Substrate＝附著分數 3 分以上的材質數／測試的材質數（0–5 分，5 分最高）；只在 U2 ProS 測試。"
      ]
     }
    ]
@@ -1648,15 +1708,1404 @@
   {
    "type": "表格頁",
    "fields": {
+    "標題": "Working Frequency｜X1"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "18.3cm",
+      "13.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        {
+         "text": "Frequency",
+         "rowspan": 2
+        },
+        {
+         "text": "噴印",
+         "rowspan": 2
+        },
+        {
+         "text": "等級",
+         "colspan": 4
+        },
+        {
+         "text": "判定",
+         "rowspan": 2
+        }
+       ],
+       [
+        "ABC",
+        [
+         "2 行",
+         "ABC"
+        ],
+        [
+         "4 行",
+         "ABC"
+        ],
+        [
+         "QR code",
+         "＋一維碼"
+        ]
+       ],
+       [
+        "3K",
+        {
+         "page": 10,
+         "strip": 1,
+         "part": "full",
+         "size": "wf_full"
+        },
+        "A",
+        "A",
+        "A",
+        "A",
+        "OK"
+       ],
+       [
+        "4K",
+        {
+         "page": 10,
+         "strip": 2,
+         "part": "full",
+         "size": "wf_full"
+        },
+        "A",
+        "A",
+        "A",
+        "A",
+        "OK"
+       ],
+       [
+        "5K",
+        {
+         "page": 10,
+         "strip": 3,
+         "part": "full",
+         "size": "wf_full"
+        },
+        "A",
+        "A",
+        "A",
+        "A",
+        "OK"
+       ],
+       [
+        "6K",
+        {
+         "page": 10,
+         "strip": 4,
+         "part": "full",
+         "size": "wf_full"
+        },
+        "A",
+        "A",
+        "A",
+        "A",
+        "OK"
+       ],
+       [
+        "7K",
+        {
+         "page": 10,
+         "strip": 5,
+         "part": "full",
+         "size": "wf_full"
+        },
+        "A",
+        "A",
+        "A",
+        "A",
+        "OK"
+       ],
+       [
+        "8K",
+        {
+         "page": 10,
+         "strip": 6,
+         "part": "full",
+         "size": "wf_full"
+        },
+        "A",
+        "A",
+        "A",
+        "A",
+        "OK"
+       ],
+       [
+        "9K",
+        {
+         "page": 10,
+         "strip": 7,
+         "part": "full",
+         "size": "wf_full"
+        },
+        "A",
+        "A",
+        "A",
+        "A",
+        "OK"
+       ],
+       [
+        "10K",
+        {
+         "page": 10,
+         "strip": 8,
+         "part": "full",
+         "size": "wf_full"
+        },
+        "A",
+        "A",
+        "A",
+        "A",
+        "OK"
+       ],
+       [
+        "11K",
+        {
+         "page": 10,
+         "strip": 9,
+         "part": "full",
+         "size": "wf_full"
+        },
+        "A",
+        "A",
+        "A",
+        "A",
+        "OK"
+       ],
+       [
+        "12K",
+        {
+         "page": 10,
+         "strip": 10,
+         "part": "full",
+         "size": "wf_full"
+        },
+        "A",
+        "A",
+        "A",
+        "A",
+        "OK"
+       ]
+      ],
+      "header": 2,
+      "col_widths": [
+       2.5,
+       7.5,
+       1.5,
+       1.5,
+       1.5,
+       2.3,
+       1.5
+      ],
+      "font_size": 13,
+      "header_font_size": 11,
+      "header_height": "0.6cm",
+      "row_height": "1.2cm",
+      "tones": {
+       "A": "ok",
+       "B": "warn",
+       "C": "ng",
+       "OK": "ok",
+       "NG": "ng"
+      },
+      "vrules": [
+       2,
+       6
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.85cm",
+      "3.9cm",
+      "10.4cm",
+      "3cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "Sigma plus"
+       ],
+       [
+        "機型",
+        "X1"
+       ],
+       [
+        "Fire Parameter",
+        "8.47 V／1.9 μs"
+       ],
+       [
+        "Frequency",
+        "3K–12K"
+       ]
+      ],
+      "header": 0,
+      "variant": "info",
+      "col_widths": [
+       3.4,
+       7.0
+      ],
+      "font_size": 11,
+      "row_height": "0.66cm",
+      "align": [
+       "left",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.85cm",
+      "6.89cm",
+      "10.4cm",
+      "2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "機型",
+        "Working Frequency"
+       ],
+       [
+        "X1",
+        {
+         "text": "12K",
+         "tone": "key",
+         "font_size": 17
+        }
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       7.0
+      ],
+      "font_size": 12,
+      "header_height": "0.7cm",
+      "row_height": "0.95cm",
+      "vrules": [
+       1
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.85cm",
+      "8.89cm",
+      "10.4cm",
+      "3cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "等級",
+        "說明"
+       ],
+       [
+        {
+         "text": "A",
+         "tone": "ok"
+        },
+        "清楚且可辨識"
+       ],
+       [
+        {
+         "text": "B",
+         "tone": "warn"
+        },
+        "較模糊但仍可辨識"
+       ],
+       [
+        {
+         "text": "C",
+         "tone": "ng"
+        },
+        "模糊且不可辨識"
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       7.0
+      ],
+      "font_size": 11,
+      "header_height": "0.66cm",
+      "row_height": "0.66cm",
+      "first_col": false,
+      "align": [
+       "center",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.85cm",
+      "11.73cm",
+      "10.4cm",
+      "4.2cm"
+     ],
+     "font_size": 10,
+     "color": "#595959",
+     "text": [
+      "等級由左到右對應圖形的四個部分：最左邊的 ABC、2 行的 ABC、4 行的 ABC、QR code＋一維碼。",
+      "判定標準：QR code＋一維碼的等級須達 B 以上（C＝NG）。",
+      "Working Frequency＝判定為 OK 的最高頻率。"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "Working Frequency｜U2 ProS"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "18.3cm",
+      "13.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        {
+         "text": "Frequency",
+         "rowspan": 2
+        },
+        {
+         "text": "噴印",
+         "rowspan": 2
+        },
+        {
+         "text": "等級",
+         "colspan": 4
+        },
+        {
+         "text": "判定",
+         "rowspan": 2
+        }
+       ],
+       [
+        "ABC",
+        [
+         "2 行",
+         "ABC"
+        ],
+        [
+         "4 行",
+         "ABC"
+        ],
+        [
+         "QR code",
+         "＋一維碼"
+        ]
+       ],
+       [
+        "3K",
+        {
+         "page": 11,
+         "strip": 1,
+         "part": "full",
+         "size": "wf_full"
+        },
+        "A",
+        "A",
+        "A",
+        "A",
+        "OK"
+       ],
+       [
+        "4K",
+        {
+         "page": 11,
+         "strip": 2,
+         "part": "full",
+         "size": "wf_full"
+        },
+        "A",
+        "A",
+        "A",
+        "A",
+        "OK"
+       ],
+       [
+        "5K",
+        {
+         "page": 11,
+         "strip": 3,
+         "part": "full",
+         "size": "wf_full"
+        },
+        "A",
+        "A",
+        "A",
+        "A",
+        "OK"
+       ],
+       [
+        "6K",
+        {
+         "page": 11,
+         "strip": 4,
+         "part": "full",
+         "size": "wf_full"
+        },
+        "A",
+        "A",
+        "B",
+        "B",
+        "OK"
+       ],
+       [
+        "7K",
+        {
+         "page": 11,
+         "strip": 5,
+         "part": "full",
+         "size": "wf_full"
+        },
+        "A",
+        "A",
+        "B",
+        "B",
+        "OK"
+       ],
+       [
+        "8K",
+        {
+         "page": 11,
+         "strip": 6,
+         "part": "full",
+         "size": "wf_full"
+        },
+        "A",
+        "A",
+        "B",
+        "B",
+        "OK"
+       ],
+       [
+        "9K",
+        {
+         "page": 11,
+         "strip": 7,
+         "part": "full",
+         "size": "wf_full"
+        },
+        "A",
+        "A",
+        "B",
+        "B",
+        "OK"
+       ],
+       [
+        "10K",
+        {
+         "page": 11,
+         "strip": 8,
+         "part": "full",
+         "size": "wf_full"
+        },
+        "A",
+        "A",
+        "B",
+        "C",
+        "NG"
+       ],
+       [
+        "11K",
+        {
+         "page": 11,
+         "strip": 9,
+         "part": "full",
+         "size": "wf_full"
+        },
+        "A",
+        "A",
+        "B",
+        "C",
+        "NG"
+       ],
+       [
+        "12K",
+        {
+         "page": 11,
+         "strip": 10,
+         "part": "full",
+         "size": "wf_full"
+        },
+        "A",
+        "A",
+        "B",
+        "C",
+        "NG"
+       ]
+      ],
+      "header": 2,
+      "col_widths": [
+       2.5,
+       7.5,
+       1.5,
+       1.5,
+       1.5,
+       2.3,
+       1.5
+      ],
+      "font_size": 13,
+      "header_font_size": 11,
+      "header_height": "0.6cm",
+      "row_height": "1.2cm",
+      "tones": {
+       "A": "ok",
+       "B": "warn",
+       "C": "ng",
+       "OK": "ok",
+       "NG": "ng"
+      },
+      "vrules": [
+       2,
+       6
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.85cm",
+      "3.9cm",
+      "10.4cm",
+      "3cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "Sigma plus"
+       ],
+       [
+        "機型",
+        "U2 ProS＊"
+       ],
+       [
+        "Fire Parameter",
+        "10.0 . 84 . 0.15 . 4＊"
+       ],
+       [
+        "Frequency",
+        "3K–12K"
+       ]
+      ],
+      "header": 0,
+      "variant": "info",
+      "col_widths": [
+       3.4,
+       7.0
+      ],
+      "font_size": 11,
+      "row_height": "0.66cm",
+      "align": [
+       "left",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.85cm",
+      "6.89cm",
+      "10.4cm",
+      "2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "機型",
+        "Working Frequency"
+       ],
+       [
+        "U2 ProS",
+        {
+         "text": "9K",
+         "tone": "key",
+         "font_size": 17
+        }
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       7.0
+      ],
+      "font_size": 12,
+      "header_height": "0.7cm",
+      "row_height": "0.95cm",
+      "vrules": [
+       1
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.85cm",
+      "8.89cm",
+      "10.4cm",
+      "3cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "等級",
+        "說明"
+       ],
+       [
+        {
+         "text": "A",
+         "tone": "ok"
+        },
+        "清楚且可辨識"
+       ],
+       [
+        {
+         "text": "B",
+         "tone": "warn"
+        },
+        "較模糊但仍可辨識"
+       ],
+       [
+        {
+         "text": "C",
+         "tone": "ng"
+        },
+        "模糊且不可辨識"
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       7.0
+      ],
+      "font_size": 11,
+      "header_height": "0.66cm",
+      "row_height": "0.66cm",
+      "first_col": false,
+      "align": [
+       "center",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.85cm",
+      "11.73cm",
+      "10.4cm",
+      "4.2cm"
+     ],
+     "font_size": 10,
+     "color": "#595959",
+     "text": [
+      "等級由左到右對應圖形的四個部分：最左邊的 ABC、2 行的 ABC、4 行的 ABC、QR code＋一維碼。",
+      "判定標準：QR code＋一維碼的等級須達 B 以上（C＝NG）。",
+      "Working Frequency＝判定為 OK 的最高頻率。",
+      "＊紙本手寫的機型是「U2 S」；Fire Parameter 的第 2 位數字有塗改，判讀為「10.0」（其他 U2 ProS 表單是 12.0），待確認。"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "Substrate｜材質附著"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "17.7cm",
+      "13.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "No",
+        "Substrates",
+        "3 sec",
+        "60 sec",
+        "No",
+        "Substrates",
+        "3 sec",
+        "60 sec"
+       ],
+       [
+        {
+         "text": "1",
+         "tone": "sub"
+        },
+        {
+         "text": "PVC board",
+         "align": "left"
+        },
+        {
+         "text": "0",
+         "tone": "ng"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        },
+        {
+         "text": "16",
+         "tone": "sub"
+        },
+        {
+         "text": "LDPE film",
+         "align": "left"
+        },
+        {
+         "text": "0",
+         "tone": "ng"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        }
+       ],
+       [
+        {
+         "text": "2",
+         "tone": "sub"
+        },
+        {
+         "text": "HDPE board",
+         "align": "left"
+        },
+        {
+         "text": "0",
+         "tone": "ng"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        },
+        {
+         "text": "17",
+         "tone": "sub"
+        },
+        {
+         "text": "CPP film",
+         "align": "left"
+        },
+        {
+         "text": "0",
+         "tone": "ng"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        }
+       ],
+       [
+        {
+         "text": "3",
+         "tone": "sub"
+        },
+        {
+         "text": "LDPE board",
+         "align": "left"
+        },
+        {
+         "text": "0",
+         "tone": "ng"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        },
+        {
+         "text": "18",
+         "tone": "sub"
+        },
+        {
+         "text": "OPP film",
+         "align": "left"
+        },
+        {
+         "text": "0",
+         "tone": "ng"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        }
+       ],
+       [
+        {
+         "text": "4",
+         "tone": "sub"
+        },
+        {
+         "text": "LLDPE board",
+         "align": "left"
+        },
+        {
+         "text": "0",
+         "tone": "ng"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        },
+        {
+         "text": "19",
+         "tone": "sub"
+        },
+        {
+         "text": "PET film",
+         "align": "left"
+        },
+        {
+         "text": "0",
+         "tone": "ng"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        }
+       ],
+       [
+        {
+         "text": "5",
+         "tone": "sub"
+        },
+        {
+         "text": "PP board",
+         "align": "left"
+        },
+        {
+         "text": "0",
+         "tone": "ng"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        },
+        {
+         "text": "20",
+         "tone": "sub"
+        },
+        {
+         "text": "EVA film",
+         "align": "left"
+        },
+        {
+         "text": "0",
+         "tone": "ng"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        }
+       ],
+       [
+        {
+         "text": "6",
+         "tone": "sub"
+        },
+        {
+         "text": "PET board",
+         "align": "left"
+        },
+        {
+         "text": "0",
+         "tone": "ng"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        },
+        {
+         "text": "21",
+         "tone": "sub"
+        },
+        {
+         "text": "Tyvek",
+         "align": "left"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        }
+       ],
+       [
+        {
+         "text": "7",
+         "tone": "sub"
+        },
+        {
+         "text": "PS board",
+         "align": "left"
+        },
+        {
+         "text": "0",
+         "tone": "ng"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        },
+        {
+         "text": "22",
+         "tone": "sub"
+        },
+        {
+         "text": "PP Synthetic Paper",
+         "align": "left"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        }
+       ],
+       [
+        {
+         "text": "8",
+         "tone": "sub"
+        },
+        {
+         "text": "HIPS board",
+         "align": "left"
+        },
+        {
+         "text": "0",
+         "tone": "ng"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        },
+        {
+         "text": "23",
+         "tone": "sub"
+        },
+        {
+         "text": "Kraft Paper",
+         "align": "left"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        }
+       ],
+       [
+        {
+         "text": "9",
+         "tone": "sub"
+        },
+        {
+         "text": "PF board",
+         "align": "left"
+        },
+        {
+         "text": "0",
+         "tone": "ng"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        },
+        {
+         "text": "24",
+         "tone": "sub"
+        },
+        {
+         "text": "Glass",
+         "align": "left"
+        },
+        {
+         "text": "0",
+         "tone": "ng"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        }
+       ],
+       [
+        {
+         "text": "10",
+         "tone": "sub"
+        },
+        {
+         "text": "ABS board",
+         "align": "left"
+        },
+        {
+         "text": "0",
+         "tone": "ng"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        },
+        {
+         "text": "25",
+         "tone": "sub"
+        },
+        {
+         "text": "Aluminum",
+         "align": "left"
+        },
+        {
+         "text": "0",
+         "tone": "ng"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        }
+       ],
+       [
+        {
+         "text": "11",
+         "tone": "sub"
+        },
+        {
+         "text": "PA board",
+         "align": "left"
+        },
+        {
+         "text": "0",
+         "tone": "ng"
+        },
+        {
+         "text": "0",
+         "tone": "ng"
+        },
+        {
+         "text": "26",
+         "tone": "sub"
+        },
+        {
+         "text": "Stainless steel",
+         "align": "left"
+        },
+        {
+         "text": "0",
+         "tone": "ng"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        }
+       ],
+       [
+        {
+         "text": "12",
+         "tone": "sub"
+        },
+        {
+         "text": "PMMA board",
+         "align": "left"
+        },
+        {
+         "text": "0",
+         "tone": "ng"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        },
+        {
+         "text": "27",
+         "tone": "sub"
+        },
+        {
+         "text": "Copper",
+         "align": "left"
+        },
+        {
+         "text": "0",
+         "tone": "ng"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        }
+       ],
+       [
+        {
+         "text": "13",
+         "tone": "sub"
+        },
+        {
+         "text": "PC board",
+         "align": "left"
+        },
+        {
+         "text": "0",
+         "tone": "ng"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        },
+        {
+         "text": "28",
+         "tone": "sub"
+        },
+        {
+         "text": "Brass",
+         "align": "left"
+        },
+        {
+         "text": "0",
+         "tone": "ng"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        }
+       ],
+       [
+        {
+         "text": "14",
+         "tone": "sub"
+        },
+        {
+         "text": "PVC film",
+         "align": "left"
+        },
+        {
+         "text": "0",
+         "tone": "ng"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        },
+        {
+         "text": "29",
+         "tone": "sub"
+        },
+        {
+         "text": "Copper paper",
+         "align": "left"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        }
+       ],
+       [
+        {
+         "text": "15",
+         "tone": "sub"
+        },
+        {
+         "text": "HDPE film",
+         "align": "left"
+        },
+        {
+         "text": "0",
+         "tone": "ng"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        },
+        {
+         "text": "30",
+         "tone": "sub"
+        },
+        {
+         "text": "Tinplate",
+         "align": "left"
+        },
+        {
+         "text": "0",
+         "tone": "ng"
+        },
+        {
+         "text": "5",
+         "tone": "ok"
+        }
+       ]
+      ],
+      "col_widths": [
+       1.0,
+       4.25,
+       1.8,
+       1.8,
+       1.0,
+       4.25,
+       1.8,
+       1.8
+      ],
+      "font_size": 12,
+      "header_font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "0.86cm",
+      "vrules": [
+       4
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "3.9cm",
+      "11.01cm",
+      "6cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "Sigma plus"
+       ],
+       [
+        "機型",
+        "U2 ProS"
+       ],
+       [
+        "Fire Parameter",
+        "12.0 . 84 . 0.15 . 4"
+       ],
+       [
+        "Cartridge",
+        "305SLV1"
+       ],
+       [
+        "Date",
+        "2025.12.9"
+       ],
+       [
+        "Temp.",
+        "20.4°C"
+       ],
+       [
+        "Humidity",
+        "70%"
+       ],
+       [
+        "Technician",
+        "Benson"
+       ],
+       [
+        "文件編號",
+        "01180507"
+       ]
+      ],
+      "header": 0,
+      "variant": "info",
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 11,
+      "row_height": "0.62cm",
+      "align": [
+       "left",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "9.83cm",
+      "11.01cm",
+      "3cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "時間",
+        "附著的材質數（3 分以上）"
+       ],
+       [
+        "3 sec",
+        {
+         "text": "4/30",
+         "tone": "key",
+         "font_size": 17
+        }
+       ],
+       [
+        "60 sec",
+        {
+         "text": "29/30",
+         "tone": "key",
+         "font_size": 17
+        }
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 12,
+      "header_height": "0.7cm",
+      "row_height": "0.95cm",
+      "vrules": [
+       1
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "12.68cm",
+      "11.01cm",
+      "4.6cm"
+     ],
+     "font_size": 10,
+     "color": "#595959",
+     "text": [
+      "分數 0–5 分：5 分最高、0 分最低；3 分以上算附著。",
+      "4/30、29/30＝附著的材質數／測試的材質數（紙本手寫的合計，和逐項分數核對一致）。",
+      "3 sec 達 3 分以上：Tyvek、PP Synthetic Paper、Kraft Paper、Copper paper。",
+      "60 sec 未達 3 分：PA board（0 分）。",
+      "紙本第 31–40 列空白。"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
     "標題": "測試總覽"
    },
    "extras": [
     {
      "box": [
       "2.05cm",
-      "3.95cm",
+      "3.9cm",
       "29.2cm",
-      "1.7cm"
+      "1.8cm"
      ],
      "table": {
       "rows": [
@@ -1672,15 +3121,18 @@
         "305SLV1",
         "2025.11.24",
         "Benson",
-        "Resolution：01180506｜Decap Time：01180505"
+        {
+         "text": "Resolution：01180506｜Decap Time：01180505｜Substrate：01180507",
+         "font_size": 11
+        }
        ]
       ],
       "col_widths": [
-       4.4,
-       4.4,
-       4.4,
-       4.4,
-       11.6
+       3.4,
+       3.4,
+       3.4,
+       3.4,
+       15.6
       ],
       "font_size": 12
      }
@@ -1688,9 +3140,9 @@
     {
      "box": [
       "2.05cm",
-      "6.1cm",
+      "5.85cm",
       "29.2cm",
-      "11.5cm"
+      "10.6cm"
      ],
      "table": {
       "rows": [
@@ -1785,24 +3237,95 @@
         "30%",
         "2025.11.27",
         "9"
+       ],
+       [
+        {
+         "text": "Working Frequency",
+         "rowspan": 2
+        },
+        {
+         "text": "3K–12K",
+         "rowspan": 2
+        },
+        "X1",
+        "8.47 V／1.9 μs",
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        "10"
+       ],
+       [
+        "U2 ProS＊",
+        "10.0 . 84 . 0.15 . 4＊",
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        "11"
+       ],
+       [
+        "Substrate",
+        "3 sec／60 sec",
+        "U2 ProS",
+        "12.0 . 84 . 0.15 . 4",
+        "20.4°C",
+        "70%",
+        "2025.12.9",
+        "12"
        ]
       ],
       "col_widths": [
-       6.4,
-       2.4,
-       3.0,
-       5.4,
-       3.3,
-       2.7,
+       6.7,
        3.6,
-       2.4
+       2.7,
+       4.7,
+       3.2,
+       2.5,
+       3.3,
+       2.5
       ],
       "font_size": 12,
-      "row_height": "1.05cm",
+      "row_height": "0.96cm",
       "vrules": [
        2
+      ],
+      "hrules": [
+       2,
+       8,
+       10
       ]
      }
+    },
+    {
+     "box": [
+      "2.05cm",
+      "16.6cm",
+      "29.2cm",
+      "1.5cm"
+     ],
+     "font_size": 10,
+     "color": "#595959",
+     "text": [
+      "Working Frequency 的紙本（掃描頁 10、11）只手寫了墨水名稱、噴印參數與機型，沒有記載日期、溫濕度、Cartridge、Technician 與文件編號。",
+      "＊紙本手寫的機型是「U2 S」；Fire Parameter 的第 2 位數字有塗改，判讀為「10.0」（其他 U2 ProS 表單是 12.0），待確認。"
+     ]
     }
    ]
   },
