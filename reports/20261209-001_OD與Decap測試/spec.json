@@ -14,6 +14,10 @@
    "wf_full": [
     "7.1cm",
     "1.0cm"
+   ],
+   "count": [
+    "5.4cm",
+    "2.7cm"
    ]
   }
  },
@@ -22,7 +26,7 @@
    "type": "封面",
    "fields": {
     "標題": "Sigma plus\n墨水測試報告",
-    "副標題": "Optical Density｜Decap Time｜Working Frequency｜Substrate\nCartridge 305SLV1｜Ink batch 2025.11.24\nTesting Date 2025.11.26–12.9｜Technician：Benson"
+    "副標題": "Optical Density｜Decap Time｜Working Frequency｜Substrate｜Continuous Printing\nCartridge 305SLV1｜Ink batch 2025.11.24\nTesting Date 2025.11.26–12.9｜Technician：Benson"
    }
   },
   {
@@ -36,7 +40,7 @@
       "2.05cm",
       "3.85cm",
       "29.2cm",
-      "11.4cm"
+      "11.0cm"
      ],
      "table": {
       "rows": [
@@ -73,7 +77,7 @@
         {
          "text": "0.94",
          "tone": "key",
-         "font_size": 18
+         "font_size": 17
         },
         {
          "text": "—",
@@ -92,7 +96,7 @@
         {
          "text": "0.87",
          "tone": "key",
-         "font_size": 18
+         "font_size": 17
         },
         {
          "text": "—",
@@ -111,12 +115,12 @@
         {
          "text": "30 MIN",
          "tone": "key",
-         "font_size": 18
+         "font_size": 17
         },
         {
          "text": "20 MIN",
          "tone": "key",
-         "font_size": 18
+         "font_size": 17
         },
         {
          "text": "—",
@@ -131,12 +135,12 @@
         {
          "text": "120 MIN",
          "tone": "key",
-         "font_size": 18
+         "font_size": 17
         },
         {
          "text": "30 MIN",
          "tone": "key",
-         "font_size": 18
+         "font_size": 17
         },
         {
          "text": "—",
@@ -151,12 +155,12 @@
         {
          "text": "120 MIN",
          "tone": "key",
-         "font_size": 18
+         "font_size": 17
         },
         {
          "text": "120 MIN",
          "tone": "key",
-         "font_size": 18
+         "font_size": 17
         },
         {
          "text": "—",
@@ -174,7 +178,7 @@
         {
          "text": "12K",
          "tone": "key",
-         "font_size": 18
+         "font_size": 17
         },
         {
          "text": "—",
@@ -183,7 +187,7 @@
         {
          "text": "9K",
          "tone": "key",
-         "font_size": 18
+         "font_size": 17
         }
        ],
        [
@@ -202,7 +206,7 @@
         {
          "text": "4/30",
          "tone": "key",
-         "font_size": 18
+         "font_size": 17
         },
         {
          "text": "—",
@@ -221,11 +225,53 @@
         {
          "text": "29/30",
          "tone": "key",
-         "font_size": 18
+         "font_size": 17
         },
         {
          "text": "—",
          "tone": "muted"
+        }
+       ],
+       [
+        {
+         "text": "Continuous Printing",
+         "rowspan": 2
+        },
+        {
+         "text": "最大計數",
+         "tone": "sub"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": "00135140",
+         "tone": "key",
+         "font_size": 17
+        }
+       ],
+       [
+        {
+         "text": "墨匣消耗重量",
+         "tone": "sub"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": "27.87",
+         "tone": "key",
+         "font_size": 17
         }
        ]
       ],
@@ -237,10 +283,10 @@
        5.9,
        5.9
       ],
-      "font_size": 14,
+      "font_size": 13,
       "header_font_size": 13,
-      "header_height": "0.8cm",
-      "row_height": "1.2cm",
+      "header_height": "0.75cm",
+      "row_height": "0.95cm",
       "vrules": [
        1,
        2,
@@ -250,16 +296,17 @@
       "hrules": [
        4,
        7,
-       8
+       8,
+       10
       ]
      }
     },
     {
      "box": [
       "2.05cm",
-      "15.25cm",
+      "15.0cm",
       "29.2cm",
-      "2.8cm"
+      "3.2cm"
      ],
      "font_size": 10,
      "color": "#595959",
@@ -268,6 +315,7 @@
       "Decap Time＝各測試判定為 OK 的最高 Testing Time（最長測到 120 MIN）。U2 ProS 高溫 35°C：1 MIN 紀錄為 NG，5–20 MIN 為 OK，30 MIN 起為 NG。",
       "Working Frequency＝QR code＋一維碼的等級達 B 以上的最高頻率（測試範圍 3K–12K）。",
       "Substrate＝附著分數 3 分以上的材質數／測試的材質數（0–5 分，5 分最高）。",
+      "Continuous Printing（35°C／50%、1S3P）：取樣的計數 00000038–00135140，紙本在 00055238 旁標註「擦拭」；墨匣重量 110.14 → 82.27（紙本沒有寫單位）。",
       "「—」＝這個機型沒有做這項測試。"
      ]
     }
@@ -3094,6 +3142,493 @@
   {
    "type": "表格頁",
    "fields": {
+    "標題": "Continuous Printing｜U2 Smart (1/2)"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "17.7cm",
+      "13.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "計數",
+        "噴印",
+        "計數",
+        "噴印"
+       ],
+       [
+        {
+         "text": "00000038",
+         "tone": "sub"
+        },
+        {
+         "page": 27,
+         "strip": 6,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00035118",
+         "tone": "sub"
+        },
+        {
+         "page": 24,
+         "strip": 9,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": "00010077",
+         "tone": "sub"
+        },
+        {
+         "page": 26,
+         "strip": 4,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00045043",
+         "tone": "sub"
+        },
+        {
+         "page": 23,
+         "strip": 9,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": "00020174",
+         "tone": "sub"
+        },
+        {
+         "page": 25,
+         "strip": 6,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": [
+          "00055205",
+          "擦拭前"
+         ],
+         "tone": "sub"
+        },
+        {
+         "page": 22,
+         "strip": 9,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": "00030108",
+         "tone": "sub"
+        },
+        {
+         "page": 24,
+         "strip": 3,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": [
+          "00055238",
+          "擦拭"
+         ],
+         "tone": "sub",
+         "color": "D7000F"
+        },
+        {
+         "page": 21,
+         "strip": 3,
+         "part": "full",
+         "size": "count"
+        }
+       ]
+      ],
+      "col_widths": [
+       2.75,
+       6.1,
+       2.75,
+       6.1
+      ],
+      "font_size": 13,
+      "header_font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "3.15cm",
+      "first_col": false,
+      "vrules": [
+       2
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "3.9cm",
+      "11.01cm",
+      "5.5cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "Sigma plus"
+       ],
+       [
+        "機型",
+        "U2 Smart"
+       ],
+       [
+        "Fire Parameter",
+        "10.0 . 84 . 0.15 . 4"
+       ],
+       [
+        "Cartridge",
+        "305SLV1"
+       ],
+       [
+        "Temperature",
+        "35°C"
+       ],
+       [
+        "Humidity",
+        "50%"
+       ],
+       [
+        "噴印筆數",
+        "1S3P（每一秒噴印 3 筆）"
+       ],
+       [
+        "取樣的計數",
+        "00000038–00135140"
+       ]
+      ],
+      "header": 0,
+      "variant": "info",
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 11,
+      "row_height": "0.62cm",
+      "align": [
+       "left",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "9.21cm",
+      "11.01cm",
+      "2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "墨匣初始重量",
+        "噴印結束後的重量",
+        "消耗重量"
+       ],
+       [
+        "110.14",
+        "82.27",
+        {
+         "text": "27.87",
+         "tone": "key",
+         "font_size": 17
+        }
+       ]
+      ],
+      "col_widths": [
+       3.67,
+       3.67,
+       3.67
+      ],
+      "font_size": 12,
+      "header_font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "0.95cm",
+      "first_col": false,
+      "vrules": [
+       2
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "11.11cm",
+      "11.01cm",
+      "5.6cm"
+     ],
+     "font_size": 10,
+     "color": "#595959",
+     "text": [
+      "每個圖形是同一個計數號碼重複 4 行；依計數由小到大排列（先左欄、再右欄）。",
+      "取樣 16 個：最小值為第一個、最大值為最後一個；紙本上旁邊寫了「擦拭」或「抽墨」的號碼與它前面的一個號碼必取；其餘在最小值與最大值之間平均分配。",
+      "紙本標註：00055238 旁標註「擦拭」（紅字）；00055205 是它前面的一個號碼。紙本沒有「抽墨」的標註。",
+      "圖形一律調整成相同大小（取樣時紙張移動的快慢不同，原本寬窄不一）。",
+      "重量照紙本寫，紙本沒有寫單位。"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "Continuous Printing｜U2 Smart (2/2)"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "17.7cm",
+      "13.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "計數",
+        "噴印",
+        "計數",
+        "噴印"
+       ],
+       [
+        {
+         "text": "00065628",
+         "tone": "sub"
+        },
+        {
+         "page": 20,
+         "strip": 5,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00105040",
+         "tone": "sub"
+        },
+        {
+         "page": 16,
+         "strip": 5,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": "00075133",
+         "tone": "sub"
+        },
+        {
+         "page": 19,
+         "strip": 9,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00115008",
+         "tone": "sub"
+        },
+        {
+         "page": 15,
+         "strip": 8,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": "00085082",
+         "tone": "sub"
+        },
+        {
+         "page": 18,
+         "strip": 8,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00125014",
+         "tone": "sub"
+        },
+        {
+         "page": 14,
+         "strip": 8,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": "00092956",
+         "tone": "sub"
+        },
+        {
+         "page": 17,
+         "strip": 8,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00135140",
+         "tone": "sub"
+        },
+        {
+         "page": 13,
+         "strip": 6,
+         "part": "full",
+         "size": "count"
+        }
+       ]
+      ],
+      "col_widths": [
+       2.75,
+       6.1,
+       2.75,
+       6.1
+      ],
+      "font_size": 13,
+      "header_font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "3.15cm",
+      "first_col": false,
+      "vrules": [
+       2
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "3.9cm",
+      "11.01cm",
+      "5.5cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "Sigma plus"
+       ],
+       [
+        "機型",
+        "U2 Smart"
+       ],
+       [
+        "Fire Parameter",
+        "10.0 . 84 . 0.15 . 4"
+       ],
+       [
+        "Cartridge",
+        "305SLV1"
+       ],
+       [
+        "Temperature",
+        "35°C"
+       ],
+       [
+        "Humidity",
+        "50%"
+       ],
+       [
+        "噴印筆數",
+        "1S3P（每一秒噴印 3 筆）"
+       ],
+       [
+        "取樣的計數",
+        "00000038–00135140"
+       ]
+      ],
+      "header": 0,
+      "variant": "info",
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 11,
+      "row_height": "0.62cm",
+      "align": [
+       "left",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "9.21cm",
+      "11.01cm",
+      "2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "墨匣初始重量",
+        "噴印結束後的重量",
+        "消耗重量"
+       ],
+       [
+        "110.14",
+        "82.27",
+        {
+         "text": "27.87",
+         "tone": "key",
+         "font_size": 17
+        }
+       ]
+      ],
+      "col_widths": [
+       3.67,
+       3.67,
+       3.67
+      ],
+      "font_size": 12,
+      "header_font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "0.95cm",
+      "first_col": false,
+      "vrules": [
+       2
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "11.11cm",
+      "11.01cm",
+      "5.6cm"
+     ],
+     "font_size": 10,
+     "color": "#595959",
+     "text": [
+      "每個圖形是同一個計數號碼重複 4 行；依計數由小到大排列（先左欄、再右欄）。",
+      "取樣 16 個：最小值為第一個、最大值為最後一個；紙本上旁邊寫了「擦拭」或「抽墨」的號碼與它前面的一個號碼必取；其餘在最小值與最大值之間平均分配。",
+      "紙本標註：00055238 旁標註「擦拭」（紅字）；00055205 是它前面的一個號碼。紙本沒有「抽墨」的標註。",
+      "圖形一律調整成相同大小（取樣時紙張移動的快慢不同，原本寬窄不一）。",
+      "重量照紙本寫，紙本沒有寫單位。"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
     "標題": "測試總覽"
    },
    "extras": [
@@ -3286,6 +3821,19 @@
         "70%",
         "2025.12.9",
         "12"
+       ],
+       [
+        "Continuous Printing",
+        "1S3P",
+        "U2 Smart",
+        "10.0 . 84 . 0.15 . 4",
+        "35°C",
+        "50%",
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        "13–27"
        ]
       ],
       "col_widths": [
@@ -3299,28 +3847,30 @@
        2.5
       ],
       "font_size": 12,
-      "row_height": "0.96cm",
+      "row_height": "0.88cm",
       "vrules": [
        2
       ],
       "hrules": [
        2,
        8,
-       10
+       10,
+       11
       ]
      }
     },
     {
      "box": [
       "2.05cm",
-      "16.6cm",
+      "16.55cm",
       "29.2cm",
-      "1.5cm"
+      "1.6cm"
      ],
      "font_size": 10,
      "color": "#595959",
      "text": [
-      "Working Frequency 的紙本（掃描頁 10、11）只手寫了墨水名稱、噴印參數與機型，沒有記載日期、溫濕度、Cartridge、Technician 與文件編號。"
+      "Working Frequency 的紙本（掃描頁 10、11）只手寫了墨水名稱、噴印參數與機型，沒有記載日期、溫濕度、Cartridge、Technician 與文件編號。",
+      "Continuous Printing 的紙本（掃描頁 13–27）是空白紙取樣，只在第一張手寫墨水名稱、噴印參數、卡匣型號、溫濕度、噴印筆數（1S3P）、機型與墨匣重量，沒有記載日期、Ink batch、Technician 與文件編號。"
      ]
     }
    ]
