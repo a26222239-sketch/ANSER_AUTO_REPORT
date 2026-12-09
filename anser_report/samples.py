@@ -316,10 +316,12 @@ def page_form() -> tuple[Image.Image, dict[str, list[int]]]:
 
 
 def draw_print_strip(page: Image.Image, x: int, y: int, swath: int = 100, solid_w: int = 82,
-                     missing: int = 0, partial: int = 0, angle: float = 0.0, seed: int = 0) -> dict[str, Any]:
+                     missing: int = 0, partial: int = 0, angle: float = 0.0, seed: int = 0,
+                     first_strength: float = 1.0) -> dict[str, Any]:
     """在頁面上畫一條噴嘴測試圖形：直線區 → 實心區塊 → 橫線區 → 噴嘴編號格線。
 
     ``missing``／``partial``：起噴時整條沒印出來、斷斷續續的直線數（Decap 測試停噴太久的樣子）。
+    ``first_strength``：第 1 條直線的濃度（1＝和其他直線一樣；0.75＝略淡但沒有斷開）。
     ``angle``：整條的傾斜角（度，正值＝右端較低），以實心區塊中心為軸。
     回傳各段的方框（轉正後的座標，也就是沒有傾斜時的位置）。
     """
@@ -344,7 +346,8 @@ def draw_print_strip(page: Image.Image, x: int, y: int, swath: int = 100, solid_
                     draw.rectangle([lx, pos, lx + 1, min(oy + height - 1, pos + seg)], fill=30)
                 pos += seg + int(rng.integers(2, 6))
             continue
-        draw.rectangle([lx, oy, lx + 1, oy + height - 1], fill=30)
+        tone = 30 if n or first_strength >= 1.0 else int(round(255 - 225 * first_strength))
+        draw.rectangle([lx, oy, lx + 1, oy + height - 1], fill=tone)
     sx = ox + lines_w + gap                               # 實心區塊
     draw.rectangle([sx, oy, sx + solid_w - 1, oy + height - 1], fill=70)
     hx0, hx1 = sx + solid_w + 4, sx + solid_w + hatch_end   # 橫線區：每條線由左到右降一個噴嘴

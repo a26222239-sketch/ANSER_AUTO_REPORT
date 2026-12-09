@@ -52,7 +52,9 @@ def _print_strip(strip: dict[str, Any]) -> None:
     front = strip["front"]["norm"] if strip.get("front") else "—"
     full = strip["full"]["norm"] if strip.get("full") else "—"
     tilt = f"｜傾斜 {strip['angle']:+.1f}°（切圖時自動轉正）" if strip.get("angle") else ""
-    print(f"    {strip['id']:<4} 噴印條   前段 {front}｜整條 {full}{tilt}"
+    check = strip.get("check") or {}
+    lines = f"\n         直線判定 {check['verdict']}：{check['reason']}" if check.get("verdict") else ""
+    print(f"    {strip['id']:<4} 噴印條   前段 {front}｜整條 {full}{tilt}{lines}"
           + ("".join(f"\n         ＊{note}" for note in strip.get("notes", []))))
 
 
@@ -295,7 +297,8 @@ def cmd_detect(cfg: Config, args: argparse.Namespace) -> int:
 
 def cmd_strips(cfg: Config, args: argparse.Namespace) -> int:
     from .overlay import contact_sheet
-    from .strips import PART_LABELS, detect_job_strips, normalize_part, render_strips, strip_image
+    from .strips import (PART_LABELS, detect_job_strips, normalize_part, render_line_checks, render_strips,
+                         strip_image)
 
     job = Job.resolve(cfg, args.report)
     pages = _pages_arg(job, args.page)
@@ -314,11 +317,16 @@ def cmd_strips(cfg: Config, args: argparse.Namespace) -> int:
                     cells.append((strip_image(job, img, index, record["id"], part)[0], f"p{index} {record['id']}"))
         if records:
             print(f"    偵測結果圖：{render_strips(job, index, job.work / 'strips' / f'p{index:03d}.png')}")
+            if args.lines:
+                path = render_line_checks(job, index, job.work / "strips" / f"lines_p{index:03d}.png")
+                print(f"    直線區放大圖：{path}")
     if part and cells:
         sheet = job.work / "strips" / f"sheet_{part}.png"
         contact_sheet(cells, thumb=520).save(sheet)
         print(f"「{PART_LABELS[part]}」總覽（依頁、依編號排列，方便比對切圖範圍是否一致）：{sheet}")
     print("規格寫法：{\"page\": 2, \"strip\": 3, \"part\": \"front\"}（front=前段、full=整條）")
+    print("直線判定只在紙本沒有圈選 OK／NG 時使用（有紀錄以紀錄為準）；「?」表示掃描圖上分不出來，"
+          "請加 --lines 輸出直線區放大圖來確認，仍無法確定就請使用者判定。")
     return 0
 
 
@@ -664,6 +672,8 @@ def build_parser() -> argparse.ArgumentParser:
     report_opt(p)
     p.add_argument("-p", "--page", help="頁碼，例如 1-3,5（預設全部）")
     p.add_argument("--part", help="另外輸出某一段的總覽圖：front=前段、full=整條、lines／solid／hatch／grid")
+    p.add_argument("--lines", action="store_true",
+                   help="另外輸出每頁的直線區放大圖（標上直線判定），用來確認第 1 條直線有沒有缺失或斷線")
 
     p = add("crops", cmd_crops, "列出目前的切圖並產生切圖總覽")
     report_opt(p)

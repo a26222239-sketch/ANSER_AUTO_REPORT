@@ -202,6 +202,56 @@ def test_crop_strip_front_and_full(strip_job):
     assert "rotated" not in front
 
 
+# ---------------------------------------------------------------- 直線區的判定
+def test_line_check_follows_the_recorded_verdicts(found):
+    """沒有圈選時的判定標準：第 1 條直線缺失或斷線＝NG；10 條直線都完整＝OK。"""
+    verdicts = [strip.check["verdict"] for strip in found]
+    assert verdicts == [row[1] for row in STRIP_ROWS]              # 和表單上圈選的結果一致
+    missing = found[MISSING].check
+    assert missing["first"] == "missing" and missing["strength"][0] < 0.25
+    assert "第 1 條直線" in missing["reason"]
+    for index in (0, 1, TILTED, SLIGHT, 5):                        # 歪的噴印條轉正後一樣量得到 10 條
+        check = found[index].check
+        assert check["states"] == ["complete"] * 10 and check["found"] == 10
+        assert all(0.85 <= value <= 1.2 for value in check["strength"])
+
+
+def _single_strip(**options):
+    from PIL import Image
+
+    page = Image.new("RGB", (1654, 500), (255, 255, 255))
+    draw_print_strip(page, 300, 200, seed=5, **options)
+    scan = np.asarray(scanify(page, angle=0.0, seed=4, border=False, jpeg_quality=90))
+    strips = st.find_strips(scan, dpi=200.0)
+    assert len(strips) == 1
+    return strips[0].check
+
+
+def test_line_check_grades_the_first_line():
+    assert _single_strip()["verdict"] == "OK"
+    broken = _single_strip(partial=1)                              # 第 1 條斷斷續續
+    assert broken["verdict"] == "NG" and broken["first"] in ("broken", "missing")
+    assert broken["states"][1:] == ["complete"] * 9
+    faint = _single_strip(first_strength=0.75)                     # 略淡但沒有斷開：掃描圖分不出來
+    assert faint["verdict"] == "?" and faint["first"] == "faint"
+    assert 0.65 <= faint["strength"][0] < 0.85 and "請放大確認" in faint["reason"]
+    gone = _single_strip(missing=1)                                # 第 1 條整條沒印
+    assert gone["verdict"] == "NG" and gone["first"] == "missing"
+    assert _single_strip(first_strength=0.4)["verdict"] == "NG"    # 淡到只剩一點點也算缺失
+
+
+def test_line_check_is_recorded_and_printed(strip_job, capsys):
+    cfg, job = strip_job
+    records = st.detect_job_strips(job)[1]
+    assert [r["check"]["verdict"] for r in records] == [row[1] for row in STRIP_ROWS]
+    assert main(["strips"]) == 0
+    out = capsys.readouterr().out
+    assert out.count("直線判定 OK") == 5 and "直線判定 NG：第 1 條直線幾乎沒有印出來" in out
+    assert main(["strips", "--lines"]) == 0 and "直線區放大圖" in capsys.readouterr().out
+    sheet = read_image(job.work / "strips" / "lines_p001.png")
+    assert sheet.shape[0] > 400 and sheet.shape[1] > 1200              # 六條排成兩列，放大三倍
+
+
 def test_crop_of_tilted_strip_is_rotated_and_same_size(strip_job):
     cfg, job = strip_job
     normal = make_crop(job, cfg, 1, strip=1, part="front")

@@ -46,6 +46,7 @@ DEFAULT_STYLE: dict[str, Any] = {
         "warn": {"color": "9C5700", "fill": "FFF2CC", "bold": True},
         "muted": {"color": "8C8C8C"},
         "accent": {"color": "D7000F", "bold": True},
+        "key": {"color": "D7000F", "bold": True},           # 結論數值（例如 Decap Time）：粗體＋品牌色
         "sub": {"fill": "F2F2F2", "bold": True},
     },
     "padding_x": "0.2cm",

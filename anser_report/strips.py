@@ -47,6 +47,18 @@ PART_LABELS = {
 DESKEW_MIN = 0.25       # 度：比這小的傾斜不轉（看不出來，重新取樣反而讓圖略為變軟）
 DESKEW_MAX = 10.0       # 度：比這大就不是「放歪了」，交給整頁的校正處理
 
+# ---- 直線區的判定（沒有圈選 OK／NG 時用）-----------------------------------
+# 使用者的判定標準（2026-12-09）：從左數來第 1 條直線有缺失或斷線＝NG；10 條直線都完整＝OK。
+# 濃度以「同一條噴印第 3–10 條直線」為 1。門檻用紙本有圈選的實際表單（54 條）校過：
+# 圈 NG 的第 1 條多半 ≤ 0.53、圈 OK 的 ≥ 0.75；0.65–0.85 之間兩種都有，掃描圖分不出來，回報「?」交給人看。
+LINE_COUNT = 10         # 直線區固定 10 條直線
+LINE_GAP = 0.93         # 最右邊那條直線到實心區塊的距離（以線距為單位）
+LINE_MISSING = 0.25     # 平均濃度低於這個比例：整條幾乎沒印出來
+LINE_BROKEN = 0.65      # 低於這個比例：明顯缺失
+LINE_FULL = 0.85        # 高於這個比例、而且沒有偏淡的段落：完整
+ROW_WEAK, ROW_GAP, ROW_HOLE = 0.60, 0.45, 0.30   # 逐列（沿著直線）的濃度比例：偏淡／斷開／空白
+LINE_STATES = {"complete": "完整", "faint": "偏淡", "broken": "缺失或斷線", "missing": "沒有印出來"}
+
 _ALIASES = {
     "前段": "front", "前面": "front", "整條": "full", "全部": "full", "all": "full",
     "直線": "lines", "直線區": "lines", "實心": "solid", "實心區塊": "solid",
@@ -70,6 +82,8 @@ class Strip:
     # 傾斜角（度，正值＝右端較低）。不為 0 時，以上方框都是「以 pivot 為軸轉正之後」的座標
     angle: float = 0.0
     pivot: tuple[float, float] | None = None
+    # 直線區的判定（見 check_lines）；沒有量時為 None
+    check: dict[str, Any] | None = None
 
     def box(self, part: str) -> Box | None:
         return getattr(self, part)
@@ -329,6 +343,146 @@ def _is_strip(strip: Strip) -> bool:
     return strip.hatch is not None or strip.grid is not None or strip.lines is not None
 
 
+def _smooth_rows(values: np.ndarray, size: int = 3) -> np.ndarray:
+    """沿著直線方向做移動平均（兩端以邊緣值補齊，才不會把頭尾誤判成偏淡）。"""
+    if len(values) < size:
+        return values
+    pad = size // 2
+    padded = np.concatenate([np.repeat(values[:1], pad), values, np.repeat(values[-1:], pad)])
+    return np.convolve(padded, np.ones(size) / size, mode="valid")
+
+
+def _line_state(strength: float, weak: float, gap: float, hole: bool, first: bool) -> str:
+    if strength < LINE_MISSING:
+        return "missing"
+    if strength < LINE_BROKEN or gap >= 0.08 or hole:
+        return "broken"
+    if not first:                       # 其他直線：只要沒有明顯斷開就算完整（有些直線本來就比較淡）
+        return "complete"
+    return "complete" if strength >= LINE_FULL and weak <= 0.05 else "faint"
+
+
+def check_lines(gray: np.ndarray, strip: Strip) -> dict[str, Any]:
+    """量直線區 10 條直線各自印得完不完整，並依判定標準給出 OK／NG／?。
+
+    ``gray`` 是整頁的灰階影像；歪的噴印條會先轉正再量。回傳::
+
+        {"verdict": "NG", "first": "broken", "states": [...10...], "strength": [...10...],
+         "weak": [...10...], "found": 10, "reason": "第 1 條直線缺失或斷線（濃度 53%…）"}
+
+    ``verdict`` 為 "?" 表示掃描圖上分不出來（第 1 條只是偏淡，或第 1 條完整但別條有問題），要由人放大確認。
+    """
+    solid = strip.solid
+    bw, bh = solid.w, solid.h
+    unknown = {"verdict": "?", "first": None, "states": [], "strength": [], "weak": [], "found": 0}
+    reach = int(round(1.12 * bw))
+    box = Box(max(0, solid.x0 - reach), solid.y0, solid.x0, solid.y1)
+    if box.w < 0.6 * bw or bh < 12:
+        return {**unknown, "reason": "直線區超出頁面，無法判定"}
+    patch = extract(gray, box, strip.pivot, strip.angle).astype(np.float32)
+    if patch.ndim == 3:
+        patch = patch.mean(axis=2)
+    paper = float(np.percentile(patch, 95))
+    dark = np.clip(paper - patch, 0.0, None)
+    inset = max(2, int(round(0.03 * bh)))
+    band = dark[inset:bh - inset, :max(1, box.w - 2)]          # 緊貼實心區塊的 2 像素不看
+    profile = band.mean(axis=0)
+    edge = box.w                                               # 實心區塊左緣在這張小圖裡的 x
+
+    # ---- 找出看得清楚的直線，推算線距，再排出 10 條直線各自的位置 ----------
+    top = float(np.sort(profile)[-max(3, len(profile) // 12):].mean()) if len(profile) else 0.0
+    floor = max(6.0, 0.3 * top)
+    peaks: list[int] = []
+    for x in range(1, len(profile) - 1):
+        if profile[x] >= floor and profile[x] >= profile[x - 1] and profile[x] > profile[x + 1]:
+            if peaks and x - peaks[-1] <= 3:
+                if profile[x] > profile[peaks[-1]]:
+                    peaks[-1] = x
+            else:
+                peaks.append(x)
+    if len(peaks) < 4:
+        return {**unknown, "found": len(peaks), "reason": "直線區看不到足夠的直線，無法判定（請放大確認）"}
+    gaps = np.diff(peaks)
+    pitch = float(np.median(gaps))
+    regular = [g for g in gaps if 0.75 * pitch <= g <= 1.25 * pitch]
+    pitch = float(np.mean(regular)) if regular else pitch
+    if not 0.06 * bw <= pitch <= 0.14 * bw:
+        return {**unknown, "found": len(peaks), "reason": "直線區的線距不像噴嘴測試圖形，無法判定（請放大確認）"}
+    anchor = peaks[-1]                                         # 最靠近實心區塊的那條
+    k0 = max(0, int(round((edge - anchor) / pitch - LINE_GAP)))   # 它右邊還缺了幾條（通常是 0）
+    assigned: dict[int, int] = {}                              # k（從實心區塊往左數，0 起算）→ x
+    for x in peaks:
+        k = k0 + int(round((anchor - x) / pitch))
+        if 0 <= k < LINE_COUNT and abs((anchor - x) - (k - k0) * pitch) <= 0.3 * pitch:
+            if k not in assigned or profile[x] > profile[assigned[k]]:
+                assigned[k] = x
+    if len(assigned) >= 2:                                     # 用找到的直線重新擬合位置與線距
+        ks = np.array(sorted(assigned), dtype=np.float64)
+        xs = np.array([assigned[int(k)] for k in ks], dtype=np.float64)
+        slope, origin = np.polyfit(ks, xs, 1)
+        if 0.8 * pitch <= -slope <= 1.2 * pitch:
+            pitch = float(-slope)
+        else:
+            origin = anchor + k0 * pitch
+    else:
+        origin = anchor + k0 * pitch
+    half = max(1, int(round(0.3 * pitch)))
+    centers: list[int] = []
+    for number in range(LINE_COUNT):                           # number 0＝最左邊（第 1 條）
+        k = LINE_COUNT - 1 - number
+        if k in assigned:
+            centers.append(assigned[k])
+            continue
+        x = int(round(origin - k * pitch))
+        a, b = max(0, x - half), min(len(profile), x + half + 1)
+        centers.append(a + int(np.argmax(profile[a:b])) if b > a else x)
+
+    # ---- 沿著每條直線逐列量濃度 ---------------------------------------------
+    w = max(1, int(round(0.2 * pitch)))
+    columns = []
+    for c in centers:
+        a, b = max(0, c - w), min(band.shape[1], c + w + 1)
+        columns.append(band[:, a:b].max(axis=1) if b > a else np.zeros(band.shape[0], np.float32))
+    per = np.stack(columns, axis=1)                            # (列數, 10)
+    reference = float(np.median(per[:, 2:]))                   # 第 3–10 條：起噴的問題影響不到的直線
+    if reference < 12:
+        return {**unknown, "found": len(assigned), "reason": "直線太淡，無法判定（請放大確認）"}
+    states, strength, weak = [], [], []
+    first_hole = False
+    for number in range(LINE_COUNT):
+        ratio = per[:, number] / reference
+        smooth = _smooth_rows(ratio)
+        s_mean = float(ratio.mean())
+        w_frac = float((smooth < ROW_WEAK).mean())
+        g_frac = float((smooth < ROW_GAP).mean())
+        hole = bool(smooth.min() < ROW_HOLE)
+        if number == 0:
+            first_hole = hole or g_frac >= 0.08
+        states.append(_line_state(s_mean, w_frac, g_frac, hole, first=number == 0))
+        strength.append(round(s_mean, 2))
+        weak.append(round(w_frac, 2))
+
+    first = states[0]
+    others_bad = [n + 1 for n, state in enumerate(states) if n and state != "complete"]
+    detail = f"濃度為其他直線的 {strength[0]:.0%}，{weak[0]:.0%} 的長度偏淡"
+    if first == "missing":
+        verdict, reason = "NG", f"第 1 條直線幾乎沒有印出來（濃度只有其他直線的 {strength[0]:.0%}）"
+    elif first == "broken":
+        verdict = "NG"
+        what = "有斷開的地方" if first_hole and strength[0] >= LINE_BROKEN else "有缺失"
+        reason = f"第 1 條直線{what}（{detail}）"
+    elif first == "complete" and not others_bad:
+        verdict, reason = "OK", "10 條直線都完整"
+    elif first == "faint":
+        verdict = "?"
+        reason = f"第 1 條直線偏淡但沒有明顯斷開（{detail}）；掃描圖上分不出來，請放大確認"
+    else:
+        verdict = "?"
+        reason = f"第 1 條直線完整，但第 {'、'.join(str(n) for n in others_bad)} 條有缺失或斷線；判定標準沒有涵蓋，請確認"
+    return {"verdict": verdict, "first": first, "states": states, "strength": strength, "weak": weak,
+            "found": len(assigned), "reason": reason}
+
+
 def strip_mask(ink: np.ndarray, strip: Strip) -> np.ndarray:
     """這條噴印條所用的墨跡遮罩：歪的就是轉正後的那一張。"""
     if not strip.angle or strip.pivot is None:
@@ -339,7 +493,8 @@ def strip_mask(ink: np.ndarray, strip: Strip) -> np.ndarray:
 def analyse(ink: np.ndarray, dpi: float = 300.0, gray: np.ndarray | None = None) -> list[Strip]:
     """找出一頁的噴印條並分段（還沒決定 front／full，見 :func:`regularize`）。
 
-    有給灰階影像 ``gray`` 時，歪的噴印條會先轉正再分段（紀錄在 ``angle``／``pivot``）。
+    有給灰階影像 ``gray`` 時，歪的噴印條會先轉正再分段（紀錄在 ``angle``／``pivot``），
+    並量直線區的 10 條直線（紀錄在 ``check``，見 :func:`check_lines`）。
     """
     strips: list[Strip] = []
     for solid in find_solids(ink, dpi):
@@ -355,6 +510,8 @@ def analyse(ink: np.ndarray, dpi: float = 300.0, gray: np.ndarray | None = None)
             if candidate is not None and _is_strip(candidate):
                 candidate.angle, candidate.pivot = float(angle), pivot
                 strip = candidate
+        if gray is not None:
+            strip.check = check_lines(gray, strip)
         strips.append(strip)
     return strips
 
@@ -504,6 +661,8 @@ def _record(strip: Strip, number: int, width: int, height: int) -> dict[str, Any
     if strip.angle and strip.pivot is not None:      # 方框是轉正後的座標；切圖時要用同一個角度轉正
         record["angle"] = round(strip.angle, 3)
         record["pivot"] = [round(strip.pivot[0], 1), round(strip.pivot[1], 1)]
+    if strip.check is not None:                      # 直線區的判定（沒有圈選 OK／NG 時參考）
+        record["check"] = strip.check
     return record
 
 
@@ -632,4 +791,55 @@ def render_strips(job: Job, page: int, out: Path, long_side: int = 2200) -> Path
         draw.text((tx, ty), label, fill=(255, 255, 255), font=font)
     out.parent.mkdir(parents=True, exist_ok=True)
     canvas.save(out)
+    return out
+
+
+def render_line_checks(job: Job, page: int, out: Path, scale: int = 3) -> Path | None:
+    """把某頁每條噴印條的直線區放大排成一張圖，標上編號與直線判定（綠＝OK、紅＝NG、橘＝?）。
+
+    用來目視確認「從左數來第 1 條直線有沒有缺失或斷線」：範圍是直線區應有的位置，
+    沒印出來的直線會是空白，右邊帶一小段實心區塊當作濃度的對照。
+    """
+    from PIL import Image, ImageDraw
+
+    from .overlay import get_font
+
+    records = job.page(page).get("strips") or []
+    if not records:
+        return None
+    img = job.load_page(page)
+    h, w = img.shape[:2]
+    font = get_font(18)
+    colors = {"OK": (0, 120, 60), "NG": (200, 0, 0), "?": (215, 120, 0)}
+    tiles = []
+    for record in records:
+        solid = Box.from_list(record["parts"]["solid"]["bbox"])
+        front = record.get("front")
+        left = Box.from_list(front["bbox"]).x0 if front else solid.x0 - int(1.1 * solid.w)
+        pad = max(3, int(0.05 * solid.h))
+        box = Box(max(0, left), solid.y0 - pad, solid.x0 + int(0.18 * solid.w), solid.y1 + pad).clip(w, h)
+        arr = extract(img, box, record.get("pivot"), float(record.get("angle") or 0.0))
+        tile = Image.fromarray(arr).convert("RGB")
+        tile = tile.resize((tile.width * scale, tile.height * scale), Image.LANCZOS)
+        verdict = (record.get("check") or {}).get("verdict") or "?"
+        canvas = Image.new("RGB", (tile.width + 16, tile.height + 42), "white")
+        canvas.paste(tile, (8, 36))
+        draw = ImageDraw.Draw(canvas)
+        draw.rectangle([0, 0, canvas.width, 30], fill=colors.get(verdict, colors["?"]))
+        draw.text((8, 5), f"p{page} {record['id']}   {verdict}", fill="white", font=font)
+        tiles.append(canvas)
+    per_row = min(5, len(tiles))
+    rows = [tiles[i:i + per_row] for i in range(0, len(tiles), per_row)]
+    width = max(sum(t.width for t in row) + 10 * (len(row) - 1) for row in rows)
+    height = sum(max(t.height for t in row) for row in rows) + 10 * (len(rows) - 1)
+    sheet = Image.new("RGB", (width, height), (235, 235, 235))
+    y = 0
+    for row in rows:
+        x = 0
+        for tile in row:
+            sheet.paste(tile, (x, y))
+            x += tile.width + 10
+        y += max(t.height for t in row) + 10
+    out.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(out)
     return out

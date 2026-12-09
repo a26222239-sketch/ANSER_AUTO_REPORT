@@ -130,6 +130,18 @@ def test_designed_look_replaces_the_template_style(project):
     assert border_of(table.cell(2, 1), "lnB") == ("7F7F7F", 1.0)                     # 表格最下緣
 
 
+def test_key_tone_marks_conclusion_values(project):
+    """結論數值（例如 Decap Time）：粗體加顏色，字級可以另外放大，底色不變。"""
+    rows = [["機型", "Decap Time"], ["X1", {"text": "60 MIN", "tone": "key", "font_size": 17}], ["U2 ProS", "30 MIN"]]
+    result, frame, _ = build_table(project, {"rows": rows, "font_size": 12})
+    assert not result.warnings
+    marked, plain = frame.table.cell(1, 1), frame.table.cell(2, 1)
+    run = run_of(marked)
+    assert run.font.bold and str(run.font.color.rgb) == "D7000F" and run.font.size.pt == 17
+    assert fill_of(marked) == fill_of(plain) == "FFFFFF"
+    assert not run_of(plain).font.bold and run_of(plain).font.size.pt == 12
+
+
 def test_merged_cells_and_vertical_rules(project):
     rows = [[{"text": "時間", "rowspan": 2}, {"text": "X1", "colspan": 2}, {"text": "U2", "colspan": 2}],
             ["噴印", "結果", "噴印", "結果"],
