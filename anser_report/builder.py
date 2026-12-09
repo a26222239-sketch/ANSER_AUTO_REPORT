@@ -301,11 +301,11 @@ class _Builder:
         if isinstance(ref, dict) and "path" in ref and "page" not in ref:
             ref = ref["path"]
         if isinstance(ref, dict):
-            if "page" not in ref or not ("region" in ref or "box" in ref):
-                self.problem(f"切圖需要 page 與 region（或 box）：{ref!r}")
+            if "page" not in ref or not ("region" in ref or "box" in ref or "strip" in ref):
+                self.problem(f"切圖需要 page 與 region（或 box、strip）：{ref!r}")
                 return None
             if self.job is None:
-                self.problem("規格使用了自動切圖 (page/region/box)，但沒有對應的報告工作區")
+                self.problem("規格使用了自動切圖 (page/region/box/strip)，但沒有對應的報告工作區")
                 return None
             try:
                 record = make_crop(self.job, self.cfg, int(ref["page"]), region=ref.get("region"),
@@ -313,7 +313,8 @@ class _Builder:
                                    snap=ref.get("snap", payload.get("snap")),
                                    pad=ref.get("pad", payload.get("pad")),
                                    enhance=ref.get("enhance", payload.get("enhance")),
-                                   cache=self.crop_cache)
+                                   cache=self.crop_cache,
+                                   strip=ref.get("strip"), part=ref.get("part"))
             except (JobError, ValueError) as exc:
                 self.problem(str(exc))
                 return None
@@ -371,6 +372,12 @@ class _Builder:
             x, y, w, h = _fit_box(image_w, image_h, left, top, width, height, align)
         else:
             x, y, w, h = left, top, width, height
+            if fit == "stretch" and width > 0 and height > 0:
+                ratio = (image_w / image_h) / (width / height)
+                limit = float(self.option("stretch_limit", 1.6))
+                if ratio > limit or ratio < 1 / limit:
+                    self.warn(f"圖片 {path.name} 的長寬比（{image_w / image_h:.2f}）與指定尺寸"
+                              f"（{width / height:.2f}）差很多，拉伸後會明顯變形；請確認切圖範圍或尺寸")
         stream, _, _ = self._embed_stream(path, w, h)
 
         is_picture_ph = placeholder is not None and hasattr(placeholder, "insert_picture")
@@ -488,6 +495,18 @@ class _Builder:
 
     def place_table(self, slide: Any, payload: dict[str, Any], box: tuple[int, int, int, int],
                     placeholder: Any | None = None) -> Any | None:
+        table = payload.get("table")
+        style = payload.get("style", table.get("style") if isinstance(table, dict) else None)
+        style = str(style or self.option("table_look", "designed")).lower()
+        if style not in ("designed", "template"):
+            self.problem(f"表格的 style 需為 designed（重新設計的樣式）或 template（母片內建樣式）：{style!r}")
+            return None
+        if style == "designed":
+            from .tables import render_table
+
+            if placeholder is not None:
+                placeholder._element.getparent().remove(placeholder._element)
+            return render_table(self, slide, payload, box, parse_length)
         rows = self._table_rows(payload)
         if rows is None:
             return None

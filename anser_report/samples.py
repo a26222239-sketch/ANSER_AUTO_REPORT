@@ -1,7 +1,8 @@
 """合成掃描檔產生器（測試與自我檢查用）。
 
-產生兩種常見的掃描頁——「報告頁」（照片、圖表、表格、印章、簽名）與「檢查表單」
-（整頁表格內嵌照片）——並模擬掃描的歪斜、雜訊、泛黃、陰影與黑邊。
+產生三種常見的掃描頁——「報告頁」（照片、圖表、表格、印章、簽名）、「檢查表單」
+（整頁表格內嵌照片）與「噴印測試表單」（每一列一條噴嘴測試圖形）——
+並模擬掃描的歪斜、雜訊、泛黃、陰影與黑邊。
 每一頁都附上各元素的真實位置 (truth)，讓測試可以驗證自動切圖的準確度。
 """
 
@@ -314,6 +315,133 @@ def page_form() -> tuple[Image.Image, dict[str, list[int]]]:
     return img, truth
 
 
+def draw_print_strip(page: Image.Image, x: int, y: int, swath: int = 100, solid_w: int = 82,
+                     missing: int = 0, partial: int = 0, angle: float = 0.0, seed: int = 0) -> dict[str, Any]:
+    """在頁面上畫一條噴嘴測試圖形：直線區 → 實心區塊 → 橫線區 → 噴嘴編號格線。
+
+    ``missing``／``partial``：起噴時整條沒印出來、斷斷續續的直線數（Decap 測試停噴太久的樣子）。
+    ``angle``：整條的傾斜角（度，正值＝右端較低），以實心區塊中心為軸。
+    回傳各段的方框（轉正後的座標，也就是沒有傾斜時的位置）。
+    """
+    rng = np.random.default_rng(seed)
+    margin = 60
+    grid_start, grid_end = int(round(1.37 * solid_w)), int(round(8.83 * solid_w))
+    hatch_end = int(round(1.32 * solid_w))
+    lines_w, gap = 74, 5
+    width, height = lines_w + gap + solid_w + grid_end, swath
+    patch = Image.new("L", (width + 2 * margin, height + 2 * margin), 255)
+    draw = ImageDraw.Draw(patch)
+    ox, oy = margin, margin
+    for n in range(10):                                   # 直線區：10 條細線
+        lx = ox + n * 8
+        if n < missing:
+            continue
+        if n < missing + partial:                         # 斷斷續續
+            pos = oy
+            while pos < oy + height:
+                seg = int(rng.integers(3, 9))
+                if rng.random() < 0.45:
+                    draw.rectangle([lx, pos, lx + 1, min(oy + height - 1, pos + seg)], fill=30)
+                pos += seg + int(rng.integers(2, 6))
+            continue
+        draw.rectangle([lx, oy, lx + 1, oy + height - 1], fill=30)
+    sx = ox + lines_w + gap                               # 實心區塊
+    draw.rectangle([sx, oy, sx + solid_w - 1, oy + height - 1], fill=70)
+    hx0, hx1 = sx + solid_w + 4, sx + solid_w + hatch_end   # 橫線區：每條線由左到右降一個噴嘴
+    third = max(1, (hx1 - hx0) // 3)
+    for row in range(0, height - 4, 5):
+        for step in range(3):
+            a, b = hx0 + step * third, hx1 - 1 if step == 2 else hx0 + (step + 1) * third
+            draw.rectangle([a, oy + row + step, b, oy + row + step + 1], fill=30)
+    draw.rectangle([hx1 - 2, oy, hx1 - 1, oy + height - 1], fill=30)
+    gx0, gx1 = sx + solid_w + grid_start, sx + solid_w + grid_end   # 噴嘴編號格線：斜的階梯
+    cells = 6
+    cell_w = (gx1 - gx0) // cells
+    small = _font(13)
+    for c in range(cells):
+        cx0 = gx0 + c * cell_w
+        cx1 = gx1 - 1 if c == cells - 1 else cx0 + cell_w
+        for r in range(6):
+            ly = oy + min(height - 2, r * (height - 2) // 5 + (c if 0 < r < 5 else 0))
+            draw.rectangle([cx0, ly, cx1, ly + 1], fill=30)
+            if r < 5:
+                draw.text((cx0 + 6, ly + 3), str(1 + c * 5 + r * 30), font=small, fill=30)
+        draw.rectangle([cx0, oy, cx0 + 1, oy + height - 1], fill=30)
+    draw.rectangle([gx1 - 2, oy, gx1 - 1, oy + height - 1], fill=30)
+
+    pivot = (sx + solid_w / 2.0, oy + height / 2.0)
+    arr = np.asarray(patch)
+    if abs(angle) > 1e-6:                                 # 正值＝右端較低＝畫面上順時針
+        matrix = cv2.getRotationMatrix2D(pivot, -angle, 1.0)
+        arr = cv2.warpAffine(arr, matrix, (patch.width, patch.height), flags=cv2.INTER_CUBIC,
+                             borderMode=cv2.BORDER_CONSTANT, borderValue=255)
+    px, py = x - margin, y - margin
+    region = np.asarray(page.crop((px, py, px + patch.width, py + patch.height)).convert("RGB")).copy()
+    region = np.minimum(region, arr[..., None])           # 疊上去：取較深的
+    page.paste(Image.fromarray(region), (px, py))
+    solid_x = x + lines_w + gap
+    return {
+        "lines": [x, y, x + lines_w, y + swath],
+        "solid": [solid_x, y, solid_x + solid_w, y + swath],
+        "hatch": [solid_x + solid_w + 4, y, solid_x + solid_w + hatch_end, y + swath],
+        "grid": [solid_x + solid_w + grid_start, y, solid_x + solid_w + grid_end, y + swath],
+        "front": [x, y, solid_x + solid_w + hatch_end, y + swath],
+        "full": [x, y, solid_x + solid_w + grid_end, y + swath],
+        "angle": angle,
+        "missing": missing + partial,
+    }
+
+
+STRIP_ROWS = [  # (列標題, 圈選結果, 噴印條參數)
+    ("BASELINE", "OK", {}),
+    ("1 MIN", "OK", {}),
+    ("5 MIN", "OK", {"angle": -1.5}),                      # 貼歪了：右端較高
+    ("10 MIN", "NG", {"missing": 4, "partial": 2}),       # 起噴缺線
+    ("15 MIN", "OK", {"angle": 0.8}),
+    ("20 MIN", "OK", {}),
+]
+
+
+def page_strips() -> tuple[Image.Image, list[dict[str, Any]]]:
+    """噴印測試表單：每一列是「時間｜噴印條｜OK／NG 圈選」。回傳 (頁面, 各噴印條的真實位置)。"""
+    img = Image.new("RGB", (PAGE_W, PAGE_H), (255, 255, 255))
+    draw = ImageDraw.Draw(img)
+    title_font, body, small = _font(60), _font(30), _font(26)
+    draw.text((640, 120), "Decap Time", font=title_font, fill=INK)
+    x0, x1 = 100, PAGE_W - 100
+    c1, c2 = 330, 1320
+    top = 240
+    draw.text((x0 + 16, top + 24), "Ink name：Sigma plus　　Fire Parameter：8.47V 1.9μs　　Temperature：35°C　　Humidity：50%",
+              font=small, fill=INK)
+    y = top + 90
+    draw.line([(x0, top), (x1, top)], fill=INK, width=3)
+    draw.line([(x0, y), (x1, y)], fill=INK, width=2)
+    for label, cx in (("Testing Time", x0 + 28), ("Test Pattern", c1 + 400), ("Conclusion", c2 + 40)):
+        draw.text((cx, y + 18), label, font=body, fill=INK)
+    y += 76
+    draw.line([(x0, y), (x1, y)], fill=INK, width=2)
+    truth: list[dict[str, Any]] = []
+    row_h = 172
+    for n, (label, verdict, options) in enumerate(STRIP_ROWS):
+        draw.text((x0 + 36, y + 66), label, font=body, fill=INK)
+        truth.append({**draw_print_strip(img, c1 + 50, y + 36, seed=n, **options), "label": label,
+                      "verdict": verdict})
+        draw = ImageDraw.Draw(img)
+        draw.text((c2 + 34, y + 66), "OK", font=body, fill=INK)
+        draw.text((c2 + 134, y + 66), "NG", font=body, fill=INK)
+        cx = c2 + (56 if verdict == "OK" else 156)
+        draw.ellipse([cx - 44, y + 52, cx + 44, y + 116], outline=(30, 40, 150), width=3)   # 手寫圈選
+        y += row_h
+        draw.line([(x0, y), (x1, y)], fill=INK, width=2)
+    bottom = y
+    for vx in (x0, c1, c2, x1):
+        draw.line([(vx, top if vx in (x0, x1) else top + 90), (vx, bottom)], fill=INK,
+                  width=3 if vx in (x0, x1) else 2)
+    draw.line([(x0, bottom), (x1, bottom)], fill=INK, width=3)
+    draw.text((x1 - 330, bottom + 20), "文件編號01180505", font=small, fill=INK)
+    return img, truth
+
+
 def scanify(img: Image.Image, angle: float = 1.2, seed: int = 0, border: bool = True,
             jpeg_quality: int = 72) -> Image.Image:
     """模擬掃描：泛黃紙色、照明不均、模糊、雜訊、歪斜、掃描黑邊與 JPEG 壓縮。"""
@@ -343,16 +471,21 @@ def scanify(img: Image.Image, angle: float = 1.2, seed: int = 0, border: bool = 
 
 
 def write_samples(outdir: str | Path, scanned: bool = True) -> dict[str, Any]:
-    """寫出範例掃描檔：``scan_sample.pdf``（兩頁）與 ``scan_form.jpg``（單頁影像）。"""
+    """寫出範例掃描檔：``scan_sample.pdf``（兩頁）、``scan_form.jpg``（單頁影像）與
+    ``scan_strips.png``（噴印測試表單）。"""
     out = Path(outdir)
     out.mkdir(parents=True, exist_ok=True)
     report, truth_report = page_report()
     form, truth_form = page_form()
+    strips, truth_strips = page_strips()
     if scanned:
         report_scan = scanify(report, angle=1.3, seed=1)
         form_scan = scanify(form, angle=-0.9, seed=2)
+        strips_scan = scanify(strips, angle=0.0, seed=3, border=False, jpeg_quality=90)
     else:
-        report_scan, form_scan = report, form
+        report_scan, form_scan, strips_scan = report, form, strips
+    strips_path = out / "scan_strips.png"
+    strips_scan.save(strips_path, dpi=(200, 200))
     pdf_path = out / "scan_sample.pdf"
     report_scan.save(pdf_path, "PDF", resolution=200.0, save_all=True, append_images=[form_scan])
     jpg_path = out / "scan_form.jpg"
@@ -364,9 +497,10 @@ def write_samples(outdir: str | Path, scanned: bool = True) -> dict[str, Any]:
     return {
         "pdf": pdf_path,
         "jpg": jpg_path,
+        "strips": strips_path,
         "clean_report": clean_report,
         "clean_form": clean_form,
-        "truth": {"report": truth_report, "form": truth_form},
+        "truth": {"report": truth_report, "form": truth_form, "strips": truth_strips},
     }
 
 

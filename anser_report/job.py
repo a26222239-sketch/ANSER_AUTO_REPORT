@@ -107,6 +107,17 @@ class Job:
             candidate = Path(ref)
             if not (candidate / "work" / "job.json").is_file():
                 candidate = cfg.reports_dir / ref
+            if not (candidate / "work" / "job.json").is_file() and cfg.reports_dir.is_dir():
+                # 只寫了編號的前半（例如 20261209-001）：只有一份報告符合時就用它
+                matches = sorted(
+                    p for p in cfg.reports_dir.iterdir()
+                    if p.name.startswith(ref) and (p / "work" / "job.json").is_file()
+                )
+                if len(matches) > 1:
+                    raise JobError(f"「{ref}」對應到多份報告，請寫完整的報告編號："
+                                   + "、".join(p.name for p in matches))
+                if matches:
+                    candidate = matches[0]
             job = cls.load(candidate)
         else:
             pointer = cfg.reports_dir / CURRENT_POINTER

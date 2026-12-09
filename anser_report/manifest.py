@@ -152,6 +152,8 @@ def write_manifest(job: Job, cfg: Config, copy_to: str | Path | None = None) -> 
             {"file": c["file"], "page": c["page"], "source_name": c.get("source_name"),
              "source_page": c.get("source_page"), "region": c.get("region"), "kind": c.get("kind"),
              "norm": c["norm"], "bbox": c["bbox"], "width": c["width"], "height": c["height"],
+             # 轉正過的切圖（歪的噴印條）：角度與轉軸；norm／bbox 是轉正之後的座標
+             **{key: c[key] for key in ("rotated", "pivot") if c.get(key)},
              "sha256": c["sha256"], "slides": used.get(c["file"], [])}
             for c in job.crops
         ],

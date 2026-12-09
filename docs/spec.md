@@ -31,7 +31,7 @@
 | `template` | 直接指定母片檔路徑（不透過報告格式時使用） |
 | `footer`、`date` | 頁尾文字、日期文字；有提供就會帶入版面上的頁尾／日期配置區 |
 | `metadata` | 文件屬性：`author`、`subject`、`keywords`、`category`、`comments` |
-| `options` | 只對這份報告生效的設定，鍵同 `anser.yaml` 的 `build`：`image_fit`、`image_max_dpi`、`text_fit`、`min_font_scale`、`remove_empty_placeholders`、`footers`、`source_notes` |
+| `options` | 只對這份報告生效的設定，鍵同 `anser.yaml` 的 `build`：`image_fit`、`image_max_dpi`、`text_fit`、`min_font_scale`、`remove_empty_placeholders`、`footers`、`source_notes`，以及表格與同類圖片尺寸用的 `image_sizes`、`table_style`、`table_look`、`stretch_limit`（見下方） |
 | `keep_template_slides` | `true` 時保留母片檔內原有的投影片（預設移除） |
 
 ## 投影片的三種寫法
@@ -101,8 +101,24 @@
 {"page": 3, "region": "F2"}                      // 用候選區塊編號（標記圖上的 F1、T1、B5…）
 {"page": 3, "region": "content"}                 // 整頁去掉頁邊空白；"page" 則是完整的一頁
 {"page": 3, "box": [120, 340, 560, 780]}         // 自訂千分座標 [x0, y0, x1, y1]，會自動貼齊內容邊界
+{"page": 2, "strip": 3, "part": "front"}         // 噴印條（噴嘴測試圖形）：第 2 頁第 3 條的「前段」
 {"image": "crops/自己準備的圖.png"}                // 既有的圖檔（相對於報告資料夾或專案根目錄）
 ```
+
+#### 噴印條（噴嘴測試圖形）
+
+`anser-report strips` 會找出每一頁的噴印條（由上到下編號 S1、S2…）並分成四段：
+直線區 `lines` → 實心區塊 `solid` → 橫線區 `hatch` → 噴嘴編號格線 `grid`。`part` 決定截取的範圍：
+
+| `part` | 範圍 | 用在 |
+|---|---|---|
+| `full`（預設） | 整條：直線區到噴嘴編號格線結束 | OD／Resolution |
+| `front` | 前段：直線區＋實心區塊＋橫線區，**不含**噴嘴編號格線 | Decap |
+| `lines`／`solid`／`hatch`／`grid` | 單獨一段 | 需要特寫時 |
+
+- 同一份報告的噴印條會互相校正：起噴缺線的那一條，範圍照樣補足到應有的位置（看得出哪裡沒印出來），不會被切短。
+- 歪掉的噴印條（另外貼上去的、進紙偏了的）會自動轉正再切。
+- 先看 `work/strips/pNNN.png`（偵測結果）與 `anser-report strips --part front` 產生的總覽，確認編號與範圍再寫進規格。
 
 圖片可加的選項：
 
@@ -121,12 +137,66 @@
 
 ```json
 {"table": [["項目", "結果"], ["外觀", "正常"], ["電壓", "218 V"]]}
-{"table": {"rows": [["項目", "結果"], ["外觀", "正常"]], "header": true, "col_widths": [2, 1], "font_size": 14}}
+{"table": {"rows": [["項目", "結果"], ["外觀", "正常"]], "col_widths": [2, 1], "font_size": 14}}
 ```
 
-- `header`（預設 `true`）：第一列套用表頭樣式。`col_widths`：各欄的相對寬度。
-- 用在 `clone` 的既有表格時：`start_row` 指定從第幾列開始填（`1` 表示保留原有的表頭列）；列數不足會自動增加，過多會刪除（`"resize": false` 可關閉）。
-- 想要「原樣呈現掃描檔上的表格」就用切圖（`{"page": N, "region": "T1"}`）；想要「可編輯、套用母片樣式的表格」才用 `table`。
+表格用**重新設計的樣式**畫（不是母片內建的表格樣式；母片的背景不動）：深色表頭＋表頭下方一條紅線、
+內文白底、列與列之間淺灰細線、預設不畫直線、第一欄是淺灰底粗體的「列標題」。
+產生的是原生的 PowerPoint 表格，文字可以直接在簡報裡改。
+
+| 選項 | 說明 |
+|---|---|
+| `rows` | 二維陣列。每一格可以是文字、`null`（空白）、`["第一行", "第二行"]`、帶選項的物件，或一張圖 |
+| `header` | 表頭有幾列（預設 `1`；`0` 或 `false`＝沒有表頭） |
+| `col_widths` | 全是數字＝比例（分滿 `box` 的寬）；帶單位的字串（`"3cm"`）＝絕對寬度 |
+| `row_height`、`header_height` | 內文列、表頭列的最小高度。文字換行或圖片比較高時會自動加高 |
+| `font_size`、`header_font_size` | 字級（pt），預設 12 |
+| `align` | 各欄的對齊：`"left"` 或 `["center", "left", …]`（預設置中） |
+| `first_col` | 第一欄是否當作列標題（預設 `true`） |
+| `variant` | `"info"`＝「欄位名稱｜內容」的資料表（第一欄是灰底的標籤），通常搭配 `"header": 0` |
+| `tones` | 依文字自動標色：`{"OK": "ok", "NG": "ng"}` |
+| `vrules` | 要畫直線的欄界：`true`＝全部，`[1, 3]`＝第 1、3 欄的左邊 |
+| `fill_height` | `true` 時把內文列平均撐滿 `box` 的高度 |
+| `table_align` | 表格比 `box` 窄時的位置：`left`（預設）／`center`／`right` |
+| `image_size`、`image_fit` | 這張表格裡圖片的預設尺寸與縮放方式（見下方） |
+| `style` | `"designed"`（預設）或 `"template"`（改用母片內建的表格樣式，此時只支援純文字） |
+
+**儲存格的寫法**
+
+```json
+"OK"                                              // 文字
+{"text": "高溫 35°C", "rowspan": 2}               // 往下合併兩列
+{"text": "X1（8.47 V／1.9 μs）", "colspan": 2}     // 往右合併兩欄
+{"text": "NG", "tone": "ng"}                      // 狀態標色
+{"text": "備註", "bold": true, "color": "#D7000F", "fill": "#FFF2CC", "align": "left", "font_size": 10}
+{"page": 2, "strip": 3, "part": "front", "size": "decap_front"}   // 圖片（切圖的寫法都可以用）
+```
+
+- 合併儲存格的寫法和 HTML 表格一樣：**被上方或左方的合併儲存格蓋住的位置不用寫**。
+- `tone`：`ok`（綠）、`ng`（紅）、`warn`（黃）、`muted`（灰字）、`accent`（品牌紅字）、`sub`（灰底粗體，小計列用）。
+
+**儲存格裡的圖片與「同類圖片一樣大」**
+
+在 `options.image_sizes` 幫每一類圖片取名字、定尺寸，儲存格用 `"size": "名稱"` 引用：
+
+```json
+"options": {"image_sizes": {"decap_front": ["3.9cm", "1.18cm"], "od_full": ["14.4cm", "1.35cm"]}}
+```
+
+- 指定了 `size` 的圖片會**直接調整成那個尺寸**（`fit` 預設 `stretch`），所以原本長短不一的同類噴印會一樣大。
+  和原圖的長寬比差太多（超過 `stretch_limit`，預設 1.6 倍）時會出現警告。要保持比例就加 `"fit": "contain"`。
+- 沒有指定 `size` 的圖片會等比例放進儲存格（四周留 `image_padding`）。
+- 圖片比儲存格大時會出現警告：加寬該欄或加高 `row_height`。
+
+**調整樣式**：報告格式的 `defaults.table_style`（或單份報告的 `options.table_style`）可以覆寫任何一項，例如
+`{"header": {"fill": "1F4E79"}, "header_rule": {"color": "FFC000", "width": 3}, "font_size": 11}`。
+可覆寫的鍵見 `anser_report/tables.py` 的 `DEFAULT_STYLE`。
+
+**其他**
+
+- 用在 `clone` 的既有表格時：`start_row` 指定從第幾列開始填（`1` 表示保留原有的表頭列）；列數不足會自動增加，過多會刪除（`"resize": false` 可關閉）。這種寫法沿用範例頁上原有的表格樣式。
+- 想要「原樣呈現掃描檔上的表格」就用切圖（`{"page": N, "region": "T1"}`）；想要「可編輯、整理過的表格」才用 `table`。
+- 文字在欄寬內放不下、會從單字中間拆行時，`build` 會提醒加寬該欄或縮小字級。
 
 ## `extras`：任意位置的內容
 

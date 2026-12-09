@@ -323,16 +323,19 @@ def crop_name(page: int, region: str | None, norm: Sequence[int]) -> str:
 def make_crop(job: Job, cfg: Config, page: int, region: str | None = None,
               box_norm: Sequence[float] | None = None, name: str | None = None,
               snap: bool | None = None, pad: float | None = None,
-              enhance: str | None = None, cache: dict[int, Any] | None = None) -> dict[str, Any]:
-    """切一張圖並登錄到工作區。``region`` 與 ``box_norm`` 擇一。
+              enhance: str | None = None, cache: dict[int, Any] | None = None,
+              strip: Any | None = None, part: str | None = None) -> dict[str, Any]:
+    """切一張圖並登錄到工作區。``region``、``box_norm``、``strip`` 三者擇一。
 
     * ``region``：候選區塊編號（F1、T2、B5…），或 ``page``（整頁）、``content``（去掉頁邊空白）。
     * ``box_norm``：自訂千分座標 [x0, y0, x1, y1]。
+    * ``strip``：噴印條編號（3 或 "S3"），搭配 ``part``：``full``＝整條（預設）、
+      ``front``＝前段（不含噴嘴編號格線），或單獨一段 ``lines``／``solid``／``hatch``／``grid``。
     * ``enhance``：``auto``（預設）＝紙張接近白色時把底色拉白，照片與色紙不處理；
       ``whiten``＝一律拉白；``none``＝完全保留掃描原貌。
     """
-    if (region is None) == (box_norm is None):
-        raise JobError("切圖需要指定 region（區塊編號）或 box（千分座標）其中之一")
+    if sum(value is not None for value in (region, box_norm, strip)) != 1:
+        raise JobError("切圖需要指定 region（區塊編號）、box（千分座標）或 strip（噴印條編號）其中之一")
     width, height = job.page_size(page)
     cache = cache if cache is not None else {}
     if page not in cache:
@@ -348,7 +351,17 @@ def make_crop(job: Job, cfg: Config, page: int, region: str | None = None,
     pad_value = float(cfg.get("crop.pad", 0.004)) if pad is None else float(pad)
     kind = "custom"
     region_id: str | None = None
-    if region is not None:
+    arr: np.ndarray | None = None
+    rotated = 0.0
+    pivot: list[float] | None = None
+    if strip is not None:
+        from .strips import strip_image, strip_record
+
+        # 範圍已由噴印條偵測決定；歪的噴印條在這裡一併轉正
+        arr, box, strip_id, part_key, rotated = strip_image(job, img, page, strip, part)
+        pivot = strip_record(job, page, strip).get("pivot") if rotated else None
+        kind, region_id, do_snap = "strip", f"{strip_id}-{part_key}", False
+    elif region is not None:
         key = region.strip()
         if key.lower() == "page":
             box, kind, region_id = Box(0, 0, width, height), "page", "page"
@@ -376,7 +389,7 @@ def make_crop(job: Job, cfg: Config, page: int, region: str | None = None,
     if do_snap:
         box = snap_page_box(img, box, grow=grow, pad=pad_value, mask=page_mask())
 
-    arr = np.ascontiguousarray(img[box.y0:box.y1, box.x0:box.x1])
+    arr = np.ascontiguousarray(img[box.y0:box.y1, box.x0:box.x1] if arr is None else arr)
     mode = str(enhance if enhance is not None else cfg.get("crop.enhance", "auto")).lower()
     if mode not in ("none", "auto", "whiten"):
         raise JobError(f"enhance 需為 none / auto / whiten：{mode!r}")
@@ -413,5 +426,10 @@ def make_crop(job: Job, cfg: Config, page: int, region: str | None = None,
         "enhance": applied,
         "sha256": sha256_file(path),
     }
+    if rotated:
+        # 轉正的角度（度，正值＝原本右端較低）；bbox／norm 是「以 pivot 為軸轉正之後」的座標
+        record["rotated"] = round(rotated, 3)
+        if pivot:
+            record["pivot"] = [round(float(pivot[0]), 1), round(float(pivot[1]), 1)]
     job.register_crop(record)
     return record

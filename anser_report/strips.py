@@ -1,0 +1,635 @@
+"""噴印條（測試圖形）偵測：找出頁面上每一條噴印圖形，並把它分段。
+
+ANSER 的噴嘴測試圖形由左到右是四段::
+
+    ┃┃┃┃┃┃┃┃┃┃  ████████  ≡≡≡≡≡≡≡≡≡≡  ┌─┬─┬─┬─┬─┬─┐
+    直線區 lines  實心 solid  橫線區 hatch  噴嘴編號格線 grid（標記圖上的 T 區塊）
+
+不同測試項目要截取的範圍不同（使用者 2026-12-09 的指示）：
+
+* ``full``  ＝整條（直線區到噴嘴編號格線）—— OD／Resolution 用
+* ``front`` ＝前段（直線區＋實心區塊＋橫線區，不含噴嘴編號格線）—— Decap 用
+
+做法：實心區塊是整條圖形裡最穩定的部分（所有噴嘴連續擊發），先用它當定位點，
+再沿著同一條水平帶，依每一直行的「墨跡比例」與「線條數」往左右分段。
+
+Decap 測試停噴越久，起噴的頭幾條直線越容易缺漏。若只看墨跡，缺漏的噴印條會被切得比較短，
+和其他條對不齊，也看不出「這裡本來應該有線」。所以各段的邊界會再用同一份報告裡
+其他噴印條的相對位置（以實心區塊寬度為單位）校正：墨跡不完整時補足到應有的範圍。
+
+另外貼上去或單獨掃描的噴印條常常是歪的：傾斜超過 ``DESKEW_MIN`` 度時，會以實心區塊中心為軸
+把它轉正後再分段，切圖時也用同一個角度轉正——整份報告的噴印條才會一樣平、一樣大。
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Sequence
+
+import cv2
+import numpy as np
+
+from .geometry import Box
+from .imgio import to_gray
+from .job import Job, JobError
+
+PARTS = ("lines", "solid", "hatch", "grid")
+VIEWS = ("front", "full") + PARTS
+PART_LABELS = {
+    "front": "前段（直線區＋實心區塊＋橫線區）",
+    "full": "整條",
+    "lines": "直線區",
+    "solid": "實心區塊",
+    "hatch": "橫線區",
+    "grid": "噴嘴編號格線",
+}
+DESKEW_MIN = 0.25       # 度：比這小的傾斜不轉（看不出來，重新取樣反而讓圖略為變軟）
+DESKEW_MAX = 10.0       # 度：比這大就不是「放歪了」，交給整頁的校正處理
+
+_ALIASES = {
+    "前段": "front", "前面": "front", "整條": "full", "全部": "full", "all": "full",
+    "直線": "lines", "直線區": "lines", "實心": "solid", "實心區塊": "solid",
+    "橫線": "hatch", "橫線區": "hatch", "格線": "grid", "ladder": "grid", "t": "grid",
+}
+
+
+@dataclass
+class Strip:
+    """一條噴印圖形。座標皆為頁面像素。"""
+
+    solid: Box
+    lines: Box | None = None
+    hatch: Box | None = None
+    grid: Box | None = None
+    front: Box | None = None
+    full: Box | None = None
+    notes: list[str] = field(default_factory=list)
+    # 以實心區塊寬度為單位的相對位置（供同報告的噴印條互相校正）
+    rel: dict[str, float] = field(default_factory=dict)
+    # 傾斜角（度，正值＝右端較低）。不為 0 時，以上方框都是「以 pivot 為軸轉正之後」的座標
+    angle: float = 0.0
+    pivot: tuple[float, float] | None = None
+
+    def box(self, part: str) -> Box | None:
+        return getattr(self, part)
+
+
+def ink_mask(img: np.ndarray) -> np.ndarray:
+    """墨跡遮罩（0/1）：比紙張明顯深，或明顯帶色（黃、青等淺色墨水也算）。"""
+    if img.ndim == 3:
+        low = img.min(axis=2)
+        high = img.max(axis=2)
+    else:
+        low = high = img
+    paper = float(np.percentile(high[:: max(1, high.shape[0] // 400), :: max(1, high.shape[1] // 400)], 90))
+    paper = max(paper, 120.0)
+    return (low.astype(np.float32) < 0.62 * paper).astype(np.uint8)
+
+
+def _runs(flags: np.ndarray) -> list[tuple[int, int]]:
+    """布林陣列中連續為真的區段 [(起, 迄))。"""
+    if flags.size == 0:
+        return []
+    padded = np.concatenate([[0], flags.astype(np.int8), [0]])
+    change = np.flatnonzero(np.diff(padded))
+    return [(int(change[i]), int(change[i + 1])) for i in range(0, len(change), 2)]
+
+
+def _merge(runs: Sequence[tuple[int, int]], gap: int) -> list[tuple[int, int]]:
+    out: list[tuple[int, int]] = []
+    for a, b in runs:
+        if out and a - out[-1][1] <= gap:
+            out[-1] = (out[-1][0], b)
+        else:
+            out.append((a, b))
+    return out
+
+
+def find_solids(ink: np.ndarray, dpi: float = 300.0) -> list[Box]:
+    """找實心區塊：填滿的深色矩形，邊長約 0.25–1.3 吋。回傳由上到下、由左到右排序的方框。"""
+    # 用「局部墨跡密度」找：實心區塊的密度接近 1（少數噴嘴不出墨劃出的細白線不影響），
+    # 橫線區約 0.3–0.6、直線區約 0.2–0.3，不會被誤認。
+    k = max(9, int(round(41 * dpi / 300.0))) | 1
+    density = cv2.boxFilter(ink.astype(np.float32), -1, (k, k), borderType=cv2.BORDER_CONSTANT)
+    core = (density >= 0.85).astype(np.uint8)
+    n, _, stats, _ = cv2.connectedComponentsWithStats(core, connectivity=8)
+    lo, hi = 0.22 * dpi, 1.35 * dpi
+    height, width = ink.shape
+    found: list[Box] = []
+    for i in range(1, n):
+        x0, y0, w, h, _ = (int(v) for v in stats[i])
+        x1, y1 = x0 + w, y0 + h
+        # 密度門檻讓核心比實際區塊小一圈：逐列／逐行往外推到墨跡結束
+        reach = k
+        for _ in range(reach):
+            if y0 > 0 and ink[y0 - 1, x0:x1].mean() >= 0.6:
+                y0 -= 1
+            else:
+                break
+        for _ in range(reach):
+            if y1 < height and ink[y1, x0:x1].mean() >= 0.6:
+                y1 += 1
+            else:
+                break
+        for _ in range(reach):
+            if x0 > 0 and ink[y0:y1, x0 - 1].mean() >= 0.6:
+                x0 -= 1
+            else:
+                break
+        for _ in range(reach):
+            if x1 < width and ink[y0:y1, x1].mean() >= 0.6:
+                x1 += 1
+            else:
+                break
+        w, h = x1 - x0, y1 - y0
+        if not (lo <= w <= hi and lo <= h <= hi) or not 0.4 <= w / h <= 2.5:
+            continue
+        if ink[y0:y1, x0:x1].mean() < 0.9:
+            continue
+        found.append(Box(x0, y0, x1, y1))
+    found.sort(key=lambda b: (b.y0, b.x0))
+    return found
+
+
+def _columns(ink: np.ndarray, band: tuple[int, int], x0: int, x1: int) -> tuple[np.ndarray, np.ndarray]:
+    """水平帶內每一直行的 (墨跡比例, 線條數)。"""
+    sub = ink[band[0]:band[1], x0:x1].astype(np.int8)
+    fill = sub.mean(axis=0) if sub.size else np.zeros(max(0, x1 - x0))
+    lines = (np.diff(sub, axis=0) == 1).sum(axis=0) + sub[0] if sub.shape[0] > 1 else sub.sum(axis=0)
+    return fill, lines
+
+
+def _segment(ink: np.ndarray, solid: Box) -> Strip:
+    """沿著實心區塊所在的水平帶，往右找橫線區、噴嘴編號格線，往左找直線區。"""
+    h, w = ink.shape
+    bw, bh = solid.w, solid.h
+    inset = max(2, int(0.04 * bh))
+    band = (solid.y0 + inset, solid.y1 - inset)
+    strip = Strip(solid=solid)
+    small_gap = max(3, int(0.3 * bw))           # 各段之間的間隙不會超過這個寬度
+    big_gap = max(small_gap + 1, int(0.45 * bw))   # 比這更寬的空白＝噴印條結束
+    dense = max(8.0, 0.07 * (band[1] - band[0]))   # 橫線區：一直行裡至少有這麼多條線
+
+    # ---- 右側：橫線區 → 噴嘴編號格線 -----------------------------------
+    right0 = solid.x1
+    right1 = min(w, solid.x1 + 14 * bw)
+    fill, lines = _columns(ink, band, right0, right1)
+    inked = _runs(fill >= 0.02)
+    hatch_runs = _merge(_runs((lines >= dense) & (fill < 0.9)), max(3, int(0.03 * bw)))
+    hatch_runs = [r for r in hatch_runs if r[1] - r[0] >= 0.35 * bw and r[0] <= small_gap]
+    cursor = 0
+    if hatch_runs:
+        a, b = hatch_runs[0]
+        # 橫線區兩端常有一條直線收邊：把緊鄰的墨跡一併算進來
+        for ia, ib in inked:
+            if ia <= a <= ib:
+                a = min(a, ia) if a - ia <= 4 else a
+            if ia < b <= ib and ib - b <= 4:
+                b = ib
+        strip.hatch = Box(right0 + a, solid.y0, right0 + b, solid.y1)
+        cursor = b
+    # 橫線區之後、隔一小段空白才開始的墨跡＝噴嘴編號格線；一路延伸到出現大片空白為止
+    rest = [r for r in inked if r[0] >= cursor + 1]
+    if rest and rest[0][0] - cursor <= small_gap:
+        ga, gb = rest[0]
+        for ra, rb in rest[1:]:
+            if ra - gb > big_gap:
+                break
+            gb = rb
+        if gb - ga >= 1.5 * bw:
+            strip.grid = Box(right0 + ga, solid.y0, right0 + gb, solid.y1)
+
+    # ---- 左側：直線區 ---------------------------------------------------
+    left0 = max(0, solid.x0 - 3 * bw)
+    fill, _ = _columns(ink, band, left0, solid.x0)
+    inked = _runs(fill >= 0.05)
+    edge = solid.x0 - left0
+    start = None
+    for a, b in reversed(inked):
+        gap = (edge if start is None else start) - b
+        if gap > (small_gap if start is None else big_gap):
+            break
+        if b - a > 0.3 * bw:                       # 不是細線（例如另一個實心區塊或表格線）：停
+            break
+        start = a
+    if start is not None and edge - start >= 0.2 * bw:
+        strip.lines = Box(left0 + start, solid.y0, solid.x0, solid.y1)
+
+    if strip.lines is not None:
+        strip.rel["left"] = (solid.x0 - strip.lines.x0) / bw
+    if strip.hatch is not None:
+        strip.rel["hatch_end"] = (strip.hatch.x1 - solid.x1) / bw
+    if strip.grid is not None:
+        strip.rel["grid_start"] = (strip.grid.x0 - solid.x1) / bw
+        strip.rel["grid_end"] = (strip.grid.x1 - solid.x1) / bw
+    return strip
+
+
+def rotate_about(arr: np.ndarray, pivot: Sequence[float], angle: float,
+                 interpolation: int = cv2.INTER_NEAREST, border: int = cv2.BORDER_CONSTANT) -> np.ndarray:
+    """以 ``pivot`` 為軸旋轉影像，把傾斜 ``angle`` 度（正值＝右端較低）的內容轉正。大小不變。"""
+    matrix = cv2.getRotationMatrix2D((float(pivot[0]), float(pivot[1])), float(angle), 1.0)
+    h, w = arr.shape[:2]
+    return cv2.warpAffine(arr, matrix, (w, h), flags=interpolation, borderMode=border)
+
+
+def to_page(points: Sequence[Sequence[float]], pivot: Sequence[float], angle: float) -> list[tuple[float, float]]:
+    """把「轉正後」座標系的點換回原本頁面上的位置。"""
+    matrix = cv2.getRotationMatrix2D((float(pivot[0]), float(pivot[1])), -float(angle), 1.0)
+    return [(float(matrix[0, 0] * x + matrix[0, 1] * y + matrix[0, 2]),
+             float(matrix[1, 0] * x + matrix[1, 1] * y + matrix[1, 2])) for x, y in points]
+
+
+def extract(img: np.ndarray, box: Box, pivot: Sequence[float] | None = None, angle: float = 0.0) -> np.ndarray:
+    """切出方框的影像；``angle`` 不為 0 時先以 ``pivot`` 為軸轉正（只處理方框附近，不必旋轉整頁）。"""
+    h, w = img.shape[:2]
+    box = box.clip(w, h)
+    if not angle or pivot is None:
+        return img[box.y0:box.y1, box.x0:box.x1]
+    far = max(abs(box.x0 - pivot[0]), abs(box.x1 - pivot[0]), abs(box.y0 - pivot[1]), abs(box.y1 - pivot[1]))
+    margin = int(np.ceil(far * abs(np.tan(np.radians(angle))))) + 6
+    roi = box.expand(margin).clip(w, h)
+    patch = rotate_about(np.ascontiguousarray(img[roi.y0:roi.y1, roi.x0:roi.x1]),
+                         (pivot[0] - roi.x0, pivot[1] - roi.y0), angle,
+                         interpolation=cv2.INTER_CUBIC, border=cv2.BORDER_REPLICATE)
+    return patch[box.y0 - roi.y0:box.y1 - roi.y0, box.x0 - roi.x0:box.x1 - roi.x0]
+
+
+def _edge_slope(gray: np.ndarray, xs: np.ndarray, y_edge: int, reach: int, half: float,
+                from_above: bool) -> float | None:
+    """實心區塊某一條水平邊的斜率（dy/dx）：每一直行找灰階穿過 ``half`` 的次像素位置，再擬合直線。"""
+    lo, hi = y_edge - reach, y_edge + reach
+    if lo < 0 or hi > gray.shape[0] or xs.size < 12:
+        return None
+    profile = gray[lo:hi, xs[0]:xs[-1] + 1].astype(np.float32)
+    if not from_above:
+        profile = profile[::-1]                             # 一律由紙走向墨
+    inked = profile < half
+    first = inked.argmax(axis=0)
+    ok = inked.any(axis=0) & (first > 0)
+    if int(ok.sum()) < 12:
+        return None
+    cols = np.flatnonzero(ok)
+    before, after = profile[first[cols] - 1, cols], profile[first[cols], cols]
+    pos = first[cols] - 1 + (before - half) / np.maximum(before - after, 1e-3)
+    y = lo + pos if from_above else hi - 1 - pos
+    x = xs[cols].astype(np.float64)
+    slope, offset = np.polyfit(x, y, 1)
+    residual = y - (slope * x + offset)
+    keep = np.abs(residual) <= max(0.75, 2.0 * float(residual.std()))
+    if int(keep.sum()) >= 12:
+        slope, offset = np.polyfit(x[keep], y[keep], 1)
+    return float(slope)
+
+
+def strip_angle(gray: np.ndarray, strip: Strip) -> float | None:
+    """噴印條長軸的傾斜角（度，正值＝右端較低）；量不準時回傳 None。
+
+    量實心區塊的上緣與下緣：它一定印得滿，邊緣又直，用灰階內插可以量到次像素。
+    橫線區與噴嘴編號格線的線條是設計成斜的（每條線由左到右差一個噴嘴），不能拿來量；
+    直線區的直線方向則可能和長軸不垂直（噴頭或掃描進紙有偏斜時），看起來明顯的是長軸歪不歪。
+    """
+    solid = strip.solid
+    reach = max(6, int(0.1 * solid.h))
+    inset = max(2, int(0.08 * solid.w))
+    xs = np.arange(solid.x0 + inset, solid.x1 - inset)
+    if xs.size < 12 or solid.h <= 4 * reach:
+        return None
+    inner = gray[solid.y0 + reach:solid.y1 - reach, xs[0]:xs[-1] + 1]
+    around = gray[max(0, solid.y0 - 4 * reach):solid.y1 + 4 * reach, max(0, solid.x0 - solid.w):solid.x1 + solid.w]
+    dark, paper = float(np.median(inner)), float(np.percentile(around, 95))
+    if paper - dark < 40:
+        return None
+    half = (dark + paper) / 2.0
+    top = _edge_slope(gray, xs, solid.y0, reach, half, from_above=True)
+    bottom = _edge_slope(gray, xs, solid.y1, reach, half, from_above=False)
+    if top is None or bottom is None:
+        return None
+    top, bottom = float(np.degrees(np.arctan(top))), float(np.degrees(np.arctan(bottom)))
+    if abs(top - bottom) > 0.35:                            # 上下緣說法不一：不可靠，寧可不轉
+        return None
+    return round((top + bottom) / 2.0, 2)
+
+
+def _solid_near(ink: np.ndarray, approx: Box, dpi: float) -> Box | None:
+    """在 ``approx`` 附近重新找實心區塊（轉正之後它的外框會略有不同）。"""
+    h, w = ink.shape
+    win = approx.expand(int(0.6 * max(approx.w, approx.h))).clip(w, h)
+    found = find_solids(np.ascontiguousarray(ink[win.y0:win.y1, win.x0:win.x1]), dpi)
+    if not found:
+        return None
+    cx, cy = (approx.x0 + approx.x1) / 2 - win.x0, (approx.y0 + approx.y1) / 2 - win.y0
+    best = min(found, key=lambda b: abs((b.x0 + b.x1) / 2 - cx) + abs((b.y0 + b.y1) / 2 - cy))
+    return Box(best.x0 + win.x0, best.y0 + win.y0, best.x1 + win.x0, best.y1 + win.y0)
+
+
+def _is_strip(strip: Strip) -> bool:
+    """確實是噴印條：右邊有橫線區或格線、或左邊有直線區。"""
+    return strip.hatch is not None or strip.grid is not None or strip.lines is not None
+
+
+def strip_mask(ink: np.ndarray, strip: Strip) -> np.ndarray:
+    """這條噴印條所用的墨跡遮罩：歪的就是轉正後的那一張。"""
+    if not strip.angle or strip.pivot is None:
+        return ink
+    return rotate_about(ink, strip.pivot, strip.angle)
+
+
+def analyse(ink: np.ndarray, dpi: float = 300.0, gray: np.ndarray | None = None) -> list[Strip]:
+    """找出一頁的噴印條並分段（還沒決定 front／full，見 :func:`regularize`）。
+
+    有給灰階影像 ``gray`` 時，歪的噴印條會先轉正再分段（紀錄在 ``angle``／``pivot``）。
+    """
+    strips: list[Strip] = []
+    for solid in find_solids(ink, dpi):
+        strip = _segment(ink, solid)
+        if not _is_strip(strip):
+            continue
+        angle = strip_angle(gray, strip) if gray is not None else None
+        if angle is not None and DESKEW_MIN <= abs(angle) <= DESKEW_MAX:
+            pivot = ((solid.x0 + solid.x1) / 2.0, (solid.y0 + solid.y1) / 2.0)
+            level = rotate_about(ink, pivot, angle)
+            again = _solid_near(level, solid, dpi)
+            candidate = _segment(level, again) if again is not None else None
+            if candidate is not None and _is_strip(candidate):
+                candidate.angle, candidate.pivot = float(angle), pivot
+                strip = candidate
+        strips.append(strip)
+    return strips
+
+
+def _median(values: Sequence[float]) -> float | None:
+    values = sorted(values)
+    return float(np.median(values)) if values else None
+
+
+def _rows_extent(ink: np.ndarray, x0: int, x1: int, y0: int, y1: int, reach: int) -> tuple[int, int]:
+    """在 [x0, x1) 範圍內，把上下邊界往外推到墨跡結束（最多 reach 像素，遇到空白列就停）。"""
+    h = ink.shape[0]
+    x0, x1 = max(0, x0), min(ink.shape[1], x1)
+    if x1 <= x0:
+        return y0, y1
+    rows = ink[:, x0:x1].mean(axis=1) >= 0.004
+
+    def grow(pos: int, step: int) -> int:
+        blank = 0
+        best = pos
+        for _ in range(reach):
+            nxt = pos + step
+            if not 0 <= nxt < h:
+                break
+            pos = nxt
+            if rows[pos]:
+                best, blank = pos, 0
+            else:
+                blank += 1
+                if blank >= 3:
+                    break
+        return best
+
+    return grow(y0, -1), grow(y1 - 1, +1) + 1
+
+
+def regularize(strips: Sequence[Strip], ink: np.ndarray, reference: dict[str, float] | None = None,
+               pad: float = 0.045) -> None:
+    """決定每條的 ``front``／``full`` 範圍。
+
+    ``reference`` 是同一份報告裡各段的相對位置中位數（見 :func:`reference_of`）。
+    直線區缺漏（比應有的短）或左側多帶到雜訊時，用它補足或修正。
+    """
+    reference = reference or reference_of(strips)
+    h, w = ink.shape
+    page_ink = ink
+    for strip in strips:
+        ink = strip_mask(page_ink, strip)
+        solid, bw, bh = strip.solid, strip.solid.w, strip.solid.h
+        margin = max(3, int(round(pad * bh)))
+        notes: list[str] = []
+
+        # 左邊界
+        own, ref = strip.rel.get("left"), reference.get("left")
+        if own is None and ref is None:
+            left = solid.x0
+            notes.append("找不到直線區")
+        elif ref is None:
+            left = solid.x0 - int(round(own * bw))
+        else:
+            if own is None or own < ref - 0.06:
+                notes.append("直線區不完整：已依同報告其他噴印條的位置補足左側範圍")
+                use = ref
+            elif own > ref * 1.2:
+                notes.append("直線區左側有額外墨跡：已依其他噴印條的位置排除")
+                use = ref
+            else:
+                use = max(own, ref)
+            left = solid.x0 - int(round(use * bw))
+        left = max(0, left - margin)
+
+        # 前段右邊界＝橫線區結束（不進入噴嘴編號格線）
+        own, ref = strip.rel.get("hatch_end"), reference.get("hatch_end")
+        front_right: int | None
+        if own is None and ref is None:
+            front_right = None
+            notes.append("找不到橫線區")
+        else:
+            if own is None or (ref is not None and abs(own - ref) > 0.12):
+                notes.append("橫線區不完整：已依其他噴印條的位置決定前段結束處")
+                own = ref
+            front_right = solid.x1 + int(round(own * bw))
+            gap_to_grid = None
+            start = strip.rel.get("grid_start", reference.get("grid_start"))
+            if start is not None:
+                gap_to_grid = solid.x1 + int(round(start * bw)) - front_right
+            extra = margin if gap_to_grid is None else max(0, min(margin, gap_to_grid // 2))
+            front_right = min(w, front_right + extra)
+
+        # 整條右邊界＝噴嘴編號格線結束
+        own, ref = strip.rel.get("grid_end"), reference.get("grid_end")
+        if own is None and ref is None:
+            full_right = front_right
+        else:
+            # 格線的右端有收邊的直線，墨跡範圍本身就可靠；只有找不到、或長得離譜（黏到旁邊的手寫字）才改用參考值
+            if own is None:
+                notes.append("找不到噴嘴編號格線：已依其他噴印條的位置決定整條的結束處")
+                own = ref
+            elif ref is not None and own > ref * 1.25:
+                notes.append("噴嘴編號格線右側有額外墨跡：已依其他噴印條的位置排除")
+                own = ref
+            full_right = min(w, solid.x1 + int(round(own * bw)) + margin)
+
+        reach = max(4, int(0.14 * bh))
+        if front_right is not None:
+            y0, y1 = _rows_extent(ink, left + margin, front_right, solid.y0, solid.y1, reach)
+            strip.front = Box(left, max(0, y0 - margin), front_right, min(h, y1 + margin))
+        if full_right is not None:
+            y0, y1 = _rows_extent(ink, left + margin, full_right - margin, solid.y0, solid.y1, reach)
+            strip.full = Box(left, max(0, y0 - margin), full_right, min(h, y1 + margin))
+        strip.notes = notes
+
+
+def reference_of(strips: Sequence[Strip]) -> dict[str, float]:
+    """一組噴印條各段相對位置的中位數（以實心區塊寬度為單位）。"""
+    out: dict[str, float] = {}
+    for key in ("left", "hatch_end", "grid_start", "grid_end"):
+        value = _median([s.rel[key] for s in strips if key in s.rel])
+        if value is not None:
+            out[key] = value
+    return out
+
+
+def find_strips(img: np.ndarray, dpi: float = 300.0, reference: dict[str, float] | None = None,
+                finish: bool = True) -> list[Strip]:
+    """找出頁面上所有噴印條（由上到下排序）。``finish=False`` 時只分段、不決定 front／full。"""
+    ink = ink_mask(img)
+    strips = analyse(ink, dpi, gray=to_gray(img))
+    if finish:
+        regularize(strips, ink, reference)
+    return strips
+
+
+# ---------------------------------------------------------------- 與工作區整合
+def _record(strip: Strip, number: int, width: int, height: int) -> dict[str, Any]:
+    def pack(box: Box | None) -> dict[str, Any] | None:
+        return None if box is None else {"bbox": box.as_list(), "norm": box.to_norm(width, height)}
+
+    record = {
+        "id": f"S{number}",
+        "front": pack(strip.front),
+        "full": pack(strip.full),
+        "parts": {name: pack(strip.box(name)) for name in PARTS},
+        "rel": {k: round(v, 4) for k, v in strip.rel.items()},
+        "notes": list(strip.notes),
+    }
+    if strip.angle and strip.pivot is not None:      # 方框是轉正後的座標；切圖時要用同一個角度轉正
+        record["angle"] = round(strip.angle, 3)
+        record["pivot"] = [round(strip.pivot[0], 1), round(strip.pivot[1], 1)]
+    return record
+
+
+def detect_job_strips(job: Job, pages: Sequence[int] | None = None) -> dict[int, list[dict[str, Any]]]:
+    """偵測報告各頁的噴印條並寫進 job.json（頁面紀錄的 ``strips``）。
+
+    各段的相對位置以整份報告所有噴印條的中位數為準，因此一律重算全部頁面；
+    ``pages`` 只決定回傳哪些頁。
+    """
+    indexes = [page["index"] for page in job.pages]
+    found: dict[int, list[Strip]] = {}
+    packed: dict[int, tuple[np.ndarray, int]] = {}          # 遮罩以位元壓縮暫存，頁數多也不佔記憶體
+    for index in indexes:
+        img = job.load_page(index)
+        ink = ink_mask(img)
+        dpi = float(job.page(index).get("dpi") or 300.0)
+        found[index] = analyse(ink, dpi, gray=to_gray(img))
+        if found[index]:
+            packed[index] = (np.packbits(ink, axis=1), ink.shape[1])
+    reference = reference_of([s for group in found.values() for s in group])
+    out: dict[int, list[dict[str, Any]]] = {}
+    for index in indexes:
+        if found[index]:
+            bits, columns = packed.pop(index)
+            regularize(found[index], np.unpackbits(bits, axis=1, count=columns), reference)
+        width, height = job.page_size(index)
+        records = [_record(s, n, width, height) for n, s in enumerate(found[index], start=1)]
+        job.page(index)["strips"] = records
+        out[index] = records
+    job.data["strip_reference"] = {k: round(v, 4) for k, v in reference.items()}
+    job.save()
+    wanted = set(pages) if pages else set(indexes)
+    return {index: records for index, records in out.items() if index in wanted}
+
+
+def normalize_part(part: str | None) -> str:
+    key = str(part or "full").strip().lower()
+    key = _ALIASES.get(key, key)
+    if key not in VIEWS:
+        raise JobError(f"噴印條的 part 需為 {' / '.join(VIEWS)}：{part!r}")
+    return key
+
+
+def strip_record(job: Job, page: int, strip: Any) -> dict[str, Any]:
+    """查出某頁某條噴印條的紀錄（還沒偵測過就先偵測）。"""
+    records = job.page(page).get("strips")
+    if records is None:
+        records = detect_job_strips(job, [page]).get(page, [])
+    text = str(strip).strip().upper().lstrip("S")
+    if not text.isdigit():
+        raise JobError(f"噴印條編號需為數字或 S1、S2…：{strip!r}")
+    number = int(text)
+    if not 1 <= number <= len(records):
+        raise JobError(f"第 {page} 頁沒有噴印條 S{number}（這一頁找到 {len(records)} 條）。"
+                       "請執行 `anser-report strips` 檢視偵測結果")
+    return records[number - 1]
+
+
+def strip_box(job: Job, page: int, strip: Any, part: str | None = None) -> tuple[Box, str, str]:
+    """查出某頁某條噴印條某一段的像素方框。回傳 (方框, 噴印條編號, 段名)。
+
+    噴印條是歪的（紀錄裡有 ``angle``）時，方框是轉正後的座標——切圖請用 :func:`strip_image`。
+    """
+    record = strip_record(job, page, strip)
+    key = normalize_part(part)
+    entry = record.get(key) if key in ("front", "full") else record["parts"].get(key)
+    if entry is None:
+        raise JobError(f"第 {page} 頁的噴印條 {record['id']} 沒有「{PART_LABELS[key]}」")
+    return Box.from_list(entry["bbox"]), record["id"], key
+
+
+def strip_image(job: Job, img: np.ndarray, page: int, strip: Any,
+                part: str | None = None) -> tuple[np.ndarray, Box, str, str, float]:
+    """切出噴印條的某一段（歪的會先轉正）。回傳 (影像, 方框, 噴印條編號, 段名, 轉正角度)。"""
+    record = strip_record(job, page, strip)
+    box, strip_id, key = strip_box(job, page, strip, part)
+    angle = float(record.get("angle") or 0.0)
+    h, w = img.shape[:2]
+    box = box.clip(w, h)
+    return extract(img, box, record.get("pivot"), angle), box, strip_id, key, angle
+
+
+# ---------------------------------------------------------------- 檢視圖
+_COLORS = {"lines": (0, 150, 80), "solid": (200, 0, 0), "hatch": (230, 130, 0), "grid": (30, 90, 220),
+           "front": (200, 0, 160), "full": (90, 90, 90)}
+
+
+def render_strips(job: Job, page: int, out: Path, long_side: int = 2200) -> Path:
+    """畫出某頁的噴印條偵測結果：各段的框（綠＝直線區、紅＝實心、橘＝橫線區、藍＝格線），
+    紫框＝前段 front，灰框＝整條 full，左側標出編號 S1、S2…"""
+    from PIL import Image, ImageDraw
+
+    from .overlay import get_font
+
+    img = job.load_page(page)
+    h, w = img.shape[:2]
+    scale = min(1.0, long_side / max(h, w))
+    canvas = Image.fromarray(img).convert("RGB").resize((int(w * scale), int(h * scale)))
+    draw = ImageDraw.Draw(canvas)
+    font = get_font(max(14, int(22 * scale / 0.6)), cjk=True)
+
+    for record in job.page(page).get("strips", []):
+        angle, pivot = float(record.get("angle") or 0.0), record.get("pivot")
+
+        def on_page(points: Sequence[Sequence[float]]) -> list[tuple[float, float]]:
+            return to_page(points, pivot, angle) if angle and pivot else [(float(x), float(y)) for x, y in points]
+
+        def rect(box: Sequence[int], color: tuple[int, int, int], width: int) -> None:
+            corners = on_page([(box[0], box[1]), (box[2], box[1]), (box[2], box[3]), (box[0], box[3])])
+            outline = [(x * scale, y * scale) for x, y in corners]
+            draw.line(outline + outline[:1], fill=color, width=width)
+
+        if record.get("full"):
+            rect(record["full"]["bbox"], _COLORS["full"], 2)
+        for name in PARTS:
+            entry = record["parts"].get(name)
+            if entry:
+                rect(entry["bbox"], _COLORS[name], 2)
+        if record.get("front"):
+            rect(record["front"]["bbox"], _COLORS["front"], 3)
+        anchor = (record.get("full") or record.get("front") or record["parts"]["solid"])["bbox"]
+        label = record["id"] + ("＊" if record.get("notes") else "")
+        ax, ay = on_page([(anchor[0], (anchor[1] + anchor[3]) / 2)])[0]
+        tx, ty = ax * scale - font.size * 2.6, ay * scale - font.size / 2
+        draw.rectangle([tx - 3, ty - 2, tx + font.size * 2.3, ty + font.size + 4], fill=(200, 0, 160))
+        draw.text((tx, ty), label, fill=(255, 255, 255), font=font)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(out)
+    return out

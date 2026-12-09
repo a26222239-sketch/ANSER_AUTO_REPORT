@@ -48,6 +48,14 @@ def _single_page(job: Job, text: str | None) -> int:
     return pages[0]
 
 
+def _print_strip(strip: dict[str, Any]) -> None:
+    front = strip["front"]["norm"] if strip.get("front") else "—"
+    full = strip["full"]["norm"] if strip.get("full") else "—"
+    tilt = f"｜傾斜 {strip['angle']:+.1f}°（切圖時自動轉正）" if strip.get("angle") else ""
+    print(f"    {strip['id']:<4} 噴印條   前段 {front}｜整條 {full}{tilt}"
+          + ("".join(f"\n         ＊{note}" for note in strip.get("notes", []))))
+
+
 def _print_pages(job: Job, pages: list[int] | None = None) -> None:
     for page in job.pages:
         if pages is not None and page["index"] not in pages:
@@ -69,6 +77,8 @@ def _print_pages(job: Job, pages: list[int] | None = None) -> None:
         figures = [r for r in page.get("regions", []) if r["type"] != "text"]
         for region in figures:
             print(f"    {region['id']:<4} {region['kind']:<8} 千分座標 {region['norm']}")
+        for strip in page.get("strips", []):
+            _print_strip(strip)
         print(f"    標記圖：{job.view_path(page['index'])}")
 
 
@@ -283,6 +293,35 @@ def cmd_detect(cfg: Config, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_strips(cfg: Config, args: argparse.Namespace) -> int:
+    from .overlay import contact_sheet
+    from .strips import PART_LABELS, detect_job_strips, normalize_part, render_strips, strip_image
+
+    job = Job.resolve(cfg, args.report)
+    pages = _pages_arg(job, args.page)
+    found = detect_job_strips(job, pages)
+    part = normalize_part(args.part) if args.part else None
+    cells: list[tuple[Any, str]] = []
+    for index in pages:
+        records = found.get(index, [])
+        print(f"第 {index} 頁｜噴印條 {len(records)} 條")
+        img = job.load_page(index) if part and records else None
+        for record in records:
+            _print_strip(record)
+            if img is not None:
+                entry = record.get(part) if part in ("front", "full") else record["parts"].get(part)
+                if entry:
+                    cells.append((strip_image(job, img, index, record["id"], part)[0], f"p{index} {record['id']}"))
+        if records:
+            print(f"    偵測結果圖：{render_strips(job, index, job.work / 'strips' / f'p{index:03d}.png')}")
+    if part and cells:
+        sheet = job.work / "strips" / f"sheet_{part}.png"
+        contact_sheet(cells, thumb=520).save(sheet)
+        print(f"「{PART_LABELS[part]}」總覽（依頁、依編號排列，方便比對切圖範圍是否一致）：{sheet}")
+    print("規格寫法：{\"page\": 2, \"strip\": 3, \"part\": \"front\"}（front=前段、full=整條）")
+    return 0
+
+
 def cmd_crop(cfg: Config, args: argparse.Namespace) -> int:
     from .crop import make_crop
     from .pipeline import render_crops_sheet
@@ -296,8 +335,10 @@ def cmd_crop(cfg: Config, args: argparse.Namespace) -> int:
         targets = [{"region": r.strip()} for r in args.region.split(",") if r.strip()]
     if box is not None:
         targets.append({"box_norm": box})
+    if args.strip:
+        targets += [{"strip": t.strip(), "part": args.part} for t in args.strip.split(",") if t.strip()]
     if not targets:
-        raise JobError("請指定 --region（可用逗號列出多個）或 --box x0,y0,x1,y1")
+        raise JobError("請指定 --region（可用逗號列出多個）、--box x0,y0,x1,y1 或 --strip（噴印條編號）")
     cache: dict[int, Any] = {}
     for target in targets:
         record = make_crop(job, cfg, index, name=args.name if len(targets) == 1 else None,
@@ -608,12 +649,21 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-p", "--page", help="頁碼")
     p.add_argument("--region", help="區塊編號（可逗號列出多個）；page=整頁、content=去除頁邊")
     p.add_argument("--box", help="千分座標 x0,y0,x1,y1")
+    p.add_argument("--strip", help="噴印條編號（可逗號列出多個，例如 1,2 或 S3）；先執行 strips 看編號")
+    p.add_argument("--part", default="full",
+                   help="噴印條要取哪一段：full=整條（預設）、front=前段（不含噴嘴編號格線）、"
+                        "lines／solid／hatch／grid=單獨一段")
     p.add_argument("--name", help="輸出檔名（不含副檔名）")
     p.add_argument("--snap", action="store_true", help="強制貼齊內容邊界")
     p.add_argument("--no-snap", action="store_true", help="不貼齊，完全依指定座標")
     p.add_argument("--pad", type=float, help="貼齊後的留白（佔頁面長邊比例）")
     p.add_argument("--enhance", choices=["none", "auto", "whiten"],
                    help="auto = 紙張接近白色時把底色拉白（預設）；whiten = 一律拉白；none = 保留原貌")
+
+    p = add("strips", cmd_strips, "找出各頁的噴印條（測試圖形）並分段：直線區／實心區塊／橫線區／噴嘴編號格線")
+    report_opt(p)
+    p.add_argument("-p", "--page", help="頁碼，例如 1-3,5（預設全部）")
+    p.add_argument("--part", help="另外輸出某一段的總覽圖：front=前段、full=整條、lines／solid／hatch／grid")
 
     p = add("crops", cmd_crops, "列出目前的切圖並產生切圖總覽")
     report_opt(p)

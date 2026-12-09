@@ -22,8 +22,17 @@ anser-report doctor      # 套件、LibreOffice、中文字型、已匯入的報
   圖表文字、文字頁、表格頁、強調重點頁1–2、結束。欄位名稱是中文（標題、內文、圖片…）。
   選版面前先看 `templates/ANSER公司範本/layouts/Lxx.png`。
 - 頁尾標語與頁碼由範本決定，會自動帶入，不必在規格裡寫。
-- **報告固定有哪些頁、順序、每種內容用哪個版面，使用者尚未說明**（待確認事項列在 `format.yaml` 末尾）。
-  做第一份正式報告前先問清楚，確認後寫進 `format.yaml` 的 `rules`，不要自行假設。
+- **使用者已確認的規則**（2026-12-09；全文在 `format.yaml` 的 `rules`）：
+  - 每種測試項目的內容不同，**不要用同一種版面硬套所有測試項目**；依項目微調，但呈現的邏輯要一致。
+  - **盡可能把紙本上有用的資訊都擷取到報告裡**（測試條件、日期、參數、結果、手寫標註）。
+  - Decap 分高溫／室溫／低溫，**依紙本上記載的溫度判定**。
+  - 噴印圖形：**OD 截整個測試圖形；Decap 只截前段，後面的噴嘴編號格線（標記圖上的 T 區域）不截**。
+  - **相同類型的噴印，在報告上一律調整成相同大小**。
+  - **表格不用範本內建的樣式**，改用重新設計的樣式；背景圖不變。
+- **尚未確認的事項**列在 `format.yaml` 末尾（固定頁序、同類噴印的固定尺寸、Decap 的排法、要不要下結論與依據、
+  封面寫法、高溫／室溫／低溫的界線…）。第一份試做報告是 `reports/20261209-001_OD與Decap測試/`
+  （使用者：「先藉由這個案例來確定報告呈現方式跟資訊」）。使用者回覆後，把確認的內容寫進 `rules`；
+  還沒確認的不要當成規則沿用——試做報告的排法與尺寸只是提案。
 - 使用者的做法（2026-12-01）：會提供「測試表單＋對應做好的 PPT」當範例，要機器人從中學會怎麼剪圖、
   怎麼設計表格、怎麼比較或下結論，再寫成規則。收到後照下面「學習報告邏輯」一節處理。
 
@@ -102,6 +111,7 @@ anser-report doctor      # 套件、LibreOffice、中文字型、已匯入的報
    - 小字、表格數字、手寫、印章文字一定要放大再讀：
      `anser-report zoom -p N --region T1`、`anser-report zoom -p N --box x0,y0,x1,y1`、`anser-report tiles -p N`
    - PDF 若有文字層（`anser-report text -p N`），以文字層核對數字與專有名詞。
+   - 表單上有一條一條的噴印（噴嘴測試圖形）時：`anser-report strips`，做法見「噴印測試表單」一節。
 3. **規劃**：依 `format.yaml` 的 `slide_types` 與 `rules` 決定頁序與每頁內容，寫成 `reports/<報告編號>/spec.json`。
    寫法見 `docs/spec.md`；可用的類型與欄位：`anser-report template show`。
 4. **產生並檢查**：`anser-report build`，然後**一定要看**：
@@ -119,8 +129,40 @@ anser-report doctor      # 套件、LibreOffice、中文字型、已匯入的報
   座標從標記圖或放大圖的尺規讀取即可，不必很準——系統會自動貼齊內容邊界：
   落在空白就往內縮、切到字或圖就往外擴、在表格裡就貼齊格線、切儲存格裡的印章或照片會自動去掉格線。
 - 貼齊結果不如預期時：換一組座標，或加 `"snap": false` 完全依座標裁切。
-- 表格要「原樣呈現」用切圖；要「可編輯、套母片樣式」才用 `{"table": [[…]]}` 重打內容（重打時逐格核對）。
+- 表格要「原樣呈現」用切圖；要「可編輯、整理過」才用 `{"table": {…}}` 重打內容（重打時逐格核對；見「表格要領」）。
+- 噴印條不要用千分座標或 T／F 候選框去切：用 `{"page": N, "strip": K, "part": …}`，範圍與大小才會每一條都一致。
 - 掃描底色會自動拉白（照片、色紙除外）；要保留原貌加 `"enhance": "none"`。
+
+## 噴印測試表單（OD／Resolution、Decap Time…）
+
+表單上一條一條的噴印是 ANSER 的噴嘴測試圖形：**直線區 → 實心區塊 → 橫線區 → 噴嘴編號格線**
+（最後這一段在標記圖上會被框成藍色的 T）。
+
+1. `anser-report strips`：找出每頁的噴印條（由上到下 S1、S2…）並分段。**一定要看** `work/strips/pNNN.png`，
+   確認每一條都找到、分段正確；加 `--part front`（或 `full`）會另外輸出切好的總覽 `work/strips/sheet_<part>.png`。
+2. 規格裡用 `{"page": 2, "strip": 3, "part": "front"}` 引用：
+   - **OD／Resolution → `"part": "full"`（整條）；Decap → `"part": "front"`（前段，不含噴嘴編號格線）。**
+   - 同一份報告的噴印條會互相校正範圍：起噴缺線（NG）的那一條照應有的範圍切，沒印出來的地方留白——
+     這正是要給人看的，**不要**改用手動座標把它切短。
+   - 歪的噴印條（另外貼上的、進紙偏了的）會自動轉正；`strips` 的輸出會註明傾斜角度。
+3. **同類噴印一樣大**：在 `options.image_sizes` 定義名稱與尺寸（例如 `"decap_front": ["3.9cm", "1.18cm"]`），
+   表格儲存格用 `"size": "decap_front"` 引用。不同機型的噴印原本長短不一，指定尺寸後會直接調成一樣大。
+4. 表單上要讀的資訊（放大後逐字核對）：表頭的 Ink name、Cartridge、Ink batch、Testing date、Temperature、Humidity、
+   Technician、機型與 Fire Parameter；每一列的 Testing time 與 **Conclusion 欄圈選的 OK／NG**；OD 的 C／M／Y／K 數值；
+   沒有填寫的列；另外貼上或夾帶的補充噴印與手寫標註。
+5. **OK／NG 只照紙本圈選的寫**，不要看噴印的樣子自己判定；紙本沒有圈選的（例如補充噴印）就不標，交付時說明。
+6. 一份掃描檔常含好幾種測試（OD、Decap 高溫／室溫／低溫、不同機型）：先整理出「哪一頁是什麼測試、什麼條件、哪個機型」，
+   再決定每種測試怎麼呈現；Decap 是高溫、室溫還是低溫，看表頭記載的溫度。
+
+## 表格要領
+
+- 表格用 `{"table": {…}}`（寫法見 `docs/spec.md`）。預設就是重新設計的樣式：深色表頭、紅色分隔線、淺灰列線、
+  第一欄為列標題；不要用範本內建的表格樣式。
+- 多層表頭用 `"header": 2` 加 `rowspan`／`colspan`；OK／NG 用 `"tones": {"OK": "ok", "NG": "ng"}` 自動標色；
+  分組之間用 `vrules` 畫直線；「欄位名稱｜內容」的資料表用 `"variant": "info"`。
+- 一頁放好幾個表格時，主要的放在版面的表格欄位，其餘用 `extras` 加 `box` 指定位置。
+- 儲存格裡的圖片是依事先算好的列高擺放的。`build` 提醒「…在欄寬內放不下，會從字的中間拆行」或
+  「表格比指定的範圍高」時，調整 `col_widths`、字級或 `row_height` 直到沒有警告，**否則圖片可能對不上列**。
 
 ## 準則
 
@@ -142,23 +184,31 @@ anser-report doctor      # 套件、LibreOffice、中文字型、已匯入的報
 | `view -p N [--text-labels] [--size 2200]` | 重畫標記圖（文字區塊也標編號、放大尺寸） |
 | `zoom -p N --region F2`｜`--box …`／`tiles -p N` | 放大檢視／整頁分塊放大 |
 | `rotate -p N --angle 90`／`deskew -p N`／`detect -p N` | 旋轉／重新校正歪斜／重新偵測區塊 |
-| `crop -p N --region F1`｜`--box …` | 單獨切圖試看（build 會自動切，通常不必手動） |
+| `strips [-p N] [--part front｜full]` | 找出噴印條（噴嘴測試圖形）並分段；輸出偵測圖與切好的總覽 |
+| `crop -p N --region F1`｜`--box …`｜`--strip 3 --part front` | 單獨切圖試看（build 會自動切，通常不必手動） |
 | `template import`｜`list`｜`show` | 匯入母片／列出格式／顯示類型與欄位 |
 | `study <簡報.pptx> [-r 報告編號] [--detail 3600]` | 對照分析：拆解做好的簡報，並找出每張圖取自表單的哪個位置 |
 | `build [--no-preview]` | 依 spec.json 切圖、產生 PPTX、輸出預覽 |
 | `finalize [--commit] [--copy-to 資料夾]` | 寫入 manifest.json、更新 `reports/INDEX.md`（可另存一份 PPTX 到指定資料夾） |
 | `doctor`／`selftest` | 檢查環境／用合成掃描檔跑完整流程 |
 
-`-r <報告編號>` 可指定報告；省略時為最近使用的那一份。`-p` 接受 `1-3,5`。
+`-r <報告編號>` 可指定報告（只寫開頭也可以，例如 `-r 20261209-001`）；省略時為最近使用的那一份。`-p` 接受 `1-3,5`。
 
 ## 修改程式時
 
 - 架構：`probe`（探查）→ `ingest`（讀檔）→ `preprocess`（歪斜）→ `layout`（找區塊）→ `overlay`（標記圖）→ `crop`（切圖與貼齊）
   → `template`（母片解析）→ `builder`（套版）→ `render`（預覽）→ `manifest`（檔案資訊）；`cli` 串接全部。
   `study`（對照分析）獨立於這條流程：讀做好的簡報，用特徵比對在掃描頁上找出每張圖的來源位置。
+  `strips`（噴印條的偵測、分段、轉正）供 `crop` 使用；`tables`（重新設計的表格）與 `textmetrics`
+  （估算文字寬度、換行與列高）供 `builder` 使用。
 - 程式要能在使用者的 Windows 電腦上跑：路徑一律用 `pathlib`、開 PDF 用 `imgio.open_pdf`、讀寫影像用 `imgio`
   （這樣網路磁碟與中文路徑才不會出錯），不要寫死 `/` 或 Linux 專用指令。
 - 改完一定跑 `pytest`（約 1 分鐘）。測試用的模擬掃描頁在 `anser_report/samples.py`，附有各元素的真實位置。
 - 版面分析或貼齊在真實掃描檔上表現不佳時：`anser-report detect -p N --debug` 會輸出各階段的遮罩到 `work/debug/`；
   修正後把該情境加進 `samples.py` 與測試，避免之後改壞。
+- 噴印條偵測不理想時先看 `work/strips/pNNN.png`。圖形的特性：橫線區與噴嘴編號格線的線條**本來就是斜的**
+  （每條線橫跨時往下偏一個噴嘴），不能拿來量傾斜；傾斜角只用實心區塊的上下邊緣量。
+  修正後把情境加進 `samples.draw_print_strip`／`page_strips` 與 `tests/test_strips.py`。
+- 表格的列高要事先算好（圖片是疊在儲存格上的，PowerPoint 自動加高列時圖片不會跟著動），所以改動表格的字級、
+  邊距或字型時，要一併檢查 `textmetrics` 的估算與 `tests/test_tables.py`。
 - 預覽圖只代表 LibreOffice 的排版；母片指定的字型若本機沒有，會以替代字型顯示。

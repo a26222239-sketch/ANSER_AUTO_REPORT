@@ -365,6 +365,20 @@ def test_cli_workflow(cfg, samples, master, capsys):
     assert main(["index"]) == 0
 
 
+def test_report_can_be_named_by_the_start_of_its_id(cfg):
+    first = Job.create(cfg, title="甲", report_id="20261209-001_OD與Decap測試")
+    assert Job.resolve(cfg, "20261209-001").report_id == first.report_id      # 只寫編號的前半
+    assert Job.resolve(cfg, "20261209-001_OD與Decap測試").report_id == first.report_id
+    Job.create(cfg, title="乙", report_id="20261209-002_黏度測試")
+    assert Job.resolve(cfg, "20261209-002").report_id == "20261209-002_黏度測試"
+    with pytest.raises(JobError, match="對應到多份報告"):
+        Job.resolve(cfg, "20261209")
+    with pytest.raises(JobError, match="找不到工作區狀態檔"):
+        Job.resolve(cfg, "20270101")
+    Job.create(cfg, title="丙", report_id="20261209-00")                    # 完整相符的優先
+    assert Job.resolve(cfg, "20261209-00").report_id == "20261209-00"
+
+
 def test_cli_reports_errors_without_traceback(cfg, capsys):
     assert main(["status"]) == 2
     assert "尚未指定報告" in capsys.readouterr().err
