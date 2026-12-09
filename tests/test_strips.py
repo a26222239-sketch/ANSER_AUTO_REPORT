@@ -240,6 +240,19 @@ def test_line_check_grades_the_first_line():
     assert _single_strip(first_strength=0.4)["verdict"] == "NG"    # 淡到只剩一點點也算缺失
 
 
+def test_line_check_counts_the_other_lines_too():
+    """第 1 條完整、但第 2–10 條有缺失或斷線：也算 NG（使用者 2026-12-09；很少見）。"""
+    fourth = _single_strip(broken=(4,))
+    assert fourth["first"] == "complete" and fourth["states"][3] == "broken"
+    assert [n + 1 for n, state in enumerate(fourth["states"]) if state != "complete"] == [4]
+    assert fourth["verdict"] == "NG" and fourth["reason"].startswith("第 4 條直線有缺失或斷線")
+    both = _single_strip(first_strength=0.75, broken=(6, 9))       # 第 1 條只是偏淡，但別條斷了：NG，不再是「?」
+    assert both["verdict"] == "NG" and both["first"] == "faint" and "第 6、9 條" in both["reason"]
+    worse = _single_strip(missing=1, broken=(3,))                  # 第 1 條沒印，另外第 3 條也斷：理由兩個都寫
+    assert worse["verdict"] == "NG" and "第 1 條直線幾乎沒有印出來" in worse["reason"]
+    assert worse["reason"].endswith("第 3 條直線有缺失或斷線")
+
+
 def test_line_check_is_recorded_and_printed(strip_job, capsys):
     cfg, job = strip_job
     records = st.detect_job_strips(job)[1]

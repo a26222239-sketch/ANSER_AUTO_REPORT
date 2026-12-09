@@ -370,7 +370,9 @@ def check_lines(gray: np.ndarray, strip: Strip) -> dict[str, Any]:
         {"verdict": "NG", "first": "broken", "states": [...10...], "strength": [...10...],
          "weak": [...10...], "found": 10, "reason": "第 1 條直線缺失或斷線（濃度 53%…）"}
 
-    ``verdict`` 為 "?" 表示掃描圖上分不出來（第 1 條只是偏淡，或第 1 條完整但別條有問題），要由人放大確認。
+    判定標準（使用者 2026-12-09）：第 1 條有缺失或斷線＝NG；第 1 條完整、但第 2–10 條有缺失或斷線也算 NG
+    （很少見）；10 條都完整＝OK。``verdict`` 為 "?" 表示掃描圖上分不出來（第 1 條只是偏淡、沒有明顯斷開），
+    要由人放大確認。
     """
     solid = strip.solid
     bw, bh = solid.w, solid.h
@@ -464,6 +466,7 @@ def check_lines(gray: np.ndarray, strip: Strip) -> dict[str, Any]:
 
     first = states[0]
     others_bad = [n + 1 for n, state in enumerate(states) if n and state != "complete"]
+    others = f"第 {'、'.join(str(n) for n in others_bad)} 條直線有缺失或斷線" if others_bad else ""
     detail = f"濃度為其他直線的 {strength[0]:.0%}，{weak[0]:.0%} 的長度偏淡"
     if first == "missing":
         verdict, reason = "NG", f"第 1 條直線幾乎沒有印出來（濃度只有其他直線的 {strength[0]:.0%}）"
@@ -471,14 +474,16 @@ def check_lines(gray: np.ndarray, strip: Strip) -> dict[str, Any]:
         verdict = "NG"
         what = "有斷開的地方" if first_hole and strength[0] >= LINE_BROKEN else "有缺失"
         reason = f"第 1 條直線{what}（{detail}）"
-    elif first == "complete" and not others_bad:
+    elif others_bad:                                           # 第 1 條沒有明顯問題，但別條有：也算 NG（很少見）
+        verdict = "NG"
+        reason = f"{others}（第 1 條直線{'完整' if first == 'complete' else '偏淡'}）"
+    elif first == "complete":
         verdict, reason = "OK", "10 條直線都完整"
-    elif first == "faint":
-        verdict = "?"
-        reason = f"第 1 條直線偏淡但沒有明顯斷開（{detail}）；掃描圖上分不出來，請放大確認"
     else:
         verdict = "?"
-        reason = f"第 1 條直線完整，但第 {'、'.join(str(n) for n in others_bad)} 條有缺失或斷線；判定標準沒有涵蓋，請確認"
+        reason = f"第 1 條直線偏淡但沒有明顯斷開（{detail}）；掃描圖上分不出來，請放大確認"
+    if others_bad and first in ("missing", "broken"):
+        reason += f"；{others}"
     return {"verdict": verdict, "first": first, "states": states, "strength": strength, "weak": weak,
             "found": len(assigned), "reason": reason}
 
