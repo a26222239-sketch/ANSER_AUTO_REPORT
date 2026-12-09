@@ -3,7 +3,7 @@
  "report_id": "20261209-001_OD與Decap測試",
  "title": "Sigma plus OD 與 Decap 測試報告",
  "created_at": "2026-12-09T10:02:30+08:00",
- "finalized_at": "2026-12-09T12:13:25+08:00",
+ "finalized_at": "2026-12-09T13:41:49+08:00",
  "generator": {
   "name": "anser-report",
   "version": "0.1.0"
@@ -1978,8 +1978,8 @@
  ],
  "output": {
   "file": "20261209-001_OD與Decap測試.pptx",
-  "bytes": 7618631,
-  "sha256": "e022b1c151b27ba6d268a3c00626d593f8876e9a37f6a3884b59c4ff14bcfd85",
+  "bytes": 7618458,
+  "sha256": "682b0777d81d6227e9a02168e191f70f2d3203d5baa0a032a92df6b636b9fc05",
   "slides": 9
  },
  "preview": "preview/sheet.jpg",

@@ -31,188 +31,149 @@
      "box": [
       "2.05cm",
       "4.0cm",
-      "14.2cm",
-      "5cm"
+      "29.2cm",
+      "10.5cm"
      ],
      "table": {
       "rows": [
        [
-        "Decap Time",
+        {
+         "text": "測試項目",
+         "colspan": 2,
+         "rowspan": 2
+        },
+        {
+         "text": "Sigma plus",
+         "colspan": 2,
+         "font_size": 17
+        }
+       ],
+       [
         "X1",
         "U2 ProS"
        ],
        [
-        "高溫 35°C／50%",
         {
-         "text": "30 MIN",
-         "tone": "key",
-         "font_size": 18
+         "text": "Optical Density",
+         "rowspan": 2
         },
         {
-         "text": "20 MIN",
-         "tone": "key",
-         "font_size": 18
-        }
-       ],
-       [
-        "室溫 20.5°C／62%",
-        {
-         "text": "120 MIN",
-         "tone": "key",
-         "font_size": 18
+         "text": "600 x 400",
+         "tone": "sub"
         },
         {
-         "text": "30 MIN",
-         "tone": "key",
-         "font_size": 18
-        }
-       ],
-       [
-        "低溫 15°C／30%",
-        {
-         "text": "120 MIN",
-         "tone": "key",
-         "font_size": 18
+         "text": "—",
+         "tone": "muted"
         },
-        {
-         "text": "120 MIN",
-         "tone": "key",
-         "font_size": 18
-        }
-       ]
-      ],
-      "col_widths": [
-       5.8,
-       4.2,
-       4.2
-      ],
-      "font_size": 13,
-      "header_height": "0.8cm",
-      "row_height": "1.25cm",
-      "vrules": [
-       1,
-       2
-      ]
-     }
-    },
-    {
-     "box": [
-      "17.05cm",
-      "4.0cm",
-      "14.2cm",
-      "5cm"
-     ],
-     "table": {
-      "rows": [
-       [
-        "Optical Density",
-        "U2 ProS"
-       ],
-       [
-        "600 x 400 (Double)",
         {
          "text": "0.94",
          "tone": "key",
-         "font_size": 18
+         "font_size": 20
         }
        ],
        [
-        "300 x 400 (Single left)",
         {
-         "text": "0.86",
-         "tone": "key",
-         "font_size": 18
-        }
-       ],
-       [
-        "300 x 400 (Single right)",
+         "text": "300 x 400",
+         "tone": "sub"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
         {
          "text": "0.87",
          "tone": "key",
-         "font_size": 18
-        }
-       ]
-      ],
-      "col_widths": [
-       8.4,
-       5.8
-      ],
-      "font_size": 13,
-      "header_height": "0.8cm",
-      "row_height": "1.25cm",
-      "vrules": [
-       1
-      ]
-     }
-    },
-    {
-     "box": [
-      "2.05cm",
-      "8.75cm",
-      "14.2cm",
-      "0.6cm"
-     ],
-     "font_size": 10,
-     "color": "#595959",
-     "text": "Decap Time＝各測試判定為 OK 的最高 Testing Time（最長測到 120 MIN）。"
-    },
-    {
-     "box": [
-      "17.05cm",
-      "8.75cm",
-      "14.2cm",
-      "0.6cm"
-     ],
-     "font_size": 10,
-     "color": "#595959",
-     "text": "OD＝各解析度所有讀值（C／M／Y／K，不分 1st／Recovery）的最高值。"
-    },
-    {
-     "box": [
-      "2.05cm",
-      "9.9cm",
-      "29.2cm",
-      "6.8cm"
-     ],
-     "table": {
-      "rows": [
-       [
-        {
-         "text": "總結",
-         "colspan": 2
+         "font_size": 20
         }
        ],
        [
         {
          "text": "Decap Time",
-         "rowspan": 2
+         "rowspan": 3
         },
-        "X1：室溫 20.5°C 與低溫 15°C 測到 120 MIN 皆為 OK；高溫 35°C 為 30 MIN。"
+        {
+         "text": "高溫 35°C／50%",
+         "tone": "sub"
+        },
+        {
+         "text": "30 MIN",
+         "tone": "key",
+         "font_size": 20
+        },
+        {
+         "text": "20 MIN",
+         "tone": "key",
+         "font_size": 20
+        }
        ],
        [
-        "U2 ProS：低溫 15°C 為 120 MIN，室溫 20.5°C 為 30 MIN，高溫 35°C 為 20 MIN（高溫的 1 MIN 紀錄為 NG，5–20 MIN 為 OK）。"
+        {
+         "text": "室溫 20.5°C／62%",
+         "tone": "sub"
+        },
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 20
+        },
+        {
+         "text": "30 MIN",
+         "tone": "key",
+         "font_size": 20
+        }
        ],
        [
-        "Optical Density",
-        "U2 ProS：600 x 400 (Double) 為 0.94，300 x 400 (Single left) 為 0.86，300 x 400 (Single right) 為 0.87。"
+        {
+         "text": "低溫 15°C／30%",
+         "tone": "sub"
+        },
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 20
+        },
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 20
+        }
        ]
       ],
-      "variant": "info",
+      "header": 2,
       "col_widths": [
-       4.6,
-       24.6
+       5.6,
+       7.6,
+       8.0,
+       8.0
       ],
-      "font_size": 14,
-      "header_height": "0.8cm",
-      "row_height": "1.25cm",
-      "align": [
-       "left",
-       "left"
-      ],
+      "font_size": 15,
+      "header_font_size": 14,
+      "header_height": "0.9cm",
+      "row_height": "1.6cm",
       "vrules": [
-       1
+       1,
+       2,
+       3
+      ],
+      "hrules": [
+       4
       ]
      }
+    },
+    {
+     "box": [
+      "2.05cm",
+      "14.15cm",
+      "29.2cm",
+      "2.2cm"
+     ],
+     "font_size": 11,
+     "color": "#595959",
+     "text": [
+      "Optical Density＝各解析度所有讀值的最高值（不分 1st／Recovery）；只在 U2 ProS 測試。",
+      "Decap Time＝各測試判定為 OK 的最高 Testing Time（最長測到 120 MIN）。",
+      "U2 ProS 高溫 35°C：1 MIN 紀錄為 NG，5–20 MIN 為 OK，30 MIN 起為 NG。"
+     ]
     }
    ]
   },
@@ -350,18 +311,15 @@
          "part": "full",
          "size": "od_full"
         },
-        {
-         "text": "0.86",
-         "bold": true
-        },
+        "0.86",
         "0.84",
         "0.84",
         "0.85",
         {
-         "text": "0.86",
+         "text": "0.87",
          "tone": "key",
          "font_size": 17,
-         "rowspan": 2
+         "rowspan": 4
         }
        ],
        [
@@ -372,10 +330,7 @@
          "part": "full",
          "size": "od_full"
         },
-        {
-         "text": "0.86",
-         "bold": true
-        },
+        "0.86",
         "0.84",
         "0.85",
         "0.85"
@@ -398,13 +353,7 @@
         },
         "0.84",
         "0.85",
-        "0.85",
-        {
-         "text": "0.87",
-         "tone": "key",
-         "font_size": 17,
-         "rowspan": 2
-        }
+        "0.85"
        ],
        [
         "Recovery",
@@ -437,6 +386,9 @@
       "vrules": [
        3,
        7
+      ],
+      "hrules": [
+       4
       ]
      }
     },
@@ -450,7 +402,7 @@
      "font_size": 11,
      "color": "#595959",
      "text": [
-      "最高值＝該解析度所有讀值的最高值（不分 1st／Recovery、不分 C／M／Y／K），就是這個解析度的 OD 值；粗體是它的來源。",
+      "最高值＝該解析度所有讀值的最高值（不分 1st／Recovery、C／M／Y／K，300 x 400 不分 left／right），就是這個解析度的 OD 值；粗體是它的來源。",
       "＊紙本另有 300 x 200 (Single 50%) 的 1st／Recovery 兩列，沒有噴印圖形，也沒有填寫 Optical Density。"
      ]
     }
