@@ -2,6 +2,7 @@
 
 產生幾種常見的掃描頁——「報告頁」（照片、圖表、表格、印章、簽名）、「檢查表單」
 （整頁表格內嵌照片）、「噴印測試表單」（每一列一條噴嘴測試圖形）、
+ANSER 的測試表單（Resolution、Decap Time、Shelf life、Substrate，印刷字取自內建樣板）、
 「工作頻率測試頁」（一條一條的圖文噴印，旁邊手寫頻率與等級）與
 「連續噴印取樣紙」（白紙上散落的計數噴印，有正有倒、有歪有扁）——
 並模擬掃描的歪斜、雜訊、泛黃、陰影與黑邊。
@@ -453,6 +454,128 @@ def page_strips() -> tuple[Image.Image, list[dict[str, Any]]]:
     return img, truth
 
 
+# ---------------------------------------------------------------- ANSER 的測試表單（判定測試項目用）
+def _printed_word(img: Image.Image, name: str, at: Sequence[float] | None = None, dpi: float = 200.0) -> list[int]:
+    """把內建的印刷字樣板（:func:`anser_report.classify.form_words`）印在頁面上，回傳方框。
+
+    ``at`` 是字的中心（頁寬、頁高的比例）；省略時用樣板記錄的位置（真實表單上的位置）。
+    """
+    from .classify import form_words
+
+    word = form_words()[name]
+    factor = dpi / word["dpi"]
+    tile = cv2.resize(word["image"], None, fx=factor, fy=factor, interpolation=cv2.INTER_AREA)
+    cx, cy = (at or word["at"])[0] * img.width, (at or word["at"])[1] * img.height
+    x, y = int(round(cx - tile.shape[1] / 2)), int(round(cy - tile.shape[0] / 2))
+    img.paste(Image.new("RGB", (tile.shape[1], tile.shape[0]), INK), (x, y), Image.fromarray(tile))
+    return [x, y, x + tile.shape[1], y + tile.shape[0]]
+
+
+def _rules(img: Image.Image, box: Sequence[float], rows: Sequence[float], cols: Sequence[tuple[float, float, float]]
+           ) -> None:
+    """表格線。``box``＝外框 (x0, y0, x1, y1)；``rows``＝橫線的 y；``cols``＝直線 (x, 起點 y, 終點 y)，都是比例。"""
+    draw = ImageDraw.Draw(img)
+    w, h = img.size
+    x0, y0, x1, y1 = box
+    for y in (y0, *rows, y1):
+        draw.line([(x0 * w, y * h), (x1 * w, y * h)], fill=INK, width=3 if y in (y0, y1) else 2)
+    for x, ya, yb in ((x0, y0, y1), (x1, y0, y1), *cols):
+        draw.line([(x * w, ya * h), (x * w, yb * h)], fill=INK, width=3 if x in (x0, x1) else 2)
+
+
+PEN = (40, 60, 175)                  # 藍色原子筆
+
+
+def page_test_form(kind: str = "decap", ink_lines: Sequence[str] | None = None, strips: int | None = None,
+                   pen: tuple[int, int, int] = PEN) -> Image.Image:
+    """ANSER 的測試表單（印刷字取自內建樣板，位置和真實表單相同）。
+
+    ``kind``：``"od"``（Resolution，8 列）、``"decap"``（Decap Time，9 列，Ink name 欄寫一行）、
+    ``"shelf_life"``（同一張 Decap Time 表單，Ink name 欄寫「墨水／shelf life N／老化時間」三行）、
+    ``"substrate"``（直式，一列一種材質，沒有噴印）。
+    ``ink_lines``：Ink name 欄的手寫字（一行一個字串）；``strips``：印幾條噴印（預設每一列都有）；
+    ``pen``：手寫字的筆色（黑筆時工具分不出手寫字）。
+    """
+    if kind == "substrate":
+        img = Image.new("RGB", (PAGE_W, PAGE_H), (255, 255, 255))
+        _printed_word(img, "logo_anser", at=(0.15, 0.06))
+        for name in ("title_substrate", "substrates", "sec_60"):
+            _printed_word(img, name)
+        top, first, row = 0.085, 0.16, 0.0375
+        xs = (0.06, 0.13, 0.365, 0.445, 0.52, 0.59, 0.82, 0.895, 0.97)
+        _rules(img, (xs[0], top, xs[-1], first + 20 * row), [0.105, 0.125] + [first + n * row for n in range(20)],
+               [(x, 0.125, first + 20 * row) for x in xs[1:-1]])
+        draw, note = ImageDraw.Draw(img), _font(46)
+        rng = np.random.default_rng(7)
+        for n in range(15):                                              # 手寫的分數：左右兩欄各 15 種材質
+            for column in (3, 4, 7, 8):
+                draw.text(((xs[column - 1] + 0.022) * PAGE_W, (first + n * row + 0.004) * PAGE_H),
+                          str(int(rng.integers(0, 6))), font=note, fill=pen)
+        draw.text((0.80 * PAGE_W, (first + 20 * row + 0.012) * PAGE_H), "4/30   29/30", font=note, fill=pen)
+        return img
+
+    if kind not in ("od", "decap", "shelf_life"):
+        raise ValueError(f"沒有這種表單：{kind}")
+    img = Image.new("RGB", (PAGE_H, PAGE_W), (255, 255, 255))            # 橫放
+    w, h = img.size
+    _printed_word(img, "logo_anser")
+    note = _font(40)
+    if kind == "od":
+        for name in ("title_resolution", "test_conditions", "test_pattern", "optical_density", "recovery"):
+            _printed_word(img, name)
+        top, first, row, count = 0.135, 0.225, 0.085, 8
+        c1, c2, c3 = 0.19, 0.255, 0.885
+        _rules(img, (0.03, top, 0.985, first + count * row), [0.185] + [first + n * row for n in range(count)],
+               [(c1, first, first + count * row), (c2, 0.185, first + count * row), (c3, 0.185, first + count * row)])
+        strip_x = int(0.27 * w)
+        ImageDraw.Draw(img).text((0.27 * w, 0.085 * h), "U2 ProS", font=note, fill=pen)
+    else:
+        for name in ("title_decap_time", "conclusion", "baseline", "min_120"):
+            _printed_word(img, name)
+        label = _printed_word(img, "ink_name")
+        top, first, row, count = 0.108, 0.185, 0.0815, 9
+        c1, c2 = 0.165, 0.82
+        _rules(img, (0.03, top, 0.97, first + count * row), [0.155] + [first + n * row for n in range(count)],
+               [(c1, 0.155, first + count * row), (c2, 0.155, first + count * row)])
+        draw = ImageDraw.Draw(img)
+        cell_right = label[2] + 150                                      # Ink name 欄的右邊界
+        draw.line([(cell_right, top * h), (cell_right, 0.155 * h)], fill=INK, width=2)
+        lines = list(ink_lines) if ink_lines is not None else (
+            ["Sigma plus"] if kind == "decap" else ["Sigma plus", "shelf life 1", "12 m"])
+        pitch = (0.155 - top) * h / max(1, len(lines))
+        for n, text in enumerate(lines):                                 # 一行寫在欄位中間，三行把欄位寫滿
+            size = 28 if len(lines) == 1 else 30 if n == 2 else 24       # 最後一行的老化時間寫得比較大
+            y = top * h + (n + 0.5) * pitch - size * 0.62
+            draw.text((label[2] + 6, y), text, font=_font(size), fill=pen)
+        draw.text((0.19 * w, 0.06 * h), "X1", font=note, fill=pen)
+        strip_x = int(c1 * w) + 60
+    count = count if strips is None else strips
+    for n in range(count):
+        y = int((first + n * row) * h + (row * h - 100) / 2)
+        draw_print_strip(img, strip_x, y, seed=n, missing=3 if kind != "od" and n == count - 1 else 0)
+        draw = ImageDraw.Draw(img)
+        if kind == "od":                                                 # 右邊手寫的讀值
+            draw.text((0.895 * w, y + 4), "C 0.92", font=_font(30), fill=pen)
+            draw.text((0.895 * w, y + 50), "K 0.85", font=_font(30), fill=pen)
+        else:                                                            # 圈選 OK／NG
+            cx = (0.865 if n < count - 1 else 0.905) * w
+            draw.text((0.85 * w, y + 28), "OK  /  NG", font=_font(34), fill=INK)
+            draw.ellipse([cx - 44, y + 18, cx + 44, y + 82], outline=pen, width=3)
+    return img
+
+
+def page_extra() -> Image.Image:
+    """補充噴印：橫放的白紙上只有兩條噴嘴測試圖形，右邊手寫時間，左下角手寫墨水、機型、溫濕度。"""
+    img = Image.new("RGB", (PAGE_H, PAGE_W), (255, 255, 255))
+    for n, (y, text) in enumerate(((330, "120 min"), (520, "120 min re"))):
+        draw_print_strip(img, 420, y, seed=n)
+        ImageDraw.Draw(img).text((1480, y + 22), text, font=_font(44), fill=PEN)
+    draw = ImageDraw.Draw(img)
+    for n, text in enumerate(("Sigma plus", "X1", "8.47V 1.9us", "35C 50%")):
+        draw.text((170, 1010 + n * 66), text, font=_font(40), fill=PEN)
+    return img
+
+
 def _fit_text(text: str, width: int, height: int, tone: int = 40) -> Image.Image:
     """把一行字剛好撐滿 ``width × height`` 的小圖（L 模式，白底）：字的大小才不會受字型影響。"""
     font = _font(max(12, int(height * 1.6)))
@@ -688,8 +811,8 @@ def scanify(img: Image.Image, angle: float = 1.2, seed: int = 0, border: bool = 
 
 def write_samples(outdir: str | Path, scanned: bool = True) -> dict[str, Any]:
     """寫出範例掃描檔：``scan_sample.pdf``（兩頁）、``scan_form.jpg``（單頁影像）、
-    ``scan_strips.png``（噴印測試表單）、``scan_content.png``（工作頻率測試頁）與
-    ``scan_counts.png``（連續噴印取樣紙）。"""
+    ``scan_strips.png``（噴印測試表單）、``scan_content.png``（工作頻率測試頁）、
+    ``scan_counts.png``（連續噴印取樣紙）與 ``form_<項目>.png``（ANSER 的測試表單、補充噴印、空白頁）。"""
     out = Path(outdir)
     out.mkdir(parents=True, exist_ok=True)
     report, truth_report = page_report()
@@ -711,6 +834,14 @@ def write_samples(outdir: str | Path, scanned: bool = True) -> dict[str, Any]:
     content_scan.save(content_path, dpi=(200, 200))
     counts_path = out / "scan_counts.png"
     counts_scan.save(counts_path, dpi=(200, 200))
+    forms: dict[str, Path] = {}                       # ANSER 的測試表單、補充噴印與空白頁（判定測試項目用）
+    sheets = {kind: page_test_form(kind) for kind in ("od", "decap", "shelf_life", "substrate")}
+    sheets["extra"] = page_extra()
+    sheets["blank"] = Image.new("RGB", (PAGE_H, PAGE_W), (255, 255, 255))
+    for n, (kind, sheet) in enumerate(sheets.items()):
+        forms[kind] = out / f"form_{kind}.png"
+        (scanify(sheet, angle=0.0, seed=10 + n, border=False, jpeg_quality=90) if scanned else sheet
+         ).save(forms[kind], dpi=(200, 200))
     pdf_path = out / "scan_sample.pdf"
     report_scan.save(pdf_path, "PDF", resolution=200.0, save_all=True, append_images=[form_scan])
     jpg_path = out / "scan_form.jpg"
@@ -725,6 +856,7 @@ def write_samples(outdir: str | Path, scanned: bool = True) -> dict[str, Any]:
         "strips": strips_path,
         "content": content_path,
         "counts": counts_path,
+        "forms": forms,
         "clean_report": clean_report,
         "clean_form": clean_form,
         "truth": {"report": truth_report, "form": truth_form, "strips": truth_strips, "content": truth_content,

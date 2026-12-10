@@ -1,0 +1,293 @@
+"""工作流：紙本讀數檔（readings）→ 固定的邏輯（compose）→ 規格；以及每一步的關卡（flow）。"""
+
+from __future__ import annotations
+
+import copy
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+import yaml
+
+from anser_report import flow
+from anser_report.cli import main
+from anser_report.compose import (LOGIC, ComposeError, compose, decap_time, fire_text, short_dates, spec_text, speed,
+                                  u2_params)
+from anser_report.config import CONFIG_NAME, Config
+from anser_report.job import Job
+from anser_report.readings import READINGS, ReadingsError, check_pages, load_readings, normalize
+
+REPO = Path(__file__).resolve().parents[1]
+COMMITTED = sorted((REPO / "reports").glob(f"*/{READINGS}"))
+OK, NG = "OK", "NG"
+
+
+def small() -> dict:
+    """一份小的讀數：OD（1 頁）＋ Decap 室溫兩個機型（2 頁）＋ Substrate（1 頁）。"""
+    return {
+        "schema": "anser-report/readings@1",
+        "ink": "Test ink",
+        "cartridge": "305SLV1",
+        "models": {"X1": "8.47 V／1.9 μs", "U2 ProS": "12.0 . 84 . 0.15 . 4"},
+        "pages": {1: "od", "2-3": "decap", 4: "substrate"},
+        "od": {"page": 1, "model": "U2 ProS", "date": "2025.11.26", "rows": [
+            ["600 x 400 (Double)", "1st", 1, ["0.92", "0.90", "0.90", "0.91"]],
+            ["600 x 400 (Double)", "Recovery", 2, ["0.94", "0.92", "0.93", "0.93"]],
+            ["300 x 400 (Single left)", "1st", 3, ["0.86", "0.84", "0.84", "0.85"]],
+            ["300 x 400 (Single right)", "1st", 4, ["0.87", "0.84", "0.85", "0.85"]],
+        ]},
+        "decap": {"conditions": [{"label": "室溫", "temp": "20.5°C", "hum": "62%", "date": "2025.11.26", "tests": {
+            "X1": {"page": 2, "result": [OK] * 9},
+            "U2 ProS": {"page": 3, "result": [OK, NG, OK, OK, OK, OK, NG, NG, NG]},
+        }}]},
+        "substrate": {"page": 4, "model": "U2 ProS", "date": "2025.12.9",
+                      "rows": [["PVC board", 0, 5], ["Tyvek", 5, 5], ["PA board", 0, 0]],
+                      "paper_total": {"3 sec": "1/3", "60 sec": "2/3"}},
+    }
+
+
+# ---------------------------------------------------------------- 讀數檔
+def test_normalize_expands_pages_and_keeps_paper_text():
+    readings = normalize(small())
+    assert readings["pages"] == {1: "od", 2: "decap", 3: "decap", 4: "substrate"}
+    assert readings["od"]["rows"][1]["values"] == ["0.94", "0.92", "0.93", "0.93"]     # 文字，不是數字
+    assert readings["unused"] == {} and readings["overrides"] == {}
+
+
+@pytest.mark.parametrize("change, message", [
+    (lambda r: r["od"]["rows"][0][3].__setitem__(0, 0.9), "加引號"),                    # YAML 把 0.90 讀成 0.9
+    (lambda r: r["od"].__setitem__("date", "2025/11/26"), "日期"),
+    (lambda r: r["od"].__setitem__("model", "U2 S"), "沒有列在 models"),                # 沒看過的機型寫法
+    (lambda r: r["pages"].__setitem__(1, "decap"), "pages 把它分到 decap"),             # 分類和用到的頁對不上
+    (lambda r: r["pages"].__setitem__(5, "decap"), "沒有用在報告裡"),                   # 有分類卻沒用到、也沒寫原因
+    (lambda r: r["pages"].__setitem__(5, "skip"), "要在 unused 寫原因"),
+    (lambda r: r["pages"].__setitem__(5, "unknown"), "不是可以寫的項目"),
+    (lambda r: r["decap"]["conditions"][0]["tests"]["X1"].__setitem__("result", [OK] * 8), "9 個 OK／NG"),
+    (lambda r: r.__setitem__("layout", "two columns"), "不認得的欄位"),                 # 讀數檔不寫排版
+    (lambda r: r.__setitem__("schema", "x"), "schema"),
+])
+def test_normalize_rejects_bad_readings(change, message):
+    raw = small()
+    change(raw)
+    with pytest.raises(ReadingsError, match=message):
+        normalize(raw)
+
+
+def test_every_scanned_page_must_be_classified():
+    readings = normalize(small())
+    check_pages(readings, total=4)
+    with pytest.raises(ReadingsError, match="還沒有分類的頁：5–6"):
+        check_pages(readings, total=6)
+    raw = small()
+    raw["pages"][5] = "skip"
+    raw["unused"] = {5: "空白頁"}
+    check_pages(normalize(raw), total=5)
+
+
+# ---------------------------------------------------------------- 固定的邏輯
+def test_small_rules():
+    assert decap_time([OK, OK, OK, NG, NG, NG, NG, NG, NG]) == "5 MIN"
+    assert decap_time([OK, NG, OK, OK, OK, OK, NG, NG, NG]) == "20 MIN"            # 短時間 NG、長時間又 OK：取 OK 的最高
+    assert decap_time([OK] * 9) == "120 MIN"
+    assert u2_params("12.0 . 84 . 0.15 . 4") == "12, 0, 84, 0, 15, 4"
+    assert u2_params("10 . 0 . 84 . 0 . 15 . 4") == "10, 0, 84, 0, 15, 4"
+    assert fire_text("X1", "8.47 V／1.9 μs") == "8.47 V／1.9 μs"                    # X1 照紙本寫
+    assert fire_text("U2 Smart", "10.0 . 84 . 0.15 . 4") == "10, 0, 84, 0, 15, 4"
+    assert speed("1S3P") == "3P/1s" and speed("3S1P") == "1P/3s"
+    assert short_dates(["2025.11.26", "2025.11.28", "2025.12.9"]) != ""
+
+
+def test_compose_computes_the_conclusions():
+    spec, found = compose(normalize(small()))
+    assert found["Optical Density｜600 x 400"] == "0.94"            # 所有讀值的最高值，不分 1st／Recovery
+    assert found["Optical Density｜300 x 400"] == "0.87"            # Single left／right 合併成一個值
+    assert found["Decap Time｜室溫｜X1"] == "120 MIN"
+    assert found["Decap Time｜室溫｜U2 ProS"] == "20 MIN"
+    assert found["Substrate｜3 sec"] == "1/3" and found["Substrate｜60 sec"] == "2/3"
+    titles = [slide.get("fields", {}).get("標題", slide["type"]) for slide in spec["slides"]]
+    assert titles[1] == "結論" and titles[-2].startswith("測試總覽") and titles[-1] == "結束"
+    assert "Resolution｜Optical Density" in titles and "Substrate｜材質附著" in titles
+    assert not any("Working Frequency" in title or "Shelf Life" in title for title in titles)    # 沒有做的測試不出現
+
+
+def test_compose_is_deterministic():
+    first = spec_text(compose(normalize(small()))[0])
+    second = spec_text(compose(normalize(copy.deepcopy(small())))[0])
+    assert first == second
+
+
+def test_compose_stops_on_disagreement_with_the_paper():
+    raw = small()
+    raw["substrate"]["paper_total"]["3 sec"] = "2/3"                 # 自己數的和紙本手寫的合計不一樣
+    with pytest.raises(ComposeError, match="向使用者回報"):
+        compose(normalize(raw))
+
+
+def test_compose_checks_expected_values():
+    raw = small()
+    raw["expect"] = {"Decap Time｜室溫｜U2 ProS": "20 MIN", "Optical Density｜600 x 400": "0.94"}
+    compose(normalize(raw))
+    raw["expect"]["Decap Time｜室溫｜U2 ProS"] = "30 MIN"
+    with pytest.raises(ComposeError, match="算出來是 20 MIN"):
+        compose(normalize(raw))
+    raw["expect"] = {"沒有這個名稱": "1"}
+    with pytest.raises(ComposeError, match="不是這份報告會算出來的"):
+        compose(normalize(raw))
+
+
+@pytest.mark.parametrize("path", COMMITTED, ids=[p.parent.name[:12] for p in COMMITTED])
+def test_committed_reports_are_reproducible(path):
+    """已經交付的報告：同一份讀數檔、同一版邏輯，要得到一模一樣的規格。
+
+    這個測試失敗＝改動會讓已交付的報告變樣。不是使用者要的改動就改回去；是使用者確認的新規則，
+    就把 ``compose.LOGIC`` 改成新的版本——檔案資訊記著舊版本的報告會被略過（它們維持交付時的樣子），
+    要套用新規則的報告再用 ``anser-report compose`` → ``build`` → ``flow --reviewed`` → ``finalize`` 重新產生。
+    """
+    manifest = path.parent / "manifest.json"
+    made_with = None
+    if manifest.is_file():
+        made_with = (json.loads(manifest.read_text(encoding="utf-8")).get("workflow") or {}).get("logic")
+    if made_with not in (None, LOGIC):
+        pytest.skip(f"這份報告是用邏輯版本 {made_with} 做的（目前 {LOGIC}）")
+    spec, _ = compose(load_readings(path))
+    committed = (path.parent / "spec.json").read_text(encoding="utf-8")
+    assert spec_text(spec) == committed
+
+
+# ---------------------------------------------------------------- 關卡：從掃描檔到歸檔
+@pytest.fixture()
+def real_format(tmp_path, monkeypatch) -> Config:
+    """暫存專案，帶著正式的報告格式（compose 排出來的投影片類型是這個格式的）。"""
+    name = "ANSER公司範本"
+    shutil.copytree(REPO / "templates" / name, tmp_path / "templates" / name)
+    (tmp_path / CONFIG_NAME).write_text(
+        f"timezone: Asia/Taipei\ndefault_format: {name}\nworkflow:\n  require_readings: true\n", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    return Config.load(tmp_path)
+
+
+def _next(capsys) -> str:
+    capsys.readouterr()
+    code = main(["flow"])
+    out = capsys.readouterr().out
+    assert code == 1
+    return out.split("下一步（")[1].split("）")[0]
+
+
+def test_flow_from_scans_to_manifest(real_format, samples, capsys):
+    cfg = real_format
+    forms = samples["forms"]
+    assert main(["new", str(forms["od"]), str(forms["substrate"]), "--title", "流程", "--id", "F001"]) == 0
+    job_dir = cfg.reports_dir / "F001"
+    assert _next(capsys) == "偵測噴印圖形"
+    assert main(["finalize"]) == 2                                   # 沒有讀數檔：不能歸檔
+    assert "readings.yaml" in capsys.readouterr().err
+    assert main(["strips"]) == 0
+    assert _next(capsys) == "判定每一頁的測試項目"
+    assert main(["classify"]) == 0
+    out = capsys.readouterr().out
+    assert "第 1 頁｜Resolution／Optical Density" in out and "第 2 頁｜Substrate" in out
+    assert "pages:\n  1: od\n  2: substrate" in out                  # 還沒有讀數檔：印出 pages 的草稿
+    assert _next(capsys).startswith("確認分類")
+
+    raw = small()
+    raw["pages"] = {1: "od", 2: "substrate"}
+    raw["substrate"]["page"] = 2
+    del raw["decap"]
+    raw["expect"] = {"Optical Density｜600 x 400": "0.94"}
+    path = job_dir / READINGS
+
+    def write(data: dict) -> None:
+        path.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
+
+    # 分類寫反了：工具的判定和確認的分類對不上
+    swapped = copy.deepcopy(raw)
+    swapped["pages"] = {1: "substrate", 2: "od"}
+    swapped["od"]["page"], swapped["substrate"]["page"] = 2, 1
+    write(swapped)
+    assert main(["classify"]) == 1
+    assert "工具判定是「Resolution／Optical Density」" in capsys.readouterr().out
+    assert main(["compose"]) == 2
+    assert "還沒完成" in capsys.readouterr().err
+    swapped["overrides"] = {1: "放大確認過標題", 2: "放大確認過標題"}        # 寫下確認的依據才放行
+    write(swapped)
+    assert main(["classify"]) == 0
+    capsys.readouterr()
+
+    write(raw)
+    assert _next(capsys).startswith("產生規格")
+    assert main(["build", "--no-preview"]) == 2                      # 還沒有 compose：不能 build
+    capsys.readouterr()
+    assert main(["compose"]) == 0
+    out = capsys.readouterr().out
+    assert "＝ Optical Density｜600 x 400：0.94" in out and "已寫入" in out
+    assert main(["compose"]) == 0
+    assert "沒有變動" in capsys.readouterr().out
+    spec_path = job_dir / "spec.json"
+    original = spec_path.read_text(encoding="utf-8")
+    spec_path.write_text(original.replace("0.94", "0.99"), encoding="utf-8")        # 手改規格
+    assert main(["compose", "--check"]) == 1
+    assert main(["build", "--no-preview"]) == 2
+    assert "spec.json 不手改" in capsys.readouterr().err
+    assert main(["compose"]) == 0
+    assert spec_path.read_text(encoding="utf-8") == original
+
+    assert main(["build", "--no-preview"]) == 0
+    assert "⚠" not in capsys.readouterr().out
+    assert _next(capsys) == "目視檢查"
+    assert main(["finalize"]) == 2                                   # 還沒有目視檢查：不能歸檔
+    assert "目視檢查" in capsys.readouterr().err
+    assert main(["flow", "--reviewed"]) == 1                         # 記下檢查過；還剩歸檔
+    assert _next(capsys).startswith("歸檔")
+    assert main(["finalize"]) == 0
+    capsys.readouterr()
+    assert main(["flow"]) == 0
+    assert "全部完成" in capsys.readouterr().out
+
+    manifest = json.loads((job_dir / "manifest.json").read_text(encoding="utf-8"))
+    workflow = manifest["workflow"]
+    assert workflow["logic"] == LOGIC and workflow["pages_by_test"] == {"od": "1", "substrate": "2"}
+    assert workflow["conclusions"]["Substrate｜60 sec"] == "2/3" and workflow["reviewed_at"]
+    assert [page["test"] for page in manifest["pages"]] == ["od", "substrate"]
+    assert [page["auto"] for page in manifest["pages"]] == ["od", "substrate"]
+
+    # 重新 build：PPTX 換了一份，要再檢查一次
+    assert main(["build", "--no-preview"]) == 0
+    assert _next(capsys) == "目視檢查"
+    # 讀數改了：規格、報告都要重做
+    raw["od"]["rows"][1][3][0] = "0.95"
+    raw["expect"]["Optical Density｜600 x 400"] = "0.95"
+    write(raw)
+    assert _next(capsys).startswith("產生規格")
+    assert main(["finalize"]) == 2
+
+
+def test_flow_blocks_unclassified_pages(real_format, samples, capsys):
+    """有一頁沒有寫進 pages：不能往下做。"""
+    forms = samples["forms"]
+    assert main(["new", str(forms["od"]), str(forms["extra"]), "--title", "流程", "--id", "F002"]) == 0
+    assert main(["classify"]) == 0
+    out = capsys.readouterr().out
+    assert "1-2: od" in out and "補充噴印" in out                    # 草稿：補充噴印先歸給前一張表單
+    raw = small()
+    raw["pages"] = {1: "od"}
+    for key in ("decap", "substrate"):
+        del raw[key]
+    path = Config.load(Path.cwd()).reports_dir / "F002" / READINGS
+    path.write_text(yaml.safe_dump(raw, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    assert main(["compose"]) == 2
+    assert "還沒有分類的頁：2" in capsys.readouterr().err
+
+
+def test_freeform_reports_need_an_explicit_flag(real_format, project):
+    """沒有讀數檔的報告（不是測試表單）：設定要求走工作流時，要明講 --freeform 才能歸檔。"""
+    from anser_report.manifest import write_manifest
+
+    cfg, job = project
+    strict = Config.load(real_format.root)
+    assert strict.get("workflow.require_readings") is True
+    job.data["build"] = {"output": "x.pptx", "slides": [], "template": "", "warnings": []}
+    with pytest.raises(Exception, match="readings.yaml"):
+        write_manifest(job, strict)
+    assert not flow.has_readings(job)

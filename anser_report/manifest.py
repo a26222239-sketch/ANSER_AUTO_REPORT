@@ -92,11 +92,25 @@ def deliver_copy(output: Path, folder: str | Path) -> Path:
     return target
 
 
-def write_manifest(job: Job, cfg: Config, copy_to: str | Path | None = None) -> Path:
+def write_manifest(job: Job, cfg: Config, copy_to: str | Path | None = None, freeform: bool = False) -> Path:
     """寫出檔案資訊。需先完成 `anser-report build`。
 
     ``copy_to``（或設定的 ``deliver.folder``）有值時，另外複製一份 PPTX 過去，並記在檔案資訊裡。
+    有紙本讀數檔（readings.yaml）的報告要先走完工作流（:mod:`anser_report.flow`）到「目視檢查」；
+    設定 ``workflow.require_readings`` 時，沒有讀數檔的報告要明講 ``freeform``（不是測試表單）才能歸檔。
     """
+    from . import flow
+
+    workflow: dict[str, Any] | None = None
+    confirmed: dict[int, str] = {}
+    if flow.has_readings(job):
+        ctx = flow.require(job, "review")
+        workflow = flow.manifest_block(job, ctx)
+        confirmed = ctx["readings"]["pages"]
+    elif cfg.get("workflow.require_readings", False) and not freeform:
+        raise JobError("這份報告沒有紙本讀數檔（readings.yaml）。測試報告一律走工作流："
+                       "anser-report flow 會顯示下一步。\n"
+                       "不是測試表單的文件（規格是手寫的）才加 --freeform 歸檔。")
     build = job.data.get("build")
     if not build:
         raise JobError("這份報告還沒有產生 PPTX，請先執行 `anser-report build`。")
@@ -145,7 +159,10 @@ def write_manifest(job: Job, cfg: Config, copy_to: str | Path | None = None) -> 
         "pages": [
             {"index": p["index"], "source_name": p.get("source_name"), "source_page": p.get("source_page"),
              "width": p["width"], "height": p["height"], "dpi": p.get("dpi"),
-             "rotation": p.get("rotation", 0), "deskew": p.get("deskew", 0.0)}
+             "rotation": p.get("rotation", 0), "deskew": p.get("deskew", 0.0),
+             # 有讀數檔的報告：這一頁確認的測試項目，與工具自動判定的結果（None＝判不出來）
+             **({"test": confirmed.get(p["index"]),
+                 "auto": ((p.get("classify") or {}).get("result") or {}).get("test")} if workflow else {})}
             for p in job.pages
         ],
         "crops": [
@@ -168,6 +185,7 @@ def write_manifest(job: Job, cfg: Config, copy_to: str | Path | None = None) -> 
             "sha256": sha256_file(output),
             "slides": len(build["slides"]),
         },
+        "workflow": workflow,
         "preview": job.rel(preview) if preview.is_file() else None,
         "delivered_to": delivered,
         "warnings": build.get("warnings", []),

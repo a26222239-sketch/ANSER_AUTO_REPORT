@@ -34,6 +34,7 @@ DEFAULTS: dict[str, Any] = {
     },
     "archive": {"sources": False, "crops": True, "output": True, "preview": True},
     "deliver": {"folder": None},
+    "workflow": {"require_readings": False},
 }
 
 

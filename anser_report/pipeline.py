@@ -29,8 +29,9 @@ def analyze_page(job: Job, cfg: Config, index: int, img: np.ndarray | None = Non
     page["width"], page["height"] = int(width), int(height)
     page["regions"] = [r.to_dict(width, height) for r in regions]
     page["layout"] = info
-    # 頁面內容改變後，舊的切圖座標不再可靠
+    # 頁面內容改變後，舊的切圖座標與測試項目的判定不再可靠
     job.data["crops"] = [c for c in job.crops if c["page"] != index]
+    page.pop("classify", None)
     render_page_view(job, cfg, index, img=img)
     return page
 

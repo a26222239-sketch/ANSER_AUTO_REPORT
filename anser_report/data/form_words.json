@@ -1,0 +1,187 @@
+{
+ "dpi": 300,
+ "words": {
+  "logo_anser": {
+   "text": "ANSER（商標）",
+   "form": "form",
+   "row": [
+    4,
+    74
+   ],
+   "width": 468,
+   "at": [
+    0.1071,
+    0.075
+   ]
+  },
+  "title_resolution": {
+   "text": "Resolution",
+   "form": "od",
+   "row": [
+    82,
+    142
+   ],
+   "width": 396,
+   "at": [
+    0.4994,
+    0.0975
+   ]
+  },
+  "test_conditions": {
+   "text": "Test Conditions",
+   "form": "od",
+   "row": [
+    150,
+    186
+   ],
+   "width": 345,
+   "at": [
+    0.137,
+    0.2042
+   ]
+  },
+  "test_pattern": {
+   "text": "Test Pattern",
+   "form": "od",
+   "row": [
+    194,
+    230
+   ],
+   "width": 271,
+   "at": [
+    0.5753,
+    0.2022
+   ]
+  },
+  "optical_density": {
+   "text": "Optical Density",
+   "form": "od",
+   "row": [
+    238,
+    277
+   ],
+   "width": 287,
+   "at": [
+    0.9359,
+    0.2052
+   ]
+  },
+  "recovery": {
+   "text": "Recovery",
+   "form": "od",
+   "row": [
+    285,
+    324
+   ],
+   "width": 164,
+   "at": [
+    0.2233,
+    0.3541
+   ]
+  },
+  "title_decap_time": {
+   "text": "Decap Time",
+   "form": "decap",
+   "row": [
+    332,
+    423
+   ],
+   "width": 511,
+   "at": [
+    0.4889,
+    0.0716
+   ]
+  },
+  "conclusion": {
+   "text": "Conclusion",
+   "form": "decap",
+   "row": [
+    431,
+    468
+   ],
+   "width": 226,
+   "at": [
+    0.8757,
+    0.1696
+   ]
+  },
+  "baseline": {
+   "text": "BASELINE",
+   "form": "decap",
+   "row": [
+    476,
+    517
+   ],
+   "width": 280,
+   "at": [
+    0.1066,
+    0.2238
+   ]
+  },
+  "min_120": {
+   "text": "120 MIN",
+   "form": "decap",
+   "row": [
+    525,
+    564
+   ],
+   "width": 209,
+   "at": [
+    0.1056,
+    0.873
+   ]
+  },
+  "ink_name": {
+   "text": "Ink name :",
+   "form": "decap",
+   "row": [
+    572,
+    607
+   ],
+   "width": 228,
+   "at": [
+    0.0746,
+    0.1324
+   ]
+  },
+  "title_substrate": {
+   "text": "Substrate",
+   "form": "substrate",
+   "row": [
+    615,
+    666
+   ],
+   "width": 305,
+   "at": [
+    0.5374,
+    0.0609
+   ]
+  },
+  "substrates": {
+   "text": "Substrates",
+   "form": "substrate",
+   "row": [
+    674,
+    712
+   ],
+   "width": 202,
+   "at": [
+    0.2711,
+    0.1447
+   ]
+  },
+  "sec_60": {
+   "text": "60 sec",
+   "form": "substrate",
+   "row": [
+    720,
+    756
+   ],
+   "width": 123,
+   "at": [
+    0.4814,
+    0.145
+   ]
+  }
+ }
+}

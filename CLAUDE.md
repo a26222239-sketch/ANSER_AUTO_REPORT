@@ -10,6 +10,7 @@
 ```bash
 pip install -q -e .      # 找不到 anser-report 指令時才需要
 anser-report doctor      # 套件、LibreOffice、中文字型、已匯入的報告格式
+anser-report flow        # 手上的報告做到工作流的哪一步、下一步是什麼（還沒有報告時會說明）
 ```
 
 `anser-report template list` 沒有任何格式時，表示還沒收到母片：請使用者提供，不要自行設計版面。
@@ -100,7 +101,7 @@ anser-report doctor      # 套件、LibreOffice、中文字型、已匯入的報
   - **「擦拭」標註對應的號碼：我們的判斷是對的**（原提案第 37 項，寫法見「連續噴印」第 3 步）。
   - **擦拭前與擦拭後的計數相差超過 200 視為異常**——例如掃描時少掃了取樣紙（35°C｜1P/3s 第一次的掃描：
     擦拭 00084408 與擦拭前 00006565 相差 77843，原因是掃描機少掃了兩張）。`pick` 遇到時會印出「異常」並回傳 1，
-    `make_spec.py` 也會核對：**停下來向使用者回報、請使用者補掃**，不要把這兩個當成擦拭前後放進報告。
+    `compose` 也會核對：**停下來向使用者回報、請使用者補掃**，不要把這兩個當成擦拭前後放進報告。
     補掃之後用補掃的那一份重做（第十三版：報告第 123–128 頁，擦拭前 00084394，相差 14）。
 - **使用者說明的 Shelf life 測試**（2026-12-10，提供 Shelf life 的掃描檔時；全文在 `rules`）：
   - **Shelf life 測試就是測 Decap，但測試的卡匣是經過老化後的卡匣。要比對 Decap 在相同條件下與原有的 Decap 是否有變差。**
@@ -123,6 +124,12 @@ anser-report doctor      # 套件、LibreOffice、中文字型、已匯入的報
 - **使用者看過第十六版後的指示**（2026-12-10；全文在 `rules`）：
   - **結論的連續噴印要合併，不要一個噴印條件一列**——只寫**平均噴印重量、最低噴印重量、最低噴印重量對應的筆數、擦拭次數**
     （第一個案例：27.92、26.01（15°C／30%｜1P/1s）、135,900 筆、11 次）。名詞的算法是第十七版的提案第 53 項。
+- **使用者的指示：建立判定制度與工作流**（2026-12-10；全文在 `rules`）：
+  - **收到掃描檔時，先判定每一頁是哪種測試項目**——從表格內容、噴印圖形、手寫文字等方向，條件越多越好——**再分類做成報告**。
+  - **要有工作流，確保每次生成的邏輯都相同。**
+  - 做法見「收到掃描檔時（標準流程＝工作流）」與「判定測試項目」兩節：`classify`（條件表 `docs/classify.md`）→
+    `readings.yaml`（紙本讀數檔）→ `compose`（固定的邏輯）→ `build` → `flow --reviewed` → `finalize`。
+    條件表的內容、8 個步驟與關卡是提案（`format.yaml` 末尾第 55–58 項），使用者還沒有逐項確認。
 - 目前的排法以 `reports/20261209-001_OD與Decap測試/spec.json` 為準（第十七版，35 張）：封面 → 結論
   → Resolution｜Optical Density → Decap Time｜結果總表 → Decap Time｜高溫／室溫／低溫
   → Working Frequency｜X1／U2 Smart（一個機型一頁）→ Substrate｜材質附著
@@ -135,11 +142,10 @@ anser-report doctor      # 套件、LibreOffice、中文字型、已匯入的報
   結論第十一～十六版因為連續噴印一個條件一列而分成兩頁；第十七版照使用者的指示把連續噴印合併成 4 列，
   結論又放回一頁（13 列，列高 0.9 cm）。測試總覽分成三頁——使用者 2026-12-10 確認
   （第十五版：(1/3) 表頭資訊與 OD／Decap／WF／Substrate，(2/3) 連續噴印，(3/3) Shelf Life）。
-  做同類表單時從這份規格改起。規格是用同一個資料夾裡的 `make_spec.py` 產生的
-  （`python "reports/20261209-001_OD與Decap測試/make_spec.py" "reports/20261209-001_OD與Decap測試/spec.json"`）：
-  紙本讀到的內容都寫在程式開頭；連續噴印的噴印條件列在 `CP_TESTS`（每個條件一組表頭、重量與 8 個取樣），
-  Shelf life 的每張紙本列在 `SHELF`（老化時間、機型、卡匣、頁碼、日期、溫濕度、9 個 Conclusion），
-  程式會核對 Decap Time、OD 最高值、材質數、重量相減、取樣數目與 Shelf life 的 Decap Time。
+  **這份規格不是手寫的**：它是 `anser-report compose` 由同一個資料夾的 `readings.yaml`（紙本讀數檔）產生的。
+  排法、結論的算法與核對（Decap Time、OD 最高值、材質數、重量相減、取樣數目、Shelf life 的比較…）都在
+  `anser_report/compose.py`，每份報告共用同一套邏輯（版本 `compose.LOGIC`）。做新的報告＝寫新的 `readings.yaml`
+  （從這一份改起，寫法見 `docs/readings.md`），**不手寫、不手改 `spec.json`**。見「收到掃描檔時」。
 - **還沒有明確確認的事項**列在 `format.yaml` 末尾（同類噴印的固定尺寸數值、表格樣式與 Decap Time 的顏色、
   要不要保留結束頁與結果總表、封面寫法、OD 的合格標準、連 BASELINE 都 NG 時怎麼寫、OD 頁要不要只留一個值、
   結論頁合併表格的細節——欄名、X1 的 OD 寫「—」）。使用者看過第二版後說「目前先這樣」：
@@ -164,6 +170,8 @@ anser-report doctor      # 套件、LibreOffice、中文字型、已匯入的報
   結論 (2/2) 的兩行數值格字級 13／10（第十七版結論放回一頁後不再用到）、比較頁加一列「Shelf Life」。
   第十七版的提案（第 53–54 項）：連續噴印合併後各名詞的算法（噴印重量＝墨匣消耗重量、平均四捨五入到小數 2 位、
   筆數＝最低重量那個條件的最大計數、擦拭次數＝所有條件合計）；結論放回一頁、列高 0.9 cm。
+  判定制度與工作流的提案（第 55–58 項）：判定條件表的內容與門檻、工作流的 8 個步驟與關卡、
+  `readings.yaml` 的 `expect`、新的測試項目出現時的處理。
 - 使用者的做法（2026-12-01）：會提供「測試表單＋對應做好的 PPT」當範例，要機器人從中學會怎麼剪圖、
   怎麼設計表格、怎麼比較或下結論，再寫成規則。收到後照下面「學習報告邏輯」一節處理。
 
@@ -232,29 +240,94 @@ anser-report doctor      # 套件、LibreOffice、中文字型、已匯入的報
 5. 判定（合格／不合格、較佳／較差）的依據若不是表單上明載的，不要自行推定——問清楚標準再寫成規則。
 6. 表單、簡報與 `inbox/_study/` 都不進 git；要提交的只有確認過的規則與格式定義。
 
-## 收到「掃描檔」時（標準流程）
+## 收到「掃描檔」時（標準流程＝工作流）
 
-1. **讀入**：檔案在來源資料夾裡就直接指定（見上一節）；使用者上傳到對話的檔案則放到 `inbox/`，然後
-   `anser-report new inbox/<檔案> --title "<報告標題>"`
-2. **視覺辨識**（用 Read 工具看圖）
-   - `work/overview.png`：先看全部頁面的方向與類型。方向不對：`anser-report rotate -p N --angle 90`。
+使用者的要求（2026-12-10）：**先判定每一頁是哪種測試項目，再分類做成報告；每次生成的邏輯都要相同。**
+所以測試報告一律照下面 8 步做，每一步都有關卡——`anser-report flow` 隨時顯示做到哪一步、下一步是什麼，
+前面的步驟沒過，後面的指令會被擋下來（`build`、`finalize` 都會核對）。**不要繞過關卡**（不手寫／手改 `spec.json`、
+不為了通過去改讀數）；遇到工具處理不了的情況，停下來向使用者說明。
+
+| 步驟 | 指令 | 你（Claude）要做的事 |
+|---|---|---|
+| 1 讀入 | `new`／`add` | 看 `work/overview.png`：方向不對就 `rotate` |
+| 2 偵測噴印 | `strips [--lines]` | 看 `work/strips/` 的偵測圖 |
+| 3 判定 | `classify` | 看 `work/classify/` 的總覽圖與表頭放大圖，**逐頁確認**工具的判定（見下一節） |
+| 4 讀數 | （寫 `readings.yaml`） | 放大讀紙本，把確認的分類與讀到的內容寫進 `readings.yaml`（`docs/readings.md`） |
+| 5 規格 | `compose` | 核對印出來的結論數值，和紙本對過的寫進 `expect` |
+| 6 產生 | `build` | 處理掉所有警告 |
+| 7 目視檢查 | `flow --reviewed` | 看過切圖總覽與**每一張**預覽之後才執行 |
+| 8 歸檔 | `finalize` | 提交、推送、交付 |
+
+1. **讀入**：檔案在來源資料夾裡就直接指定（見「來源資料夾」）；使用者上傳到對話的檔案則放到 `inbox/`，然後
+   `anser-report new inbox/<檔案> --title "<報告標題>"`。同一個產品後來補的掃描檔用 `anser-report add` 加進同一份報告。
+2. **偵測噴印**：`anser-report strips`（Decap／Shelf life 加 `--lines`）。判定要看每一頁有哪種噴印、各幾條。
+3. **判定測試項目**：`anser-report classify`——見下一節「判定測試項目」。
+4. **讀紙本、寫 `readings.yaml`**（用 Read 工具看圖）
    - `work/views/pNNN.png`（標記圖）：紅框 F＝圖片／圖表／印章／簽名，藍框 T＝表格，綠框 B＝文字區塊；四周尺規是**千分座標**。
    - 小字、表格數字、手寫、印章文字一定要放大再讀：
      `anser-report zoom -p N --region T1`、`anser-report zoom -p N --box x0,y0,x1,y1`、`anser-report tiles -p N`
    - PDF 若有文字層（`anser-report text -p N`），以文字層核對數字與專有名詞。
-   - 表單上有一條一條的噴印（噴嘴測試圖形，或 Working Frequency 的圖文噴印）時：`anser-report strips`，
-     做法見「噴印測試表單」與「Working Frequency 與材質測試」兩節。
-   - 空白紙上散落著一個一個的計數號碼（連續噴印的取樣紙）時：也是 `anser-report strips`；一份 PDF 有好幾個噴印條件時
-     先 `anser-report split` 分組，再對每一組用 `anser-report pick` 依取樣規則挑圖，做法見「連續噴印」一節。
-3. **規劃**：依 `format.yaml` 的 `slide_types` 與 `rules` 決定頁序與每頁內容，寫成 `reports/<報告編號>/spec.json`。
-   寫法見 `docs/spec.md`；可用的類型與欄位：`anser-report template show`。
-4. **產生並檢查**：`anser-report build`，然後**一定要看**：
+   - 各測試項目要讀什麼、怎麼核對，見後面各節（噴印測試表單、Shelf life、Working Frequency 與材質測試、連續噴印）；
+     連續噴印先 `split` 分出噴印條件，再對每一組 `pick`。
+   - `readings.yaml` 只寫紙本上有的東西（分類、表頭、OK／NG、讀值、分數、取樣的號碼），**不寫排版、不寫結論**；
+     紙本上的數字一律加引號；讀的時候的判斷寫成註解。寫法與每個欄位見 `docs/readings.md`，
+     完整的例子是 `reports/20261209-001_OD與Decap測試/readings.yaml`。
+5. **產生規格**：`anser-report compose`——固定的邏輯由讀數算出結論數值、排出每一張投影片，寫成 `spec.json`
+   （同一份讀數永遠得到同一份規格）。它會先核對：每一頁都有分類、分類和工具的判定對得上、各項目用到的頁對得上；
+   再核對內容（Decap Time、材質數和紙本的合計、重量相減、取樣數目、Shelf life 的比較…）。
+   - 印出來的**結論數值逐一和紙本核對**，核對過的寫進 `readings.yaml` 的 `expect`——之後讀數或邏輯一變動、
+     數值跟著變，就會被擋下來。
+   - 停下來並寫著「先問使用者」「先向使用者提案版面」的＝遇到沒看過的情況：照做，不要改讀數去湊。
+6. **產生報告**：`anser-report build`。指令印出的警告全部處理掉（有警告就過不了關卡）。
+   版面或算法要改＝改 `compose.py`（使用者確認的才改，並把 `LOGIC` 改成新的版本），不是改 `spec.json`。
+7. **目視檢查**——**一定要看**：
    - `work/crops_sheet.png`：每張切圖是否完整？有沒有切斷文字或圖？有沒有帶到不相干的內容或殘留的格線？
-   - `preview/sheet.jpg` 與 `work/preview/slide-NN.png`：版面對不對？文字有沒有溢出或太小？圖片清楚嗎？
-   - 指令印出的警告全部處理掉。
-   不對就改 `spec.json` 再 `build`，可反覆執行。
-5. **歸檔與交付**：`anser-report finalize` → `git add reports/ && git commit && git push`
-   → 用 SendUserFile 把 PPTX 傳給使用者，簡述各頁內容，並**明講任何不確定之處**。
+   - `preview/sheet.jpg` 與 `work/preview/slide-NN.png` 的**每一張**：版面對不對？文字有沒有溢出或太小？
+     圖片清楚嗎？數值和紙本一致嗎？
+   - 都看過、沒有問題，才執行 `anser-report flow --reviewed`（記的是「這一份 PPTX」；重新 build 就要再檢查一次）。
+8. **歸檔與交付**：`anser-report finalize`（檔案資訊會記下每一頁的分類、讀數檔的雜湊、邏輯版本與結論數值）
+   → `git add reports/ && git commit && git push`
+   → 用 SendUserFile 把 PPTX 傳給使用者，簡述各頁內容，並**明講任何不確定之處**
+   （工具判不出來、靠目視確認分類的頁也要講）。
+
+不是測試表單的文件（沒有 `readings.yaml`、規格依 `docs/spec.md` 手寫）才用 `finalize --freeform`；
+ANSER 的六種測試不可以走這條路。
+
+## 判定測試項目（classify）
+
+`anser-report classify` 量出每一頁的特徵，對照**條件表**判定它是哪種測試。條件表的全文在 `docs/classify.md`
+（由程式產生：`anser-report classify --rules`），定義在 `anser_report/classify.py` 的 `TESTS`。
+
+- **先分紙本的種類，再看內容**：
+
+  | 紙本 | 再看 | 測試項目 |
+  |---|---|---|
+  | 印好的表單（有表格線、ANSER 商標） | 標題 Resolution；欄位 Test Conditions／Optical Density | Resolution／Optical Density（`od`） |
+  | | 標題 Decap Time；Ink name 欄只寫墨水名稱（一行） | Decap Time（`decap`） |
+  | | 標題 Decap Time；Ink name 欄寫「墨水／shelf life N／老化時間」（三行） | Shelf Life（`shelf_life`） |
+  | | 標題 Substrate；直式、一列一種材質、沒有噴印 | Substrate（`substrate`） |
+  | 空白紙（沒有表格） | 圖文噴印（ABC＋QR code＋條碼），左邊手寫頻率、右邊手寫等級 | Working Frequency（`wf`） |
+  | | 計數噴印（同一個 8 位數號碼重複 4 行），有正有倒 | Continuous Printing（`cp`） |
+  | | 只有幾條噴嘴測試圖形，旁邊手寫標註 | 補充噴印——歸到它補充的那張表單 |
+  | | 幾乎沒有內容 | 空白頁（`skip`） |
+
+- 工具量的是：表格線的數目（表單或空白紙、一列一條噴印或一列一種材質）、印刷字（標題、欄位名稱、ANSER 商標——
+  用內建的印刷字樣板比對）、噴印圖形的種類與數目、紙張方向、手寫字的位置（左上角的表頭、噴印兩旁、Ink name 欄有幾行）。
+  **必要條件**都成立的項目才是候選，符合的條件比重最高、而且明顯高於第二名才算判定；否則標「?」。
+  **寧可標「?」，不可判錯**：別的表單、黑筆寫的 Ink name 欄、兩行字，都會標「?」。
+- **工具的判定只是第一關，每一頁都要目視確認**：看 `work/classify/<項目>_N.png`（同一個判定結果的頁排在一起，
+  混進別種紙本一眼就看得出來）與 `headers_N.png`（表單表頭的放大圖：標題、Ink name、機型、日期、溫濕度）；
+  指令會列出每個項目「目視確認」的重點（工具量不到的手寫內容）、容易混淆的項目與下一步。
+- 確認後把分類寫進 `readings.yaml` 的 `pages`（還沒有讀數檔時，指令會印出草稿）：
+  - 補充噴印的頁寫它補充的那張表單的項目（看手寫的機型、參數、溫濕度與前後頁）；
+  - 不放進報告的頁寫 `skip`，並在 `unused` 寫原因；重掃後被取代的頁也列在 `unused`；
+  - 「?」的頁放大看：是已知的項目就照寫（交付時說明這幾頁是目視確認的）；**不是已知的六種測試時，先問使用者**
+    這是什麼測試、怎麼判讀、怎麼呈現，不要硬套；
+  - 工具有把握、你看了卻不同意時：再放大確認一次；確定是工具判錯，在 `overrides` 寫下確認的依據，
+    並照「修改程式時」把這個情況補進條件表與測試。
+- `classify`（有讀數檔時）會比對工具的判定和 `pages`：對不上就回傳 1，`compose` 也會擋下來。
+- 第一個案例（7 份掃描檔 148 頁）：148 頁全部判對、沒有「?」。之後收到新的掃描檔，判定和你看到的不一樣時，
+  向使用者回報是哪一頁、差在哪裡。
 
 ## 切圖要領
 
@@ -336,11 +409,11 @@ anser-report doctor      # 套件、LibreOffice、中文字型、已匯入的報
    （Shelf life 都在室溫附近測；第一個案例 20.5°C——X1 120 MIN、U2 ProS 30 MIN）；
    **老化卡匣的 Decap Time 比基準短＝變差**，一樣或較長＝未變差。兩隻卡匣各自比；結論的一格要全部老化時間、
    兩隻卡匣都未變差才寫「未變差」。基準已經是 120 MIN 全部 OK 時（X1），「未變差」只代表 120 MIN 以內。
-   基準的機型沒有測過 Decap 室溫、或溫度差很多時，先問使用者。`make_spec.py` 的 `sl_worse` 會核對。
+   基準的機型沒有測過 Decap 室溫、或溫度差很多時，先問使用者。`compose` 的 `sl_worse` 會核對。
 5. **這個產品的 shelf life 幾個月**（使用者 2026-12-10：結論必須寫）：從最短的老化時間連續算起、兩隻卡匣的 Decap
    都沒有變差的最長老化時間；全部沒有變差就是測到的最長老化時間（第一個案例 12 個月）。
    **只寫一個值**（使用者確認）：各機型的值不同時取較短的那一個（還沒遇到，遇到時向使用者說明）。
-   這個算法是第十五版的提案；最短的老化時間就變差、或變差之後更長的又沒有變差時，`sl_months` 會停下來——先問使用者。
+   這個算法是第十五版的提案；最短的老化時間就變差、或變差之後更長的又沒有變差時，`compose` 的 `sl_months` 會停下來——先問使用者。
 6. 排法（使用者 2026-12-10 確認；頁序依看過第十四版後的指示）：**放在測試項目的最後面**（連續噴印之後、測試總覽之前）——
    「Shelf Life｜Decap Time 比較」一頁（原有一列、每個老化時間一列、最後兩列「與原有比較」「Shelf Life」（幾個月，一格跨所有欄））
    ＋一個老化時間、一個機型一頁「Shelf Life｜<機型>｜<老化時間>」（兩隻卡匣並排的前段噴印與
@@ -454,10 +527,10 @@ Technician、文件編號——**紙本沒有的就不寫**，測試總覽裡寫
    **結論頁的連續噴印合併成 4 列**（使用者 2026-12-10 看過第十六版後；不要一個條件一列）：
    **平均噴印重量**（所有條件的墨匣消耗重量平均，小數 2 位）、**最低噴印重量**（第二行小字寫是哪個條件）、
    **最低噴印重量的筆數**（那個條件的最大計數＝最後一筆的號碼，例：00135900 → 135,900 筆；要確認是紙上真正的最後一筆）、
-   **擦拭次數（合計）**（所有條件「擦拭」標註的數目）。`make_spec.py` 的 `CP_ROWS` 會算並核對；重量還在「待確認」、
+   **擦拭次數（合計）**（所有條件「擦拭」標註的數目）。`compose` 的 `cp_rows` 會算並核對；重量還在「待確認」、
    最低重量有兩個條件一樣、或 U2 ProS 與 U2 Smart 都有連續噴印時會停下來——先問使用者。
    **濕度：25°C＝70%、35°C＝50%、15°C＝30%**（使用者 2026-12-10；
-   紙本沒寫濕度時依溫度寫，紙本有寫的要一致——`make_spec.py` 的 `CP_HUMIDITY` 會核對）；紙本沒寫的日期仍不寫。
+   紙本沒寫濕度時依溫度寫，紙本有寫的要一致——`compose` 的 `CP_HUMIDITY` 會核對）；紙本沒寫的日期仍不寫。
    測試總覽一個條件一列（紙本沒有的寫「—」；條件多時測試總覽分頁，第十四版起連續噴印在 (2/3)）。
 
 ## 表格要領
@@ -496,11 +569,14 @@ Technician、文件編號——**紙本沒有的就不寫**，測試總覽裡寫
 | `strips [-p N] [--part front｜full] [--lines]` | 找出噴印條（噴嘴測試圖形、圖文噴印、連續噴印的計數噴印）並分段、做直線判定、讀計數號碼；輸出偵測圖、切好的總覽、直線區放大圖 |
 | `split -p 13-41` | 連續噴印：一份 PDF 有好幾個噴印條件時，依號碼的走向與藍筆表頭分組，列出每個條件是第幾頁到第幾頁，輸出 `split.png` |
 | `pick -p 13-27 [--mark 號碼] [--set 頁:編號=號碼] [--skip 頁:編號] [--flip 頁:編號] [--text small｜large]` | 連續噴印：依取樣規則挑圖（最小、最大、有標註的與它前一個、其餘平均分配；小字以 8 個、大字以 6 個為原則），輸出 `pick.png` 與規格片段 |
+| `classify [-p N] [--redo] [--rules]` | 判定每一頁的測試項目（條件表見 `docs/classify.md`），輸出目視確認用的總覽圖；有 `readings.yaml` 時和確認的分類比對 |
+| `compose [--check]` | 由 `readings.yaml` 算出結論數值、產生 `spec.json`（固定的邏輯；`--check` 只核對不寫入） |
+| `flow [--reviewed]` | 工作流：顯示每一步的狀態與下一步；`--reviewed` 記下目視檢查過目前這一份 PPTX |
 | `crop -p N --region F1`｜`--box …`｜`--strip 3 --part front [--flip]` | 單獨切圖試看（build 會自動切，通常不必手動） |
 | `template import`｜`list`｜`show` | 匯入母片／列出格式／顯示類型與欄位 |
 | `study <簡報.pptx> [-r 報告編號] [--detail 3600]` | 對照分析：拆解做好的簡報，並找出每張圖取自表單的哪個位置 |
-| `build [--no-preview]` | 依 spec.json 切圖、產生 PPTX、輸出預覽 |
-| `finalize [--commit] [--copy-to 資料夾]` | 寫入 manifest.json、更新 `reports/INDEX.md`（可另存一份 PPTX 到指定資料夾） |
+| `build [--no-preview]` | 依 spec.json 切圖、產生 PPTX、輸出預覽（有 `readings.yaml` 時，spec.json 必須是 compose 的結果） |
+| `finalize [--commit] [--copy-to 資料夾] [--freeform]` | 寫入 manifest.json、更新 `reports/INDEX.md`（可另存一份 PPTX 到指定資料夾）；工作流沒走完會被擋下來，`--freeform` 只給不是測試表單的文件用 |
 | `doctor`／`selftest` | 檢查環境／用合成掃描檔跑完整流程 |
 
 `-r <報告編號>` 可指定報告（只寫開頭也可以，例如 `-r 20261209-001`）；省略時為最近使用的那一份。`-p` 接受 `1-3,5`。
@@ -512,9 +588,26 @@ Technician、文件編號——**紙本沒有的就不寫**，測試總覽裡寫
   `study`（對照分析）獨立於這條流程：讀做好的簡報，用特徵比對在掃描頁上找出每張圖的來源位置。
   `strips`（噴印條的偵測、分段、轉正）供 `crop` 使用；`counts`（連續噴印的計數噴印：偵測、轉正、讀號碼、取樣）
   由 `strips` 呼叫；`tables`（重新設計的表格）與 `textmetrics`（估算文字寬度、換行與列高）供 `builder` 使用。
+  測試報告的工作流在這條流程外面再包一層：`classify`（判定每一頁的測試項目）→ `readings`（讀數檔的格式與頁碼核對）
+  → `compose`（固定的邏輯：讀數 → 結論數值與規格）→ `flow`（每一步的關卡；`build`、`finalize` 會呼叫它）。
+- **報告的排法與算法只能改 `compose.py`**，而且只在使用者確認之後改；改了就把 `LOGIC` 改成新的版本
+  （日期.報告第幾版），並重新產生 `reports/*/spec.json`。`tests/test_workflow.py` 的
+  `test_committed_reports_are_reproducible` 會拿每一份已交付報告的 `readings.yaml` 重算，
+  和提交的 `spec.json` 逐字比對——**這個測試失敗＝改動會讓已交付的報告變樣**，要確認是使用者要的
+  （檔案資訊記著舊版 `LOGIC` 的報告會被略過：它們維持交付時的樣子，要套用新規則才重新產生）。
+  compose 沒看過的情況（機型數目、沒有對應的基準…）一律 `ComposeError` 停下來，不要讓它靜靜地排出一個版面。
+- 判定條件（`classify.TESTS`）：每個項目有必要條件、帶比重的條件與「目視確認」清單；門檻都寫在檔案開頭，
+  註解裡是第一個案例 148 頁實測的數值。調整時要維持：**寧可標「?」，不可判錯**（`tests/test_classify.py`
+  的模擬頁：別的表單、黑筆、兩行字、第三行很短，都要標「?」）。改了條件或特徵就把 `VERSION` 加 1（舊的判定會重算），
+  並重新產生 `docs/classify.md`（`anser-report classify --rules > docs/classify.md`；測試會核對）。
+  - 印刷字樣板在 `anser_report/data/form_words.png`／`.json`（取自真實表單上印的標題與欄位名稱，不含手寫內容；
+    在 100 dpi 下比對，只在這個字預期的位置附近找）。收到新的表單時用 `classify.learn_word(頁面影像, 方框, 名稱, 文字, 表單)`
+    加樣板，再在 `TESTS` 加一個項目；模擬表單在 `samples.page_test_form`。
+  - Decap 與 Shelf life 是同一張表單，只差 Ink name 欄的手寫字：用兩個量法（上下緣的覆蓋率、各個詞的中心上下差多少）
+    互相核對，兩個都同意才算；灰階掃描或黑筆分不出手寫字時量不出來＝標「?」。
 - 程式要能在使用者的 Windows 電腦上跑：路徑一律用 `pathlib`、開 PDF 用 `imgio.open_pdf`、讀寫影像用 `imgio`
   （這樣網路磁碟與中文路徑才不會出錯），不要寫死 `/` 或 Linux 專用指令。
-- 改完一定跑 `pytest`（約 1 分鐘）。測試用的模擬掃描頁在 `anser_report/samples.py`，附有各元素的真實位置。
+- 改完一定跑 `pytest`（約 4–5 分鐘）。測試用的模擬掃描頁在 `anser_report/samples.py`，附有各元素的真實位置。
 - 版面分析或貼齊在真實掃描檔上表現不佳時：`anser-report detect -p N --debug` 會輸出各階段的遮罩到 `work/debug/`；
   修正後把該情境加進 `samples.py` 與測試，避免之後改壞。
 - 噴印條偵測不理想時先看 `work/strips/pNNN.png`。圖形的特性：橫線區與噴嘴編號格線的線條**本來就是斜的**

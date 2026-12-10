@@ -3,7 +3,7 @@
  "report_id": "20261209-001_OD與Decap測試",
  "title": "Sigma plus 墨水測試報告",
  "created_at": "2026-12-09T10:02:30+08:00",
- "finalized_at": "2026-12-10T15:30:24+08:00",
+ "finalized_at": "2026-12-10T16:41:44+08:00",
  "generator": {
   "name": "anser-report",
   "version": "0.1.0"
@@ -87,7 +87,9 @@
    "height": 2492,
    "dpi": 300.0,
    "rotation": 270,
-   "deskew": -0.18
+   "deskew": -0.18,
+   "test": "od",
+   "auto": "od"
   },
   {
    "index": 2,
@@ -97,7 +99,9 @@
    "height": 2549,
    "dpi": 300.0,
    "rotation": 270,
-   "deskew": -1.12
+   "deskew": -1.12,
+   "test": "decap",
+   "auto": "decap"
   },
   {
    "index": 3,
@@ -107,7 +111,9 @@
    "height": 2555,
    "dpi": 300.0,
    "rotation": 270,
-   "deskew": 1.22
+   "deskew": 1.22,
+   "test": "decap",
+   "auto": "extra"
   },
   {
    "index": 4,
@@ -117,7 +123,9 @@
    "height": 2515,
    "dpi": 300.0,
    "rotation": 270,
-   "deskew": -0.56
+   "deskew": -0.56,
+   "test": "decap",
+   "auto": "decap"
   },
   {
    "index": 5,
@@ -127,7 +135,9 @@
    "height": 2514,
    "dpi": 300.0,
    "rotation": 270,
-   "deskew": -0.54
+   "deskew": -0.54,
+   "test": "decap",
+   "auto": "extra"
   },
   {
    "index": 6,
@@ -137,7 +147,9 @@
    "height": 2520,
    "dpi": 300.0,
    "rotation": 270,
-   "deskew": -0.64
+   "deskew": -0.64,
+   "test": "decap",
+   "auto": "decap"
   },
   {
    "index": 7,
@@ -147,7 +159,9 @@
    "height": 2514,
    "dpi": 300.0,
    "rotation": 270,
-   "deskew": -0.54
+   "deskew": -0.54,
+   "test": "decap",
+   "auto": "decap"
   },
   {
    "index": 8,
@@ -157,7 +171,9 @@
    "height": 2529,
    "dpi": 300.0,
    "rotation": 270,
-   "deskew": -0.78
+   "deskew": -0.78,
+   "test": "decap",
+   "auto": "decap"
   },
   {
    "index": 9,
@@ -167,7 +183,9 @@
    "height": 2508,
    "dpi": 300.0,
    "rotation": 270,
-   "deskew": -0.44
+   "deskew": -0.44,
+   "test": "decap",
+   "auto": "decap"
   },
   {
    "index": 10,
@@ -177,7 +195,9 @@
    "height": 3508,
    "dpi": 300.0,
    "rotation": 90,
-   "deskew": 0.0
+   "deskew": 0.0,
+   "test": "wf",
+   "auto": "wf"
   },
   {
    "index": 11,
@@ -187,7 +207,9 @@
    "height": 3526,
    "dpi": 300.0,
    "rotation": 90,
-   "deskew": -0.42
+   "deskew": -0.42,
+   "test": "wf",
+   "auto": "wf"
   },
   {
    "index": 12,
@@ -197,7 +219,9 @@
    "height": 3518,
    "dpi": 300.0,
    "rotation": 90,
-   "deskew": -0.22
+   "deskew": -0.22,
+   "test": "substrate",
+   "auto": "substrate"
   },
   {
    "index": 13,
@@ -207,7 +231,9 @@
    "height": 2487,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.1
+   "deskew": 0.1,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 14,
@@ -217,7 +243,9 @@
    "height": 2494,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.22
+   "deskew": -0.22,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 15,
@@ -227,7 +255,9 @@
    "height": 2513,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.52
+   "deskew": -0.52,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 16,
@@ -237,7 +267,9 @@
    "height": 2481,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.0
+   "deskew": 0.0,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 17,
@@ -247,7 +279,9 @@
    "height": 2481,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.0
+   "deskew": 0.0,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 18,
@@ -257,7 +291,9 @@
    "height": 2576,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -1.56
+   "deskew": -1.56,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 19,
@@ -267,7 +303,9 @@
    "height": 2481,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.0
+   "deskew": 0.0,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 20,
@@ -277,7 +315,9 @@
    "height": 2524,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.7
+   "deskew": -0.7,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 21,
@@ -287,7 +327,9 @@
    "height": 2496,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.24
+   "deskew": -0.24,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 22,
@@ -297,7 +339,9 @@
    "height": 2604,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -2.04
+   "deskew": -2.04,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 23,
@@ -307,7 +351,9 @@
    "height": 2509,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.46
+   "deskew": 0.46,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 24,
@@ -317,7 +363,9 @@
    "height": 2481,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.0
+   "deskew": 0.0,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 25,
@@ -327,7 +375,9 @@
    "height": 2547,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -1.08
+   "deskew": -1.08,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 26,
@@ -337,7 +387,9 @@
    "height": 2518,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.6
+   "deskew": 0.6,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 27,
@@ -347,7 +399,9 @@
    "height": 2513,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.52
+   "deskew": -0.52,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 28,
@@ -357,7 +411,9 @@
    "height": 2625,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -2.38
+   "deskew": -2.38,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 29,
@@ -367,7 +423,9 @@
    "height": 2505,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.4
+   "deskew": -0.4,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 30,
@@ -377,7 +435,9 @@
    "height": 2627,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -2.42
+   "deskew": -2.42,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 31,
@@ -387,7 +447,9 @@
    "height": 2487,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.1
+   "deskew": -0.1,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 32,
@@ -397,7 +459,9 @@
    "height": 2573,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -1.52
+   "deskew": -1.52,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 33,
@@ -407,7 +471,9 @@
    "height": 2633,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -2.52
+   "deskew": -2.52,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 34,
@@ -417,7 +483,9 @@
    "height": 2487,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.1
+   "deskew": 0.1,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 35,
@@ -427,7 +495,9 @@
    "height": 2548,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 1.1
+   "deskew": 1.1,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 36,
@@ -437,7 +507,9 @@
    "height": 2503,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.36
+   "deskew": 0.36,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 37,
@@ -447,7 +519,9 @@
    "height": 2504,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.38
+   "deskew": -0.38,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 38,
@@ -457,7 +531,9 @@
    "height": 2481,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.0
+   "deskew": 0.0,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 39,
@@ -467,7 +543,9 @@
    "height": 2494,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.22
+   "deskew": 0.22,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 40,
@@ -477,7 +555,9 @@
    "height": 2491,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.16
+   "deskew": 0.16,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 41,
@@ -487,7 +567,9 @@
    "height": 2527,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.76
+   "deskew": -0.76,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 42,
@@ -497,7 +579,9 @@
    "height": 2512,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.5
+   "deskew": -0.5,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 43,
@@ -507,7 +591,9 @@
    "height": 2527,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.76
+   "deskew": -0.76,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 44,
@@ -517,7 +603,9 @@
    "height": 2493,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.2
+   "deskew": 0.2,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 45,
@@ -527,7 +615,9 @@
    "height": 2499,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.3
+   "deskew": 0.3,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 46,
@@ -537,7 +627,9 @@
    "height": 2553,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 1.18
+   "deskew": 1.18,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 47,
@@ -547,7 +639,9 @@
    "height": 2554,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -1.2
+   "deskew": -1.2,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 48,
@@ -557,7 +651,9 @@
    "height": 2493,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.2
+   "deskew": 0.2,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 49,
@@ -567,7 +663,9 @@
    "height": 2501,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.32
+   "deskew": 0.32,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 50,
@@ -577,7 +675,9 @@
    "height": 2600,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 1.96
+   "deskew": 1.96,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 51,
@@ -587,7 +687,9 @@
    "height": 2615,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 2.22
+   "deskew": 2.22,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 52,
@@ -597,7 +699,9 @@
    "height": 2487,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.1
+   "deskew": -0.1,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 53,
@@ -607,7 +711,9 @@
    "height": 2481,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.0
+   "deskew": 0.0,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 54,
@@ -617,7 +723,9 @@
    "height": 2487,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.1
+   "deskew": -0.1,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 55,
@@ -627,7 +735,9 @@
    "height": 2481,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.0
+   "deskew": 0.0,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 56,
@@ -637,7 +747,9 @@
    "height": 2498,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.28
+   "deskew": -0.28,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 57,
@@ -647,7 +759,9 @@
    "height": 2518,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.6
+   "deskew": 0.6,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 58,
@@ -657,7 +771,9 @@
    "height": 2487,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.1
+   "deskew": 0.1,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 59,
@@ -667,7 +783,9 @@
    "height": 2509,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.46
+   "deskew": 0.46,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 60,
@@ -677,7 +795,9 @@
    "height": 2487,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.1
+   "deskew": 0.1,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 61,
@@ -687,7 +807,9 @@
    "height": 2601,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -1.98
+   "deskew": -1.98,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 62,
@@ -697,7 +819,9 @@
    "height": 2693,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -3.54
+   "deskew": -3.54,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 63,
@@ -707,7 +831,9 @@
    "height": 2547,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -1.08
+   "deskew": -1.08,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 64,
@@ -717,7 +843,9 @@
    "height": 2492,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.18
+   "deskew": -0.18,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 65,
@@ -727,7 +855,9 @@
    "height": 2571,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -1.48
+   "deskew": -1.48,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 66,
@@ -737,7 +867,9 @@
    "height": 2481,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.0
+   "deskew": 0.0,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 67,
@@ -747,7 +879,9 @@
    "height": 2639,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -2.62
+   "deskew": -2.62,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 68,
@@ -757,7 +891,9 @@
    "height": 2578,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -1.6
+   "deskew": -1.6,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 69,
@@ -767,7 +903,9 @@
    "height": 2573,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -1.52
+   "deskew": -1.52,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 70,
@@ -777,7 +915,9 @@
    "height": 2627,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -2.42
+   "deskew": -2.42,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 71,
@@ -787,7 +927,9 @@
    "height": 2492,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.18
+   "deskew": -0.18,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 72,
@@ -797,7 +939,9 @@
    "height": 2487,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.1
+   "deskew": 0.1,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 73,
@@ -807,7 +951,9 @@
    "height": 2745,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -4.44
+   "deskew": -4.44,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 74,
@@ -817,7 +963,9 @@
    "height": 2622,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -2.34
+   "deskew": -2.34,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 75,
@@ -827,7 +975,9 @@
    "height": 2597,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -1.92
+   "deskew": -1.92,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 76,
@@ -837,7 +987,9 @@
    "height": 2620,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -2.3
+   "deskew": -2.3,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 77,
@@ -847,7 +999,9 @@
    "height": 2481,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.0
+   "deskew": 0.0,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 78,
@@ -857,7 +1011,9 @@
    "height": 2481,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.0
+   "deskew": 0.0,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 79,
@@ -867,7 +1023,9 @@
    "height": 2630,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -2.48
+   "deskew": -2.48,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 80,
@@ -877,7 +1035,9 @@
    "height": 2481,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.0
+   "deskew": 0.0,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 81,
@@ -887,7 +1047,9 @@
    "height": 2505,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.4
+   "deskew": -0.4,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 82,
@@ -897,7 +1059,9 @@
    "height": 2503,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.36
+   "deskew": -0.36,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 83,
@@ -907,7 +1071,9 @@
    "height": 2481,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.0
+   "deskew": 0.0,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 84,
@@ -917,7 +1083,9 @@
    "height": 2509,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.46
+   "deskew": -0.46,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 85,
@@ -927,7 +1095,9 @@
    "height": 2598,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -1.94
+   "deskew": -1.94,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 86,
@@ -937,7 +1107,9 @@
    "height": 2487,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.1
+   "deskew": 0.1,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 87,
@@ -947,7 +1119,9 @@
    "height": 2533,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.86
+   "deskew": -0.86,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 88,
@@ -957,7 +1131,9 @@
    "height": 2490,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.14
+   "deskew": -0.14,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 89,
@@ -967,7 +1143,9 @@
    "height": 2490,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.14
+   "deskew": 0.14,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 90,
@@ -977,7 +1155,9 @@
    "height": 2538,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.94
+   "deskew": -0.94,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 91,
@@ -987,7 +1167,9 @@
    "height": 2481,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.0
+   "deskew": 0.0,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 92,
@@ -997,7 +1179,9 @@
    "height": 2487,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.1
+   "deskew": 0.1,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 93,
@@ -1007,7 +1191,9 @@
    "height": 2499,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.3
+   "deskew": -0.3,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 94,
@@ -1017,7 +1203,9 @@
    "height": 2512,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.5
+   "deskew": -0.5,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 95,
@@ -1027,7 +1215,9 @@
    "height": 2481,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.0
+   "deskew": 0.0,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 96,
@@ -1037,7 +1227,9 @@
    "height": 2502,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.34
+   "deskew": 0.34,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 97,
@@ -1047,7 +1239,9 @@
    "height": 2497,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.26
+   "deskew": 0.26,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 98,
@@ -1057,7 +1251,9 @@
    "height": 2481,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.0
+   "deskew": 0.0,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 99,
@@ -1067,7 +1263,9 @@
    "height": 2481,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.0
+   "deskew": 0.0,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 100,
@@ -1077,7 +1275,9 @@
    "height": 2584,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -1.7
+   "deskew": -1.7,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 101,
@@ -1087,7 +1287,9 @@
    "height": 2662,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -3.02
+   "deskew": -3.02,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 102,
@@ -1097,7 +1299,9 @@
    "height": 2639,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -2.62
+   "deskew": -2.62,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 103,
@@ -1107,7 +1311,9 @@
    "height": 2615,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -2.22
+   "deskew": -2.22,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 104,
@@ -1117,7 +1323,9 @@
    "height": 2610,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -2.14
+   "deskew": -2.14,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 105,
@@ -1127,7 +1335,9 @@
    "height": 2662,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -3.02
+   "deskew": -3.02,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 106,
@@ -1137,7 +1347,9 @@
    "height": 2685,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -3.4
+   "deskew": -3.4,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 107,
@@ -1147,7 +1359,9 @@
    "height": 2615,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -2.22
+   "deskew": -2.22,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 108,
@@ -1157,7 +1371,9 @@
    "height": 2628,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -2.44
+   "deskew": -2.44,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 109,
@@ -1167,7 +1383,9 @@
    "height": 2616,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -2.24
+   "deskew": -2.24,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 110,
@@ -1177,7 +1395,9 @@
    "height": 2767,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -4.82
+   "deskew": -4.82,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 111,
@@ -1187,7 +1407,9 @@
    "height": 2538,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.94
+   "deskew": -0.94,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 112,
@@ -1197,7 +1419,9 @@
    "height": 2545,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -1.06
+   "deskew": -1.06,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 113,
@@ -1207,7 +1431,9 @@
    "height": 2497,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.26
+   "deskew": 0.26,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 114,
@@ -1217,7 +1443,9 @@
    "height": 2658,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -2.94
+   "deskew": -2.94,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 115,
@@ -1227,7 +1455,9 @@
    "height": 2504,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.38
+   "deskew": 0.38,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 116,
@@ -1237,7 +1467,9 @@
    "height": 2628,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -2.44
+   "deskew": -2.44,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 117,
@@ -1247,7 +1479,9 @@
    "height": 2513,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.52
+   "deskew": 0.52,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 118,
@@ -1257,7 +1491,9 @@
    "height": 2619,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -2.28
+   "deskew": -2.28,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 119,
@@ -1267,7 +1503,9 @@
    "height": 2628,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -2.44
+   "deskew": -2.44,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 120,
@@ -1277,7 +1515,9 @@
    "height": 2660,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -2.98
+   "deskew": -2.98,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 121,
@@ -1287,7 +1527,9 @@
    "height": 2481,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.0
+   "deskew": 0.0,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 122,
@@ -1297,7 +1539,9 @@
    "height": 2516,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.58
+   "deskew": 0.58,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 123,
@@ -1307,7 +1551,9 @@
    "height": 2561,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.18
+   "deskew": -0.18,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 124,
@@ -1317,7 +1563,9 @@
    "height": 2567,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.28
+   "deskew": -0.28,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 125,
@@ -1327,7 +1575,9 @@
    "height": 2580,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.5
+   "deskew": 0.5,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 126,
@@ -1337,7 +1587,9 @@
    "height": 2563,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.2
+   "deskew": 0.2,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 127,
@@ -1347,7 +1599,9 @@
    "height": 2590,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.68
+   "deskew": -0.68,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 128,
@@ -1357,7 +1611,9 @@
    "height": 2557,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": 0.1
+   "deskew": 0.1,
+   "test": "cp",
+   "auto": "cp"
   },
   {
    "index": 129,
@@ -1367,7 +1623,9 @@
    "height": 2560,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.16
+   "deskew": -0.16,
+   "test": "shelf_life",
+   "auto": "shelf_life"
   },
   {
    "index": 130,
@@ -1377,7 +1635,9 @@
    "height": 2571,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.34
+   "deskew": -0.34,
+   "test": "shelf_life",
+   "auto": "shelf_life"
   },
   {
    "index": 131,
@@ -1387,7 +1647,9 @@
    "height": 2567,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.28
+   "deskew": -0.28,
+   "test": "shelf_life",
+   "auto": "shelf_life"
   },
   {
    "index": 132,
@@ -1397,7 +1659,9 @@
    "height": 2582,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.54
+   "deskew": -0.54,
+   "test": "shelf_life",
+   "auto": "shelf_life"
   },
   {
    "index": 133,
@@ -1407,7 +1671,9 @@
    "height": 2573,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.38
+   "deskew": -0.38,
+   "test": "shelf_life",
+   "auto": "shelf_life"
   },
   {
    "index": 134,
@@ -1417,7 +1683,9 @@
    "height": 2581,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.52
+   "deskew": -0.52,
+   "test": "shelf_life",
+   "auto": "shelf_life"
   },
   {
    "index": 135,
@@ -1427,7 +1695,9 @@
    "height": 2591,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.7
+   "deskew": -0.7,
+   "test": "shelf_life",
+   "auto": "shelf_life"
   },
   {
    "index": 136,
@@ -1437,7 +1707,9 @@
    "height": 2567,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.28
+   "deskew": -0.28,
+   "test": "shelf_life",
+   "auto": "shelf_life"
   },
   {
    "index": 137,
@@ -1447,7 +1719,9 @@
    "height": 2593,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.74
+   "deskew": -0.74,
+   "test": "shelf_life",
+   "auto": "shelf_life"
   },
   {
    "index": 138,
@@ -1457,7 +1731,9 @@
    "height": 2589,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.66
+   "deskew": -0.66,
+   "test": "shelf_life",
+   "auto": "shelf_life"
   },
   {
    "index": 139,
@@ -1467,7 +1743,9 @@
    "height": 2590,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.68
+   "deskew": -0.68,
+   "test": "shelf_life",
+   "auto": "shelf_life"
   },
   {
    "index": 140,
@@ -1477,7 +1755,9 @@
    "height": 2593,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.74
+   "deskew": -0.74,
+   "test": "shelf_life",
+   "auto": "shelf_life"
   },
   {
    "index": 141,
@@ -1487,7 +1767,9 @@
    "height": 2590,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.68
+   "deskew": -0.68,
+   "test": "shelf_life",
+   "auto": "shelf_life"
   },
   {
    "index": 142,
@@ -1497,7 +1779,9 @@
    "height": 2598,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.82
+   "deskew": -0.82,
+   "test": "shelf_life",
+   "auto": "shelf_life"
   },
   {
    "index": 143,
@@ -1507,7 +1791,9 @@
    "height": 2598,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.82
+   "deskew": -0.82,
+   "test": "shelf_life",
+   "auto": "shelf_life"
   },
   {
    "index": 144,
@@ -1517,7 +1803,9 @@
    "height": 2577,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.46
+   "deskew": -0.46,
+   "test": "shelf_life",
+   "auto": "shelf_life"
   },
   {
    "index": 145,
@@ -1527,7 +1815,9 @@
    "height": 2589,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.66
+   "deskew": -0.66,
+   "test": "shelf_life",
+   "auto": "shelf_life"
   },
   {
    "index": 146,
@@ -1537,7 +1827,9 @@
    "height": 2593,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.74
+   "deskew": -0.74,
+   "test": "shelf_life",
+   "auto": "shelf_life"
   },
   {
    "index": 147,
@@ -1547,7 +1839,9 @@
    "height": 2598,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -0.82
+   "deskew": -0.82,
+   "test": "shelf_life",
+   "auto": "shelf_life"
   },
   {
    "index": 148,
@@ -1557,7 +1851,9 @@
    "height": 2630,
    "dpi": 300.0,
    "rotation": 0,
-   "deskew": -1.38
+   "deskew": -1.38,
+   "test": "shelf_life",
+   "auto": "shelf_life"
   }
  ],
  "crops": [
@@ -11853,9 +12149,71 @@
  ],
  "output": {
   "file": "20261209-001_OD與Decap測試.pptx",
-  "bytes": 33248789,
-  "sha256": "d9845655a86530106e8ce215bd824286141ffc772d2229c0892e4505e282d73a",
+  "bytes": 33248790,
+  "sha256": "ff0552b2439f70efd37bcb1c21584bda75467c08a1b9532f0091fe459ceebc51",
   "slides": 35
+ },
+ "workflow": {
+  "readings": {
+   "file": "readings.yaml",
+   "sha256": "7bbd0fb576d7a4246fccc1d6319de1256c6a63b478b8afd59b433453f01afe9a"
+  },
+  "logic": "2026-12-10.17",
+  "classify_version": 1,
+  "pages_by_test": {
+   "od": "1",
+   "decap": "2–9",
+   "wf": "10–11",
+   "substrate": "12",
+   "cp": "13–128",
+   "shelf_life": "129–148"
+  },
+  "unused": {
+   "42–45": "少掃了兩張取樣紙（擦拭 00084408 與擦拭前 00006565 相差 77843），改用補掃的第 123–128 頁"
+  },
+  "auto_unsure": "",
+  "overrides": {},
+  "conclusions": {
+   "Testing Date": "2025.11.26–12.29",
+   "Optical Density｜600 x 400": "0.94",
+   "Optical Density｜300 x 400": "0.87",
+   "Decap Time｜高溫｜X1": "30 MIN",
+   "Decap Time｜高溫｜U2 ProS": "20 MIN",
+   "Decap Time｜室溫｜X1": "120 MIN",
+   "Decap Time｜室溫｜U2 ProS": "30 MIN",
+   "Decap Time｜低溫｜X1": "120 MIN",
+   "Decap Time｜低溫｜U2 ProS": "120 MIN",
+   "Working Frequency｜X1": "12K",
+   "Working Frequency｜U2 Smart": "9K",
+   "Substrate｜3 sec": "4/30",
+   "Substrate｜60 sec": "29/30",
+   "Continuous Printing｜平均噴印重量": "27.92",
+   "Continuous Printing｜最低噴印重量": "26.01（15°C／30%｜1P/1s）",
+   "Continuous Printing｜最低噴印重量的筆數": "135,900 筆",
+   "Continuous Printing｜擦拭次數（合計）": "11 次",
+   "Shelf Life｜4m｜X1｜shelf life 1": "120 MIN（未變差）",
+   "Shelf Life｜4m｜X1｜shelf life 2": "120 MIN（未變差）",
+   "Shelf Life｜4m｜U2 ProS｜shelf life 1": "120 MIN（未變差）",
+   "Shelf Life｜4m｜U2 ProS｜shelf life 2": "120 MIN（未變差）",
+   "Shelf Life｜6m｜X1｜shelf life 1": "120 MIN（未變差）",
+   "Shelf Life｜6m｜X1｜shelf life 2": "120 MIN（未變差）",
+   "Shelf Life｜6m｜U2 ProS｜shelf life 1": "120 MIN（未變差）",
+   "Shelf Life｜6m｜U2 ProS｜shelf life 2": "120 MIN（未變差）",
+   "Shelf Life｜7m｜X1｜shelf life 1": "120 MIN（未變差）",
+   "Shelf Life｜7m｜X1｜shelf life 2": "120 MIN（未變差）",
+   "Shelf Life｜7m｜U2 ProS｜shelf life 1": "120 MIN（未變差）",
+   "Shelf Life｜7m｜U2 ProS｜shelf life 2": "120 MIN（未變差）",
+   "Shelf Life｜9m｜X1｜shelf life 1": "120 MIN（未變差）",
+   "Shelf Life｜9m｜X1｜shelf life 2": "120 MIN（未變差）",
+   "Shelf Life｜9m｜U2 ProS｜shelf life 1": "60 MIN（未變差）",
+   "Shelf Life｜9m｜U2 ProS｜shelf life 2": "60 MIN（未變差）",
+   "Shelf Life｜12m｜X1｜shelf life 1": "120 MIN（未變差）",
+   "Shelf Life｜12m｜X1｜shelf life 2": "120 MIN（未變差）",
+   "Shelf Life｜12m｜U2 ProS｜shelf life 1": "30 MIN（未變差）",
+   "Shelf Life｜12m｜U2 ProS｜shelf life 2": "60 MIN（未變差）",
+   "Shelf Life": "12 個月"
+  },
+  "reviewed_at": "2026-12-10T16:37:01+08:00"
  },
  "preview": "preview/sheet.jpg",
  "delivered_to": null,

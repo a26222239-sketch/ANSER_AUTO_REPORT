@@ -1,0 +1,267 @@
+"""工作流：測試報告每次都照同一串步驟做，每一步都有關卡。
+
+``anser-report flow`` 由上到下核對，停在第一個還沒完成的步驟並說明要做什麼：
+
+1. **讀入**　掃描檔 → 頁面（``new``／``add``）
+2. **偵測噴印**　每一頁的噴印圖形（``strips``）
+3. **判定**　每一頁是哪種測試（``classify``；條件表見 ``docs/classify.md``）
+4. **讀數**　目視確認分類、放大讀紙本，寫成 ``readings.yaml``；工具的判定和確認的分類要對得上
+5. **規格**　``compose``：固定的邏輯由讀數算出結論、排出投影片（``spec.json`` 不手改）
+6. **產生**　``build``：切圖、套母片，沒有警告
+7. **目視檢查**　看過切圖總覽與每一張預覽後，``flow --reviewed`` 記下檢查的是哪一份 PPTX
+8. **歸檔**　``finalize``：檔案資訊記下分類、讀數檔的雜湊與邏輯版本
+
+前面的步驟一變動（讀數改了、邏輯改了、重新產生了），後面的步驟就要重做——所以同一份讀數檔、同一版邏輯，
+做出來的報告一定相同；「跳過某一步」也歸不了檔。
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from .classify import BY_KEY, VERSION, consistent, page_ranges, test_name
+from .compose import LOGIC, ComposeError, compose, spec_text
+from .config import Config
+from .imgio import sha256_file
+from .job import Job, JobError
+from .readings import READINGS, ReadingsError, check_pages, load_readings
+
+DONE, TODO, WAIT = "done", "todo", "wait"
+MARKS = {DONE: "✓", TODO: "→", WAIT: "・"}
+
+
+@dataclass
+class Step:
+    key: str
+    name: str
+    state: str = WAIT
+    detail: str = ""
+    todo: str = ""
+
+
+STEPS = (
+    ("ingest", "讀入掃描檔"),
+    ("strips", "偵測噴印圖形"),
+    ("classify", "判定每一頁的測試項目"),
+    ("readings", "確認分類、讀紙本（readings.yaml）"),
+    ("compose", "產生規格（spec.json）"),
+    ("build", "產生報告（PPTX）"),
+    ("review", "目視檢查"),
+    ("finalize", "歸檔（檔案資訊）"),
+)
+
+
+class NotDone(Exception):
+    """這一步還沒完成：``str(exc)`` 是要做的事。"""
+
+
+def readings_path(job: Job) -> Path:
+    return job.root / READINGS
+
+
+def has_readings(job: Job) -> bool:
+    return readings_path(job).is_file()
+
+
+def auto_results(job: Job) -> dict[int, dict[str, Any] | None]:
+    """各頁目前有效的自動判定（``{頁碼: result｜None}``；None＝還沒判定或條件表改版了）。"""
+    out: dict[int, dict[str, Any] | None] = {}
+    for page in job.pages:
+        record = page.get("classify") or {}
+        out[page["index"]] = record.get("result") if record.get("version") == VERSION else None
+    return out
+
+
+def compare_pages(job: Job, readings: dict[str, Any]) -> tuple[list[str], list[str]]:
+    """工具的判定 vs 確認的分類。回傳 (對不上的, 提醒)。
+
+    對不上＝工具有把握地判成別的項目，而且 ``overrides`` 沒有寫確認的依據。
+    提醒＝工具判不出來（?）的頁——確認的分類照寫，但交付時要說明。
+    """
+    wrong: list[str] = []
+    notes: list[str] = []
+    unsure: dict[str, list[int]] = {}
+    for index, result in auto_results(job).items():
+        confirmed = readings["pages"].get(index)
+        if result is None or confirmed is None:
+            continue
+        same = consistent(result["test"], confirmed)
+        if same is None:
+            unsure.setdefault(confirmed, []).append(index)
+        elif same is False and index not in readings["overrides"]:
+            wrong.append(f"第 {index} 頁：工具判定是「{test_name(result['test'])}」，readings.yaml 寫 {confirmed}"
+                         "——放大確認；確定工具判錯時，在 overrides 寫下確認的依據")
+    for kind, pages in unsure.items():
+        notes.append(f"第 {page_ranges(pages)} 頁工具判不出來，目視確認為 {kind}")
+    for index, reason in readings["overrides"].items():
+        notes.append(f"第 {index} 頁依目視確認（和工具的判定不同）：{reason}")
+    return wrong, notes
+
+
+def _ingest(job: Job, ctx: dict[str, Any]) -> str:
+    if not job.pages:
+        raise NotDone("anser-report new <掃描檔> --title \"…\"")
+    return f"{len(job.pages)} 頁（{len(job.data.get('sources', []))} 份掃描檔）"
+
+
+def _strips(job: Job, ctx: dict[str, Any]) -> str:
+    missing = [page["index"] for page in job.pages if "strips" not in page]
+    if missing:
+        raise NotDone(f"anser-report strips（第 {page_ranges(missing)} 頁還沒有偵測），並看 work/strips/ 的偵測圖")
+    kinds = {"nozzle": 0, "content": 0, "count": 0}
+    for page in job.pages:
+        for record in page["strips"]:
+            kinds[record.get("kind", "nozzle")] += 1
+    return f"噴嘴測試圖形 {kinds['nozzle']} 條・圖文噴印 {kinds['content']} 條・計數噴印 {kinds['count']} 個"
+
+
+def _classify(job: Job, ctx: dict[str, Any]) -> str:
+    results = auto_results(job)
+    missing = [index for index, result in results.items() if result is None]
+    if missing:
+        raise NotDone(f"anser-report classify（第 {page_ranges(missing)} 頁還沒有判定），並看 work/classify/ 的總覽圖")
+    groups: dict[str | None, list[int]] = {}
+    for index, result in results.items():
+        groups.setdefault(result["test"], []).append(index)
+    parts = [f"{BY_KEY[key].name.split('（')[0]} {len(groups[key])} 頁" for key in BY_KEY if key in groups]
+    if None in groups:
+        parts.append(f"判不出來 {len(groups[None])} 頁（第 {page_ranges(groups[None])} 頁）")
+    return "・".join(parts)
+
+
+def _readings(job: Job, ctx: dict[str, Any]) -> str:
+    path = readings_path(job)
+    if not path.is_file():
+        raise NotDone("看 work/classify/ 的總覽圖確認每一頁的分類，放大讀紙本，寫成 readings.yaml"
+                      "（寫法見 docs/readings.md；`anser-report classify` 會印出 pages 的草稿）")
+    try:
+        readings = load_readings(path)
+        check_pages(readings, len(job.pages))
+    except ReadingsError as exc:
+        raise NotDone(str(exc)) from exc
+    wrong, notes = compare_pages(job, readings)
+    if wrong:
+        raise NotDone("\n".join(wrong))
+    ctx["readings"] = readings
+    ctx["notes"] = notes
+    counts: dict[str, int] = {}
+    for kind in readings["pages"].values():
+        counts[kind] = counts.get(kind, 0) + 1
+    detail = "・".join(f"{kind} {count} 頁" for kind, count in counts.items())
+    return detail + "".join(f"\n      ＊{note}" for note in notes)
+
+
+def _compose(job: Job, ctx: dict[str, Any]) -> str:
+    try:
+        spec, found = compose(ctx["readings"])
+    except ComposeError as exc:
+        raise NotDone(str(exc)) from exc
+    ctx["conclusions"] = found
+    text = spec_text(spec)
+    if not job.spec_path.is_file() or job.spec_path.read_text(encoding="utf-8") != text:
+        raise NotDone("anser-report compose（spec.json 和 readings.yaml 算出來的不一樣；spec.json 不手改）")
+    return f"{len(spec['slides'])} 張投影片・邏輯版本 {LOGIC}"
+
+
+def _build(job: Job, ctx: dict[str, Any]) -> str:
+    build = job.data.get("build") or {}
+    output = job.root / build["output"] if build.get("output") else None
+    if output is None or not output.is_file():
+        raise NotDone("anser-report build")
+    if build.get("spec_sha256") != sha256_file(job.spec_path):
+        raise NotDone("anser-report build（PPTX 不是由目前的 spec.json 產生的）")
+    if build.get("warnings"):
+        raise NotDone("處理 build 印出的警告後重新 build：\n      " + "\n      ".join(build["warnings"]))
+    ctx["output"] = output
+    return f"{output.name}（{len(build['slides'])} 張）"
+
+
+def _review(job: Job, ctx: dict[str, Any]) -> str:
+    review = job.data.get("review") or {}
+    if review.get("output_sha256") != sha256_file(ctx["output"]):
+        raise NotDone("看 work/crops_sheet.png、preview/sheet.jpg 與 work/preview/slide-NN.png 的每一張"
+                      "（切圖完整、版面正確、數值和紙本一致），確認後執行 anser-report flow --reviewed")
+    return f"{review.get('at', '')} 檢查過這一份 PPTX"
+
+
+def _finalize(job: Job, ctx: dict[str, Any]) -> str:
+    path = job.root / "manifest.json"
+    todo = "anser-report finalize → git add reports/ → commit → push → 把 PPTX 交給使用者"
+    if not path.is_file():
+        raise NotDone(todo)
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    workflow = manifest.get("workflow") or {}
+    if (manifest.get("output", {}).get("sha256") != sha256_file(ctx["output"])
+            or workflow.get("readings", {}).get("sha256") != sha256_file(readings_path(job))):
+        raise NotDone(todo + "（檔案資訊記的不是目前這一份）")
+    return f"manifest.json（{manifest.get('finalized_at', '')}）"
+
+
+_CHECKS = {"ingest": _ingest, "strips": _strips, "classify": _classify, "readings": _readings,
+           "compose": _compose, "build": _build, "review": _review, "finalize": _finalize}
+
+
+def check(job: Job, upto: str | None = None) -> tuple[list[Step], dict[str, Any]]:
+    """由上到下核對各步驟；遇到第一個沒完成的就停（後面的標成等待）。回傳 (步驟, 過程中得到的資料)。"""
+    steps = [Step(key, name) for key, name in STEPS]
+    ctx: dict[str, Any] = {}
+    for step in steps:
+        try:
+            step.detail = _CHECKS[step.key](job, ctx)
+            step.state = DONE
+        except NotDone as exc:
+            step.state, step.todo = TODO, str(exc)
+            break
+        if step.key == upto:
+            break
+    return steps, ctx
+
+
+def require(job: Job, upto: str) -> dict[str, Any]:
+    """``upto`` 之前（含）的步驟都要完成，否則擋下來。回傳過程中得到的資料（讀數、結論數值…）。"""
+    steps, ctx = check(job, upto)
+    for step in steps:
+        if step.state == TODO:
+            raise JobError(f"工作流還沒走到這一步——「{step.name}」還沒完成：\n  {step.todo}\n"
+                           "（anser-report flow 可以看每一步的狀態）")
+        if step.key == upto:
+            break
+    return ctx
+
+
+def mark_reviewed(job: Job, cfg: Config) -> str:
+    """記下「目視檢查過目前這一份 PPTX」。前面的步驟要先完成。"""
+    ctx = require(job, "build")
+    job.data["review"] = {"output_sha256": sha256_file(ctx["output"]), "at": cfg.now().isoformat(timespec="seconds")}
+    job.save()
+    return job.data["review"]["at"]
+
+
+def manifest_block(job: Job, ctx: dict[str, Any]) -> dict[str, Any]:
+    """寫進檔案資訊的工作流紀錄：之後查得到每一頁被分到哪個項目、用哪一份讀數、哪一版邏輯做的。"""
+    readings = ctx["readings"]
+    by_test: dict[str, list[int]] = {}
+    for page, kind in readings["pages"].items():
+        by_test.setdefault(kind, []).append(page)
+    auto = auto_results(job)
+    unused: dict[str, list[int]] = {}
+    for page, reason in readings["unused"].items():
+        unused.setdefault(reason, []).append(page)
+    return {
+        "readings": {"file": READINGS, "sha256": sha256_file(readings_path(job))},
+        "logic": LOGIC,
+        "classify_version": VERSION,
+        "pages_by_test": {kind: page_ranges(pages) for kind, pages in by_test.items()},
+        "unused": {page_ranges(pages): reason for reason, pages in unused.items()},
+        "auto_unsure": page_ranges([index for index, result in auto.items() if result and not result["test"]]),
+        "overrides": {str(page): reason for page, reason in readings["overrides"].items()},
+        "conclusions": ctx["conclusions"],
+        "reviewed_at": (job.data.get("review") or {}).get("at"),
+    }
+
+
+__all__ = ["Step", "STEPS", "DONE", "TODO", "WAIT", "MARKS", "check", "require", "mark_reviewed", "manifest_block",
+           "has_readings", "readings_path", "auto_results", "compare_pages"]

@@ -555,6 +555,212 @@ def cmd_split(cfg: Config, args: argparse.Namespace) -> int:
     return 0
 
 
+# ---------------------------------------------------------------- 判定與工作流
+def _report_root(cfg: Config, ref: str | None) -> Path:
+    """報告資料夾（有 readings.yaml 或工作區的都算——從 git 取回、沒有工作區的報告也可以 compose）。"""
+    from .job import CURRENT_POINTER
+    from .readings import READINGS
+
+    def usable(path: Path) -> bool:
+        return (path / READINGS).is_file() or (path / "work" / "job.json").is_file()
+
+    if not ref:
+        pointer = cfg.reports_dir / CURRENT_POINTER
+        if not pointer.is_file():
+            raise JobError("尚未指定報告。請用 -r 指定報告編號。")
+        return cfg.reports_dir / pointer.read_text(encoding="utf-8").strip()
+    for candidate in (Path(ref), cfg.reports_dir / ref):
+        if candidate.is_dir() and usable(candidate):
+            return candidate
+    matches = sorted(p for p in cfg.reports_dir.iterdir()
+                     if p.is_dir() and p.name.startswith(ref) and usable(p)) if cfg.reports_dir.is_dir() else []
+    if len(matches) > 1:
+        raise JobError(f"「{ref}」對應到多份報告，請寫完整的報告編號：" + "、".join(p.name for p in matches))
+    if not matches:
+        raise JobError(f"找不到報告：{ref}")
+    return matches[0]
+
+
+def _pages_draft(results: dict[int, dict[str, Any]]) -> list[str]:
+    """由工具的判定寫出 readings.yaml 的 pages 草稿（判不出來的寫「?」，一定要人來決定）。"""
+    from .classify import CONFIRMABLE, page_ranges
+
+    kinds: dict[int, str] = {}
+    notes: dict[int, str] = {}
+    form = None                                      # 前一張表單：補充噴印先歸給它
+    for index in sorted(results):
+        test = results[index]["test"]
+        if test in ("od", "decap", "shelf_life"):
+            form = test
+        if test in CONFIRMABLE:
+            kinds[index] = test
+        elif test == "extra":
+            kinds[index] = form or "?"
+            notes[index] = "補充噴印：確認它補充的是哪一張表單"
+        elif test == "blank":
+            kinds[index] = "skip"
+            notes[index] = "空白頁：放大確認後在 unused 寫原因"
+        else:
+            kinds[index] = "?"
+            notes[index] = "判不出來：放大確認"
+    lines = ["pages:"]
+    run: list[int] = []
+    for index in sorted(kinds) + [None]:
+        if run and (index is None or kinds[index] != kinds[run[0]] or index != run[-1] + 1):
+            key = page_ranges(run).replace("–", "-")
+            remark = "；".join(dict.fromkeys(notes[n] for n in run if n in notes))
+            lines.append(f"  {key}: {kinds[run[0]]}" + (f"        # {remark}" if remark else ""))
+            run = []
+        if index is not None:
+            run.append(index)
+    return lines
+
+
+def cmd_classify(cfg: Config, args: argparse.Namespace) -> int:
+    from . import classify as C
+    from . import flow
+    from .readings import ReadingsError, load_readings
+    from .strips import detect_job_strips
+
+    if args.rules:
+        print(C.rules_markdown())
+        return 0
+    job = Job.resolve(cfg, args.report)
+    pages = _pages_arg(job, args.page)
+    if any("strips" not in page for page in job.pages):
+        print("先偵測噴印圖形（判定要看每一頁有哪種噴印、各幾條）…")
+        detect_job_strips(job)
+        job.save()
+    results: dict[int, dict[str, Any]] = {}
+    items: list[tuple[int, Any, dict[str, Any]]] = []
+    for index in pages:
+        page = job.page(index)
+        record = page.get("classify") or {}
+        img = job.load_page(index)
+        if args.redo or record.get("version") != C.VERSION:
+            record = C.classify_page(img, float(page.get("dpi") or 300.0), page.get("strips"),
+                                     page.get("count_other"))
+            page["classify"] = record
+        results[index] = record["result"]
+        items.append((index, img, record["result"]))
+        print(f"第 {index} 頁｜{C.describe(record['result'])}")
+    job.save()
+
+    groups: dict[str | None, list[int]] = {}
+    for index, result in results.items():
+        groups.setdefault(result["test"], []).append(index)
+    print("\n判定結果（工具依 docs/classify.md 的條件表量出來的；每一頁都要目視確認）")
+    for test in C.TESTS:
+        if test.key not in groups:
+            continue
+        found = groups[test.key]
+        print(f"■ {test.name}：第 {C.page_ranges(found)} 頁（{len(found)} 頁）")
+        for item in test.eye:
+            print(f"    目視確認：{item}")
+        print(f"    容易混淆：{test.confuse}")
+        print(f"    報告上：{test.report}")
+        print(f"    下一步：{test.todo}")
+    if None in groups:
+        print(f"■ ？判不出來：第 {C.page_ranges(groups[None])} 頁（{len(groups[None])} 頁）——放大看；"
+              "不是已知的測試項目時先問使用者")
+        for index in groups[None]:
+            near = "、".join(f"{C.test_name(key)} {score:.0%}" for key, score in results[index]["candidates"])
+            print(f"    第 {index} 頁：{results[index]['why']}（最接近：{near}）")
+    paths = C.render_sheets(items, job.work / "classify")
+    print(f"\n目視確認用的總覽圖（同一個判定結果的頁排在一起；表單另有表頭的放大圖）：{job.work / 'classify'}")
+    for path in paths:
+        print(f"    {path.name}")
+
+    if not flow.has_readings(job):
+        print("\n確認後把分類寫進 readings.yaml 的 pages（草稿如下；「?」要改成確定的項目，"
+              "不放進報告的頁寫 skip 並在 unused 註明原因）：")
+        print("\n".join(_pages_draft({i: flow.auto_results(job)[i] or results.get(i, {"test": None, "why": "還沒有判定"})
+                                      for i in [p["index"] for p in job.pages]})))
+        return 0
+    try:
+        readings = load_readings(flow.readings_path(job))
+    except ReadingsError as exc:
+        print(f"\n⚠ readings.yaml 讀不進來，無法比對：{exc}")
+        return 1
+    wrong, notes = flow.compare_pages(job, readings)
+    missing = [index for index in pages if index not in readings["pages"]]
+    print("\n和 readings.yaml 的分類比對：" + ("一致" if not wrong and not missing else "有出入"))
+    for note in notes:
+        print(f"    ＊{note}")
+    for line in wrong:
+        print(f"    ✗ {line}")
+    if missing:
+        print(f"    ✗ 第 {C.page_ranges(missing)} 頁還沒有寫進 readings.yaml 的 pages")
+    return 1 if wrong or missing else 0
+
+
+def cmd_compose(cfg: Config, args: argparse.Namespace) -> int:
+    from . import flow
+    from .compose import LOGIC, compose, spec_text
+    from .readings import READINGS, check_pages, load_readings
+
+    root = _report_root(cfg, args.report)
+    readings = load_readings(root / READINGS)
+    if (root / "work" / "job.json").is_file():
+        job = Job.load(root)
+        job.mark_current(cfg)
+        flow.require(job, "readings")                # 讀入、偵測噴印、判定、分類確認都要先完成
+    else:
+        check_pages(readings)
+        print("（這個資料夾沒有工作區：只核對讀數檔本身，沒有和掃描頁的判定比對）")
+    spec, found = compose(readings)
+    print(f"結論數值（邏輯版本 {LOGIC}；由 readings.yaml 算出來的）")
+    for name, value in found.items():
+        mark = "＝" if name in readings["expect"] else "　"
+        print(f"  {mark} {name}：{value}")
+    unchecked = [name for name in found if name not in readings["expect"]]
+    if unchecked:
+        print(f"  （「＝」是和 readings.yaml 的 expect 核對過的；其餘 {len(unchecked)} 個沒有列在 expect）")
+    text = spec_text(spec)
+    path = root / "spec.json"
+    old = path.read_text(encoding="utf-8") if path.is_file() else None
+    if old == text:
+        print(f"spec.json 沒有變動（{len(spec['slides'])} 張投影片）")
+        return 0
+    if args.check:
+        print("spec.json 和 readings.yaml 算出來的不一樣（--check：沒有寫入）")
+        return 1
+    changed: list[str] = []
+    try:
+        before = json.loads(old)["slides"] if old else []
+    except (json.JSONDecodeError, KeyError):
+        before = []
+    for number, slide in enumerate(spec["slides"], start=1):
+        if number > len(before) or before[number - 1] != slide:
+            title = slide.get("fields", {}).get("標題") or slide.get("type", "")
+            changed.append(f"{number}（{title if isinstance(title, str) else slide.get('type', '')}）")
+    path.write_text(text, encoding="utf-8")
+    print(f"已寫入 {path}（{len(spec['slides'])} 張投影片）")
+    if before:
+        print(f"  和原本不同的投影片：{'、'.join(changed) if changed else '—'}"
+              + (f"；原本有 {len(before)} 張" if len(before) != len(spec["slides"]) else ""))
+    print("下一步：anser-report build")
+    return 0
+
+
+def cmd_flow(cfg: Config, args: argparse.Namespace) -> int:
+    from . import flow
+
+    job = Job.resolve(cfg, args.report)
+    if args.reviewed:
+        print(f"已記下：{flow.mark_reviewed(job, cfg)} 目視檢查過目前這一份 PPTX")
+    steps, _ = flow.check(job)
+    print(f"{job.report_id}")
+    for number, step in enumerate(steps, start=1):
+        print(f" {flow.MARKS[step.state]} {number}. {step.name}" + (f"：{step.detail}" if step.detail else ""))
+    for step in steps:
+        if step.state == flow.TODO:
+            print(f"下一步（{step.name}）：\n  {step.todo}")
+            return 1
+    print("全部完成。")
+    return 0
+
+
 def cmd_crop(cfg: Config, args: argparse.Namespace) -> int:
     from .crop import make_crop
     from .pipeline import render_crops_sheet
@@ -647,17 +853,23 @@ def _render_preview(job: Job, pptx: Path) -> tuple[list[Path], Path | None]:
 
 
 def cmd_build(cfg: Config, args: argparse.Namespace) -> int:
+    from . import flow
     from .builder import build_report, load_spec
+    from .imgio import sha256_file
     from .pipeline import render_crops_sheet
     from .render import RenderError
 
     job = Job.resolve(cfg, args.report)
     spec_path = Path(args.spec) if args.spec else job.spec_path
+    if flow.has_readings(job) and spec_path.resolve() == job.spec_path.resolve():
+        flow.require(job, "compose")                 # 有讀數檔的報告：spec.json 一定是 compose 的結果，不手改
     spec = load_spec(spec_path)
     if spec.get("title"):
         job.data["title"] = str(spec["title"])
     result = build_report(cfg, spec, job=job, format_name=args.format, template=args.template,
                           out=args.out)
+    job.data["build"]["spec_sha256"] = sha256_file(spec_path)       # 工作流用來確認 PPTX 是由哪一份規格產生的
+    job.save()
     print(f"已產生報告：{result.path}（{len(result.slides)} 張投影片）")
     print(f"母片：{result.template}" + (f"｜報告格式：{result.format}" if result.format else ""))
     for warning in result.warnings:
@@ -674,7 +886,10 @@ def cmd_build(cfg: Config, args: argparse.Namespace) -> int:
                 print(f"預覽總表：{slides}")
         except RenderError as exc:
             print(f"⚠ 無法產生預覽圖：{exc}")
-    print("下一步：檢視切圖總覽與投影片預覽，確認無誤後執行 anser-report finalize")
+    if flow.has_readings(job):
+        print("下一步：檢視切圖總覽與每一張投影片預覽，確認無誤後執行 anser-report flow --reviewed，再 anser-report finalize")
+    else:
+        print("下一步：檢視切圖總覽與投影片預覽，確認無誤後執行 anser-report finalize")
     return 0
 
 
@@ -705,7 +920,7 @@ def cmd_finalize(cfg: Config, args: argparse.Namespace) -> int:
     from .manifest import git_commit, rebuild_index, write_manifest
 
     job = Job.resolve(cfg, args.report)
-    manifest = write_manifest(job, cfg, copy_to=args.copy_to)
+    manifest = write_manifest(job, cfg, copy_to=args.copy_to, freeform=args.freeform)
     index = rebuild_index(cfg)
     data = json.loads(manifest.read_text(encoding="utf-8"))
     print(f"檔案資訊：{manifest}")
@@ -714,6 +929,10 @@ def cmd_finalize(cfg: Config, args: argparse.Namespace) -> int:
     pruned = job.data.get("finalized", {}).get("pruned_crops") or []
     if pruned:
         print(f"  已清除 {len(pruned)} 張未使用的切圖")
+    if data.get("workflow"):
+        flowinfo = data["workflow"]
+        print(f"  工作流：邏輯版本 {flowinfo['logic']}・讀數檔 {flowinfo['readings']['sha256'][:12]}…・"
+              + "・".join(f"{kind} 第 {pages} 頁" for kind, pages in flowinfo["pages_by_test"].items()))
     if data.get("delivered_to"):
         print(f"  已複製報告到：{data['delivered_to']}")
     print(f"總索引：{index}")
@@ -924,6 +1143,21 @@ def build_parser() -> argparse.ArgumentParser:
     report_opt(p)
     p.add_argument("-p", "--page", help="要分組的頁碼，例如 42-90（預設全部）")
 
+    p = add("classify", cmd_classify, "判定每一頁是哪種測試項目（依表格、印刷字、噴印圖形、手寫字的條件表），輸出目視確認用的總覽圖")
+    report_opt(p)
+    p.add_argument("-p", "--page", help="頁碼，例如 1-12（預設全部）")
+    p.add_argument("--redo", action="store_true", help="重新量特徵（預設沿用已經判定過的結果）")
+    p.add_argument("--rules", action="store_true", help="印出判定條件表（docs/classify.md 的內容），不看報告")
+
+    p = add("compose", cmd_compose, "由紙本讀數檔（readings.yaml）算出結論數值、產生 spec.json：同一份讀數永遠得到同一份規格")
+    report_opt(p)
+    p.add_argument("--check", action="store_true", help="只核對 spec.json 是不是 readings.yaml 算出來的，不寫入")
+
+    p = add("flow", cmd_flow, "工作流：逐步核對（讀入→偵測噴印→判定→讀數→規格→產生→目視檢查→歸檔），顯示下一步要做什麼")
+    report_opt(p)
+    p.add_argument("--reviewed", action="store_true",
+                   help="記下「切圖總覽與每一張投影片預覽都看過了」（針對目前這一份 PPTX；重新 build 後要再檢查一次）")
+
     p = add("crops", cmd_crops, "列出目前的切圖並產生切圖總覽")
     report_opt(p)
 
@@ -950,6 +1184,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = add("finalize", cmd_finalize, "寫入檔案資訊 (manifest.json) 並更新報告總索引")
     report_opt(p)
     p.add_argument("--copy-to", help="另外複製一份 PPTX 到這個資料夾（預設：anser.yaml 的 deliver.folder）")
+    p.add_argument("--freeform", action="store_true",
+                   help="這份報告不是測試表單（沒有 readings.yaml、規格是手寫的）：略過工作流的關卡")
     p.add_argument("--commit", action="store_true", help="同時提交到 git（不會 push）")
     p.add_argument("-m", "--message", help="提交訊息")
 

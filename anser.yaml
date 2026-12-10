@@ -41,6 +41,10 @@ build:
   source_notes: true    # 在每張投影片的備忘稿註明圖片來源（哪個檔案、第幾頁、哪個位置）
   preview: true         # 產生後自動輸出預覽圖
 
+# 工作流：測試報告一律由紙本讀數檔（reports/<報告編號>/readings.yaml）經固定的邏輯產生（anser-report flow）。
+workflow:
+  require_readings: true   # true = 沒有 readings.yaml 的報告不能歸檔（不是測試表單的文件要明講 finalize --freeform）
+
 # 報告完成後另外複製一份 PPTX 到這個資料夾（例如 NAS 上的報告資料夾）；null = 不複製
 deliver:
   folder: null
