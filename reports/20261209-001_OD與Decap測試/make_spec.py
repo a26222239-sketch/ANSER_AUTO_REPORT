@@ -214,21 +214,33 @@ for n, test in enumerate(WF):
     rows.append(first + [test["model"], FIRE[test["model"]], none, none, none, str(test["page"])])
 rows.append(["Substrate", "3 sec／60 sec", SUB_INFO["model"], SUB_INFO["fire"], SUB_INFO["temp"], SUB_INFO["hum"],
              SUB_INFO["date"], "12"])
-for n, test in enumerate(CP_TESTS):           # 一個噴印條件一列
+cp_rows = []
+for n, test in enumerate(CP_TESTS):           # 一個噴印條件一列；紙本沒有寫的（濕度、日期）寫「—」
     first = [{"text": "Continuous Printing", "rowspan": len(CP_TESTS)}] if n == 0 else []
-    rows.append(first + [speed(test["rate"]), test["model"], FIRE[test["model"]], test["temp"], test["hum"], none,
-                         test["pages"]])
-overview = ({"type": "表格頁", "fields": {"標題": "測試總覽"}, "extras": [
-    {"box": ["2.05cm", "3.9cm", "29.2cm", "1.8cm"],
-     "table": {"rows": [["Ink name", "Cartridge", "Ink batch", "Technician", "文件編號"],
-                        [INK, CARTRIDGE, BATCH, TECH,
-                         {"text": f"Resolution：01180506｜Decap Time：01180505｜Substrate：{SUB_INFO['doc']}",
-                          "font_size": 11}]],
-               "col_widths": [3.4, 3.4, 3.4, 3.4, 15.6], "font_size": 12}},
-    {"box": ["2.05cm", "5.85cm", "29.2cm", "11.6cm"],
-     "table": {"rows": rows, "col_widths": [6.7, 3.6, 2.7, 4.7, 3.2, 2.5, 3.3, 2.5], "font_size": 12,
-               "row_height": "0.84cm", "vrules": [2], "hrules": [2, 8, 10, 11]}},
-]})
+    cp_rows.append(first + [speed(test["rate"]), test["model"], FIRE[test["model"]], test["temp"],
+                            test["hum"] or none, test.get("date") or none, test["pages"]])
+OVERVIEW_COLS = {"col_widths": [6.7, 3.6, 2.7, 4.7, 3.2, 2.5, 3.3, 2.5], "font_size": 12, "row_height": "0.84cm"}
+ink_table = {"box": ["2.05cm", "3.9cm", "29.2cm", "1.8cm"],
+             "table": {"rows": [["Ink name", "Cartridge", "Ink batch", "Technician", "文件編號"],
+                                [INK, CARTRIDGE, BATCH, TECH,
+                                 {"text": f"Resolution：01180506｜Decap Time：01180505｜Substrate：{SUB_INFO['doc']}",
+                                  "font_size": 11}]],
+                       "col_widths": [3.4, 3.4, 3.4, 3.4, 15.6], "font_size": 12}}
+if len(rows) + len(cp_rows) <= 16:            # 一頁放得下（列高 0.84 cm，表格高 11.6 cm 以內）
+    overviews = [{"type": "表格頁", "fields": {"標題": "測試總覽"}, "extras": [
+        ink_table,
+        {"box": ["2.05cm", "5.85cm", "29.2cm", "11.6cm"],
+         "table": {"rows": rows + cp_rows, **OVERVIEW_COLS, "vrules": [2], "hrules": [2, 8, 10, 11]}}]}]
+else:                                          # 連續噴印的條件多：連續噴印的列放到第二頁（同一張表的延續）
+    overviews = [
+        {"type": "表格頁", "fields": {"標題": "測試總覽 (1/2)"}, "extras": [
+            ink_table,
+            {"box": ["2.05cm", "5.85cm", "29.2cm", "11.6cm"],
+             "table": {"rows": rows, **OVERVIEW_COLS, "vrules": [2], "hrules": [2, 8, 10]}}]},
+        {"type": "表格頁", "fields": {"標題": "測試總覽 (2/2)"}, "extras": [
+            {"box": ["2.05cm", "3.9cm", "29.2cm", "13.6cm"],
+             "table": {"rows": [rows[0]] + cp_rows, **OVERVIEW_COLS, "vrules": [2]}}]},
+    ]
 
 # ---- 結論（封面後的第一頁：整份報告的總結）---------------------------------
 # 一張合併的表格：表頭是墨水名稱，接著 OD 值，再接 Decap Time（三個溫度都在裡面），不分開寫（使用者 2026-12-09）。
@@ -267,7 +279,8 @@ for i, column in enumerate(("3 sec", "60 sec")):
 # 連續噴印：之後會有不同的條件（不同溫度、不同速度；使用者 2026-12-10）→ 一個噴印條件一列，
 # 條件欄寫「溫度／濕度｜速度」，數值格寫最大計數（粗體加顏色）與墨匣消耗重量。
 def cp_condition(test):
-    return f"{test['temp']}／{test['hum']}｜{speed(test['rate'])}"
+    climate = f"{test['temp']}／{test['hum']}" if test["hum"] else test["temp"]   # 紙本沒有寫濕度的不寫
+    return f"{climate}｜{speed(test['rate'])}"
 
 
 def cp_result(test):
@@ -277,18 +290,27 @@ def cp_result(test):
 
 
 cp_labels = list(dict.fromkeys(cp_condition(test) for test in CP_TESTS))
+cp_summary = []
 for i, label in enumerate(cp_labels):
     row = [{"text": "Continuous Printing", "rowspan": len(cp_labels)}] if i == 0 else []
     found = {test["model"]: cp_result(test) for test in CP_TESTS if cp_condition(test) == label}
-    summary.append(row + [{"text": label, "tone": "sub"}] + values(found))
+    cp_summary.append(row + [{"text": label, "tone": "sub"}] + values(found))
 od_end = 2 + len(OD_GROUPS)
 decap_end = od_end + len(DECAP)
-slides.append({"type": "表格頁", "fields": {"標題": "結論"}, "extras": [
-    {"box": ["2.05cm", "3.85cm", "29.2cm", "14.2cm"],
-     "table": {"rows": summary, "header": 2, "col_widths": [5.5, 6.0, 8.85, 8.85], "font_size": 13,
-               "header_font_size": 13, "header_height": "0.75cm", "row_height": "1.1cm",
-               "vrules": [1, 2, 3], "hrules": [od_end, decap_end, decap_end + 1, decap_end + 3]}},
-]})
+SUMMARY_STYLE = {"header": 2, "col_widths": [5.5, 6.0, 8.85, 8.85], "font_size": 13, "header_font_size": 13,
+                 "header_height": "0.75cm", "row_height": "1.1cm", "vrules": [1, 2, 3]}
+if len(summary) - 2 + len(cp_summary) <= 11:   # 一頁放得下（列高 1.1 cm）
+    slides.append({"type": "表格頁", "fields": {"標題": "結論"}, "extras": [
+        {"box": ["2.05cm", "3.85cm", "29.2cm", "14.2cm"],
+         "table": {"rows": summary + cp_summary, **SUMMARY_STYLE,
+                   "hrules": [od_end, decap_end, decap_end + 1, decap_end + 3]}}]})
+else:                                           # 連續噴印的條件多：同一張表延續到第二頁（表頭相同）
+    slides.append({"type": "表格頁", "fields": {"標題": "結論 (1/2)"}, "extras": [
+        {"box": ["2.05cm", "3.85cm", "29.2cm", "14.2cm"],
+         "table": {"rows": summary, **SUMMARY_STYLE, "hrules": [od_end, decap_end, decap_end + 1]}}]})
+    slides.append({"type": "表格頁", "fields": {"標題": "結論 (2/2)"}, "extras": [
+        {"box": ["2.05cm", "3.85cm", "29.2cm", "14.2cm"],
+         "table": {"rows": summary[:2] + cp_summary, **SUMMARY_STYLE}}]})
 
 # ---- OD ------------------------------------------------------------------
 od_rows = [
@@ -500,8 +522,12 @@ for test in CP_TESTS:
         info = [["Ink name", INK], ["機型", test["model"]], ["Fire Parameter", FIRE[test["model"]]]]
         if test["cartridge"]:                                   # 紙本沒有寫的不寫
             info.append(["Cartridge", test["cartridge"]])
-        info += [["Temperature", test["temp"]], ["Humidity", test["hum"]], ["噴印速度", speed(test["rate"])],
-                 ["取樣的計數", f"{picks[0][0]}–{picks[-1][0]}"]]
+        if test.get("date"):
+            info.append(["Testing Date", test["date"]])
+        info.append(["Temperature", test["temp"]])
+        if test["hum"]:
+            info.append(["Humidity", test["hum"]])
+        info += [["噴印速度", speed(test["rate"])], ["取樣的計數", f"{picks[0][0]}–{picks[-1][0]}"]]
         y = 3.9 + len(info) * 0.62 + 0.35
         extras = [
             {"box": ["2.05cm", "3.9cm", "17.7cm", "13.8cm"],
@@ -521,7 +547,7 @@ for test in CP_TESTS:
         # 標題寫噴印條件（之後會有不同溫度、不同速度）；機型寫在右側的資訊表
         slides.append({"type": "表格頁", "fields": {"標題": title}, "extras": extras})
 
-slides.append(overview)              # 測試總覽放在最後（結束頁之前）
+slides.extend(overviews)             # 測試總覽放在最後（結束頁之前）
 slides.append({"type": "結束"})
 
 spec = {

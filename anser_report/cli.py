@@ -373,6 +373,9 @@ def _count_key(text: str) -> tuple[int, str]:
     return int(page), f"S{int(strip)}"
 
 
+PICK_SIZES = {"small": (8, 16), "large": (6, 12)}       # 連續噴印：每張投影片幾個、一個條件最多幾個（使用者 2026-12-10）
+
+
 def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
     """連續噴印：依使用者的取樣規則，從計數噴印裡挑出要放進報告的圖形。"""
     from .counts import SHAPES, pick_counts, render_counts_sheet
@@ -420,6 +423,11 @@ def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
     if not prints:
         raise JobError("這些頁面沒有讀得到號碼的計數噴印。先執行 `anser-report strips`，"
                        "讀不出來的用 --set 頁碼:編號=號碼 補上")
+    per_slide_default, limit_default = PICK_SIZES[args.text]
+    if args.per_slide is None:
+        args.per_slide = per_slide_default
+    if args.limit is None:
+        args.limit = limit_default
     marked = [int(text) for text in args.mark or []]
     blocked = [number for number, entry in prints.items() if entry["shape"] != "normal" or not entry["sure"]]
     try:
@@ -871,9 +879,12 @@ def build_parser() -> argparse.ArgumentParser:
     p = add("pick", cmd_pick, "連續噴印：依取樣規則從計數噴印裡挑圖（最小值、最大值、有擦拭／抽墨標註的與它前一個、其餘平均分配）")
     report_opt(p)
     p.add_argument("-p", "--page", help="同一個噴印條件的取樣紙頁碼，例如 13-27（預設全部）")
-    p.add_argument("--limit", type=int, default=16, help="一個噴印條件最多取幾個（預設 16＝2 張投影片）")
-    p.add_argument("--per-slide", type=int, default=8,
-                   help="每張投影片放幾個（預設 8）：以 1 張為原則，一定要取的超過這個數目才用第 2 張")
+    p.add_argument("--text", choices=["small", "large"], default="small",
+                   help="small＝小字（4 行的計數噴印，每頁 8 個、最多 16 個；預設）；"
+                        "large＝大字（單行、字體較大，每頁 6 個、最多 12 個）")
+    p.add_argument("--limit", type=int, help="一個噴印條件最多取幾個（預設：小字 16、大字 12＝2 張投影片）")
+    p.add_argument("--per-slide", type=int,
+                   help="每張投影片放幾個（預設：小字 8、大字 6）：以 1 張為原則，一定要取的超過這個數目才用第 2 張並補滿")
     p.add_argument("--mark", action="append", metavar="號碼",
                    help="紙本上旁邊寫了「擦拭」或「抽墨」的號碼（可重複指定）；它和它前面的那一個都會取")
     p.add_argument("--set", action="append", metavar="頁碼:編號=號碼",

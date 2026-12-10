@@ -444,3 +444,16 @@ def test_split_command_lists_each_condition(count_job, capsys):
     assert (job.work / "strips" / "split.png").is_file()
     assert main(["split", "-r", "C001", "-p", "1"]) != 0
     assert "沒有連續噴印的取樣紙" in capsys.readouterr().err
+
+
+def test_pick_command_large_text_takes_six_per_slide(count_job, capsys):
+    """大字（單行、字體較大）的連續噴印：每頁 6 個、最多 12 個（使用者 2026-12-10）。"""
+    cfg, job = count_job
+    st.detect_job_strips(job)
+    assert main(["pick", "-r", "C001", "--text", "large"]) == 0
+    out = capsys.readouterr().out
+    lines = [line for line in out.splitlines() if line.strip()[:2].rstrip(".").isdigit()]
+    assert len(lines) == 6 and "1 張投影片 6 個" in out and "上限 12 個" in out
+    assert main(["pick", "-r", "C001"]) == 0
+    out = capsys.readouterr().out
+    assert "1 張投影片 8 個" in out and "上限 16 個" in out
