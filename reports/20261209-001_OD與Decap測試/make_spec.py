@@ -11,6 +11,7 @@
 import json
 import re
 import sys
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 from anser_report.counts import WIPE_GAP
@@ -486,34 +487,66 @@ for i, cond in enumerate(DECAP):
     summary.append(row + values({m: decap_time(cond[m]["result"]) for m in MODELS}))
 
 
-CP_FONT = (13, 10)           # 結論表裡連續噴印兩行的數值格：第一行／第二行的字級
-
-
 summary.append([{"text": "Working Frequency"}, {"text": f"{FREQS[0]}–{FREQS[-1]}", "tone": "sub"}]
                + values({test["model"]: working_frequency(test) for test in WF}))
 for i, column in enumerate(("3 sec", "60 sec")):
     row = [{"text": "Substrate", "rowspan": 2}] if i == 0 else []
     summary.append(row + [{"text": column, "tone": "sub"}] + values({SUB_INFO["model"]: adhesion(column)}))
-# 連續噴印：之後會有不同的條件（不同溫度、不同速度；使用者 2026-12-10）→ 一個噴印條件一列，
-# 條件欄寫「溫度／濕度｜速度」，數值格寫最大計數（粗體加顏色）與墨匣消耗重量。
+# 連續噴印：所有噴印條件合併成幾列，不要一個條件一列（使用者 2026-12-10 看過第十六版後）——
+# 平均噴印重量、最低噴印重量、最低噴印重量對應的筆數、擦拭次數。
+# 噴印重量＝紙本的墨匣消耗重量（初始 − 結束，紙本沒有寫單位）；筆數＝那個條件的最大計數（最後一筆的號碼）；
+# 擦拭次數＝紙本上「擦拭」標註的數目，所有條件合計（沒有「抽墨」的標註）。
 def cp_condition(test):
     climate = f"{test['temp']}／{test['hum']}" if test["hum"] else test["temp"]   # 紙本沒有寫濕度的不寫
     return f"{climate}｜{speed(test['rate'])}"
 
 
-def cp_result(test):
-    used = test["weight"]["used"] if test["weight"] else PENDING
-    # 字級 13／10：連續噴印 9 個條件＋Shelf Life 一列（第十五版）時，結論第二頁的表才放得下
-    return {"text": [{"text": f"最大計數 {test['picks'][-1][0]}", "tone": "key", "font_size": CP_FONT[0]},
-                     {"text": f"墨匣消耗重量 {used}", "font_size": CP_FONT[1]}]}
+def used_weight(test):
+    assert test["weight"] and test["weight"]["used"] != PENDING, f"{test['pages']} 的重量還沒確認：先問使用者"
+    return Decimal(test["weight"]["used"])
 
 
-cp_labels = list(dict.fromkeys(cp_condition(test) for test in CP_TESTS))
+def cp_lowest(tests):
+    low = min(tests, key=used_weight)
+    assert sum(used_weight(t) == used_weight(low) for t in tests) == 1, "最低噴印重量有兩個條件一樣：怎麼寫先問使用者"
+    return low
+
+
+def cp_merged(make):
+    """一個機型一格（U2 ProS 與 U2 Smart 在同一欄；同一欄兩個機型都有數值時 values() 會停下來）。"""
+    models = dict.fromkeys(test["model"] for test in CP_TESTS)
+    return values({m: make([t for t in CP_TESTS if t["model"] == m]) for m in models})
+
+
+def cp_average(tests):
+    total = sum(used_weight(t) for t in tests)
+    return key(str((total / len(tests)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)), 17)
+
+
+def cp_lowest_cell(tests):
+    low = cp_lowest(tests)
+    return {"text": [{"text": low["weight"]["used"], "tone": "key", "font_size": 17},
+                     {"text": cp_condition(low), "font_size": 11}]}
+
+
+def cp_lowest_count(tests):
+    # 最後一個取樣就是最大計數（第一個案例最低重量的 15°C｜1P/1s：第 101 頁的 00135900 是紙上最後一筆，放大核對過）
+    return key(f"{int(cp_lowest(tests)['picks'][-1][0]):,} 筆", 17)
+
+
+def cp_wipes(tests):
+    return key(f"{sum(1 for t in tests for v in t['marks'].values() if v == '擦拭')} 次", 17)
+
+
+assert str(cp_average(CP_TESTS)["text"]) == "27.92"                  # (27.87+27.44+…+26.70) ÷ 9
+assert cp_lowest(CP_TESTS) is CP8 and CP8["picks"][-1][0] == "00135900"
+assert cp_wipes(CP_TESTS)["text"] == "11 次"                          # 1+0+1+1+2+0+4+1+1
+CP_ROWS = [("平均噴印重量", cp_average), ("最低噴印重量", cp_lowest_cell),
+           ("最低噴印重量的筆數", cp_lowest_count), ("擦拭次數（合計）", cp_wipes)]
 cp_summary = []
-for i, label in enumerate(cp_labels):
-    row = [{"text": "Continuous Printing", "rowspan": len(cp_labels)}] if i == 0 else []
-    found = {test["model"]: cp_result(test) for test in CP_TESTS if cp_condition(test) == label}
-    cp_summary.append(row + [{"text": label, "tone": "sub"}] + values(found))
+for i, (label, make) in enumerate(CP_ROWS):
+    row = [{"text": "Continuous Printing", "rowspan": len(CP_ROWS)}] if i == 0 else []
+    cp_summary.append(row + [{"text": label, "tone": "sub"}] + cp_merged(make))
 # Shelf Life 放在測試項目的最後面（使用者 2026-12-10），比較的基準是上面 Decap Time 的室溫那一列
 # 只寫一個值：這個產品的 shelf life，跨所有機型的欄（使用者 2026-12-10）
 sl_summary_row = [{"text": "Shelf Life"}, {"text": f"{SL_BASE}｜{SL_AGES[0]}–{SL_AGES[-1]}", "tone": "sub"},
@@ -521,10 +554,12 @@ sl_summary_row = [{"text": "Shelf Life"}, {"text": f"{SL_BASE}｜{SL_AGES[0]}–
 tail = cp_summary + [sl_summary_row]
 od_end = 2 + len(OD_GROUPS)
 decap_end = od_end + len(DECAP)
+body_rows = len(summary) - 2 + len(tail)
 SUMMARY_STYLE = {"header": 2, "col_widths": [5.5, 6.0, 8.85, 8.85], "font_size": 13, "header_font_size": 13,
-                 "header_height": "0.75cm", "row_height": "1.1cm", "vrules": [1, 2, 3]}
+                 "header_height": "0.75cm", "row_height": "1.1cm" if body_rows <= 11 else "0.9cm",
+                 "vrules": [1, 2, 3]}
 sub_end = decap_end + 1 + 2                     # Working Frequency 一列、Substrate 兩列
-if len(summary) - 2 + len(tail) <= 11:         # 一頁放得下（列高 1.1 cm）
+if body_rows <= 13:                             # 一頁放得下（列高 1.1 cm；12–13 列時 0.9 cm）
     slides.append({"type": "表格頁", "fields": {"標題": "結論"}, "extras": [
         {"box": ["2.05cm", "3.85cm", "29.2cm", "14.2cm"],
          "table": {"rows": summary + tail, **SUMMARY_STYLE,

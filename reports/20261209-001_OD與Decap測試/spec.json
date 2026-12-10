@@ -32,7 +32,7 @@
   {
    "type": "表格頁",
    "fields": {
-    "標題": "結論 (1/2)"
+    "標題": "結論"
    },
    "extras": [
     {
@@ -198,71 +198,29 @@
          "tone": "key",
          "font_size": 17
         }
-       ]
-      ],
-      "header": 2,
-      "col_widths": [
-       5.5,
-       6.0,
-       8.85,
-       8.85
-      ],
-      "font_size": 13,
-      "header_font_size": 13,
-      "header_height": "0.75cm",
-      "row_height": "1.1cm",
-      "vrules": [
-       1,
-       2,
-       3
-      ],
-      "hrules": [
-       4,
-       7,
-       8
-      ]
-     }
-    }
-   ]
-  },
-  {
-   "type": "表格頁",
-   "fields": {
-    "標題": "結論 (2/2)"
-   },
-   "extras": [
-    {
-     "box": [
-      "2.05cm",
-      "3.85cm",
-      "29.2cm",
-      "14.2cm"
-     ],
-     "table": {
-      "rows": [
-       [
-        {
-         "text": "測試項目",
-         "colspan": 2,
-         "rowspan": 2
-        },
-        {
-         "text": "Sigma plus",
-         "colspan": 2,
-         "font_size": 17
-        }
-       ],
-       [
-        "X1",
-        "U2 ProS／U2 Smart"
        ],
        [
         {
          "text": "Continuous Printing",
-         "rowspan": 9
+         "rowspan": 4
         },
         {
-         "text": "35°C／50%｜3P/1s",
+         "text": "平均噴印重量",
+         "tone": "sub"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": "27.92",
+         "tone": "key",
+         "font_size": 17
+        }
+       ],
+       [
+        {
+         "text": "最低噴印重量",
          "tone": "sub"
         },
         {
@@ -272,20 +230,20 @@
         {
          "text": [
           {
-           "text": "最大計數 00135140",
+           "text": "26.01",
            "tone": "key",
-           "font_size": 13
+           "font_size": 17
           },
           {
-           "text": "墨匣消耗重量 27.87",
-           "font_size": 10
+           "text": "15°C／30%｜1P/1s",
+           "font_size": 11
           }
          ]
         }
        ],
        [
         {
-         "text": "35°C／50%｜1P/1s",
+         "text": "最低噴印重量的筆數",
          "tone": "sub"
         },
         {
@@ -293,22 +251,14 @@
          "tone": "muted"
         },
         {
-         "text": [
-          {
-           "text": "最大計數 00136273",
-           "tone": "key",
-           "font_size": 13
-          },
-          {
-           "text": "墨匣消耗重量 27.44",
-           "font_size": 10
-          }
-         ]
+         "text": "135,900 筆",
+         "tone": "key",
+         "font_size": 17
         }
        ],
        [
         {
-         "text": "35°C／50%｜1P/3s",
+         "text": "擦拭次數（合計）",
          "tone": "sub"
         },
         {
@@ -316,155 +266,9 @@
          "tone": "muted"
         },
         {
-         "text": [
-          {
-           "text": "最大計數 00136078",
-           "tone": "key",
-           "font_size": 13
-          },
-          {
-           "text": "墨匣消耗重量 26.94",
-           "font_size": 10
-          }
-         ]
-        }
-       ],
-       [
-        {
-         "text": "25°C／70%｜3P/1s",
-         "tone": "sub"
-        },
-        {
-         "text": "—",
-         "tone": "muted"
-        },
-        {
-         "text": [
-          {
-           "text": "最大計數 00136517",
-           "tone": "key",
-           "font_size": 13
-          },
-          {
-           "text": "墨匣消耗重量 29.28",
-           "font_size": 10
-          }
-         ]
-        }
-       ],
-       [
-        {
-         "text": "25°C／70%｜1P/1s",
-         "tone": "sub"
-        },
-        {
-         "text": "—",
-         "tone": "muted"
-        },
-        {
-         "text": [
-          {
-           "text": "最大計數 00136154",
-           "tone": "key",
-           "font_size": 13
-          },
-          {
-           "text": "墨匣消耗重量 28.37",
-           "font_size": 10
-          }
-         ]
-        }
-       ],
-       [
-        {
-         "text": "25°C／70%｜1P/3s",
-         "tone": "sub"
-        },
-        {
-         "text": "—",
-         "tone": "muted"
-        },
-        {
-         "text": [
-          {
-           "text": "最大計數 00136523",
-           "tone": "key",
-           "font_size": 13
-          },
-          {
-           "text": "墨匣消耗重量 28.70",
-           "font_size": 10
-          }
-         ]
-        }
-       ],
-       [
-        {
-         "text": "15°C／30%｜3P/1s",
-         "tone": "sub"
-        },
-        {
-         "text": "—",
-         "tone": "muted"
-        },
-        {
-         "text": [
-          {
-           "text": "最大計數 00160088",
-           "tone": "key",
-           "font_size": 13
-          },
-          {
-           "text": "墨匣消耗重量 29.93",
-           "font_size": 10
-          }
-         ]
-        }
-       ],
-       [
-        {
-         "text": "15°C／30%｜1P/1s",
-         "tone": "sub"
-        },
-        {
-         "text": "—",
-         "tone": "muted"
-        },
-        {
-         "text": [
-          {
-           "text": "最大計數 00135900",
-           "tone": "key",
-           "font_size": 13
-          },
-          {
-           "text": "墨匣消耗重量 26.01",
-           "font_size": 10
-          }
-         ]
-        }
-       ],
-       [
-        {
-         "text": "15°C／30%｜1P/3s",
-         "tone": "sub"
-        },
-        {
-         "text": "—",
-         "tone": "muted"
-        },
-        {
-         "text": [
-          {
-           "text": "最大計數 00136362",
-           "tone": "key",
-           "font_size": 13
-          },
-          {
-           "text": "墨匣消耗重量 26.70",
-           "font_size": 10
-          }
-         ]
+         "text": "11 次",
+         "tone": "key",
+         "font_size": 17
         }
        ],
        [
@@ -493,14 +297,18 @@
       "font_size": 13,
       "header_font_size": 13,
       "header_height": "0.75cm",
-      "row_height": "1.1cm",
+      "row_height": "0.9cm",
       "vrules": [
        1,
        2,
        3
       ],
       "hrules": [
-       11
+       4,
+       7,
+       8,
+       10,
+       14
       ]
      }
     }
