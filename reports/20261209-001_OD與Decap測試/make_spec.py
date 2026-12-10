@@ -57,6 +57,51 @@ MODELS = ["X1", "U2 ProS"]                       # Decap 測試的機型
 COLUMNS = [("X1", ["X1"]), ("U2 ProS／U2 Smart", ["U2 ProS", "U2 Smart"])]
 PANEL_X, PANEL_W = "20.25cm", "11.01cm"
 
+# ---- Shelf Life（2026-12-10 收到，一份 PDF 20 頁＝掃描頁 129–148）----
+# 使用者 2026-12-10：Shelf life 測試就是測 Decap，但測試的卡匣是經過老化的卡匣——要比對相同條件下的 Decap
+# 是否比原有的變差。紙本是 Decap 表單：Ink name 欄手寫「Sigma plus／shelf life 1（或 2）／4m」——兩支卡匣
+# （shelf life 1、2），老化 4m、6m、7m、9m、12m（照紙本寫），每個老化各測 X1 與 U2 ProS。
+# 表頭和原有的 Decap 相同：Cartridge 305SLV1、Ink batch 2025.11.24、Technician Benson；X1「8.47 V／1.9 μs」、
+# U2 ProS「12 . 0 . 84 . 0 . 15 . 4」；溫度 18.5–21.5°C、濕度 64–73%（都是室溫）。
+# 比較的基準（提案）：原有的 Decap Time｜室溫 20.5°C／62%（同一個機型）——老化後的 Decap Time 比原有的短＝變差。
+# 掃描頁 134 沒有手寫機型：Fire Parameter 是 X1 的「8.47 V／1.9 μs」，排在 6m 的 X1 shelf life 2 → 當成 X1。
+# 掃描頁 146 的 Cartridge 寫得像「3.5SLV1」（中間的 0 很小）→ 305SLV1。
+# 掃描頁 142（9m X1 shelf life 2）的 5 MIN 那一列有兩條噴印：S3 在原位（直線區第 1 條是兩條疊在一起，
+# 噴嘴編號格線也有重疊——像是進紙不順），S4 印在同一列的右側（沒有標 re）。紙本 5 MIN 圈 OK，以紙本為準；
+# S4 當成補充噴印放在該頁右下（直線判定 OK）。其餘直線判定標「?」的（131、143、144、147 的 S8、S9）紙本都有圈選。
+SL_AGES = ["4m", "6m", "7m", "9m", "12m"]
+SL_CARTS = ["shelf life 1", "shelf life 2"]
+OK9 = ["OK"] * 9
+SHELF = [  # (老化, 機型, 卡匣, 掃描頁, Testing Date, Temperature, Humidity, 紙本圈選的 OK／NG)
+    ("4m", "X1", 1, 129, "2025.12.2", "21.2°C", "70%", OK9),
+    ("4m", "X1", 2, 130, "2025.12.3", "21.4°C", "64%", OK9),
+    ("4m", "U2 ProS", 1, 131, "2025.12.3", "21.4°C", "64%", OK9),
+    ("4m", "U2 ProS", 2, 132, "2025.12.2", "21.2°C", "70%", OK9),
+    ("6m", "X1", 1, 133, "2025.12.8", "20.2°C", "70%", OK9),
+    ("6m", "X1", 2, 134, "2025.12.9", "20.4°C", "70%", OK9),
+    ("6m", "U2 ProS", 1, 135, "2025.12.9", "20.4°C", "70%", OK9),
+    ("6m", "U2 ProS", 2, 136, "2025.12.8", "20.2°C", "70%", OK9),
+    ("7m", "X1", 1, 137, "2025.12.11", "21.5°C", "68%", OK9),
+    ("7m", "X1", 2, 138, "2025.12.12", "21.2°C", "70%", OK9),
+    ("7m", "U2 ProS", 1, 139, "2025.12.12", "21.2°C", "70%", OK9),
+    ("7m", "U2 ProS", 2, 140, "2025.12.11", "21.5°C", "68%", OK9),
+    ("9m", "X1", 1, 141, "2025.12.15", "20.6°C", "65%", OK9),
+    ("9m", "X1", 2, 142, "2025.12.16", "20.3°C", "66%", OK9),
+    ("9m", "U2 ProS", 1, 143, "2025.12.16", "20.3°C", "66%", ["OK"] * 8 + ["NG"]),
+    ("9m", "U2 ProS", 2, 144, "2025.12.15", "20.6°C", "65%", ["OK"] * 8 + ["NG"]),
+    ("12m", "X1", 1, 145, "2025.12.29", "20.4°C", "73%", OK9),
+    ("12m", "X1", 2, 146, "2025.12.23", "20.4°C", "69%", OK9),
+    ("12m", "U2 ProS", 1, 147, "2025.12.26", "18.5°C", "70%", ["OK"] * 7 + ["NG", "NG"]),
+    ("12m", "U2 ProS", 2, 148, "2025.12.22", "19.8°C", "69%", ["OK"] * 8 + ["NG"]),
+]
+SHELF = [{"age": a, "model": m, "cart": SL_CARTS[c - 1], "page": pg, "date": d, "temp": t, "hum": h, "result": r}
+         for a, m, c, pg, d, t, h, r in SHELF]
+SL_STRIPS = {142: [1, 2, 3, 5, 6, 7, 8, 9, 10]}          # 各 Testing Time 用第幾條噴印（142 頁的 S4 是補充噴印）
+SL_EXTRA = {142: [("5 MIN 右側", 4, "OK")]}               # 補充噴印：(位置, 第幾條, 直線判定)
+SL_BASE = "室溫"                                          # 比較的基準：原有的 Decap｜室溫（提案）
+assert len(SHELF) == 20 and len({(t["age"], t["model"], t["cart"]) for t in SHELF}) == 20
+assert all(len(t["result"]) == 9 for t in SHELF)
+
 OD = [
     ("600 x 400\n(Double)", "1st", 1, ["0.92", "0.90", "0.90", "0.91"]),
     ("600 x 400\n(Double)", "Recovery", 2, ["0.94", "0.92", "0.93", "0.93"]),
@@ -279,6 +324,36 @@ def key(text, size):
     return {"text": text, "tone": "key", "font_size": size}
 
 
+SL_BASE_COND = next(cond for cond in DECAP if cond["label"] == SL_BASE)
+
+
+def sl_time(test):
+    return decap_time(test["result"])
+
+
+def sl_worse(test):
+    """老化後的 Decap Time 比原有的（同一個機型、室溫）短＝變差。Decap Time＝判定為 OK 的最高 Testing Time。"""
+    aged, base = sl_time(test), decap_time(SL_BASE_COND[test["model"]]["result"])
+    assert aged != "—" and base != "—", "連 BASELINE 都 NG：怎麼比較先問使用者"
+    return TIMES.index(aged) < TIMES.index(base)
+
+
+def sl_test(age, model, cart):
+    return next(t for t in SHELF if (t["age"], t["model"], t["cart"]) == (age, model, cart))
+
+
+# 讀到的結果核對一次（Decap Time＝OK 的最高時間）：X1 全部 120 MIN；U2 ProS 9m 60 MIN、12m 30／60 MIN
+assert [sl_time(t) for t in SHELF if t["model"] == "X1"] == ["120 MIN"] * 10
+assert [sl_time(t) for t in SHELF if t["model"] == "U2 ProS"] == ["120 MIN"] * 6 + ["60 MIN"] * 2 + ["30 MIN", "60 MIN"]
+assert not any(sl_worse(t) for t in SHELF)             # 和原有的（X1 120 MIN、U2 ProS 30 MIN）比，都沒有變差
+
+
+def short_dates(dates):
+    """["2025.12.2", "2025.12.3"] → "2025.12.2／12.3"（同一年只寫一次）。"""
+    first, *rest = dates
+    return "／".join([first] + [d[5:] if d[:5] == first[:5] else d for d in rest])
+
+
 # OD 值：一種解析度只取一個值＝該解析度所有讀值的最高值，不分 1st／Recovery；
 # 300 x 400 的 Single left／right 也合併成一個值（使用者 2026-12-09）。
 OD_GROUPS = [("600 x 400", ["600 x 400 (Double)"]),
@@ -297,10 +372,15 @@ def od_value(names):
 slides = []
 
 # ---- 封面 ----------------------------------------------------------------
+# Testing Date：所有紙本寫的日期的範圍（紙本沒寫日期的不算）
+ALL_DATES = (["2025.11.26", SUB_INFO["date"]] + [cond["date"] for cond in DECAP]
+             + [t["date"] for t in CP_TESTS if t.get("date")] + [t["date"] for t in SHELF])
+first_date, last_date = (f(ALL_DATES, key=lambda d: tuple(int(x) for x in d.split("."))) for f in (min, max))
+assert (first_date, last_date) == ("2025.11.26", "2025.12.29")
 slides.append({"type": "封面", "fields": {
     "標題": f"{INK}\n墨水測試報告",
     "副標題": f"Cartridge {CARTRIDGE}｜Ink batch {BATCH}\n"
-              f"Testing Date 2025.11.26–12.9｜Technician：{TECH}",
+              f"Testing Date {short_dates([first_date, last_date]).replace('／', '–')}｜Technician：{TECH}",
 }})
 
 # ---- 測試總覽 ------------------------------------------------------------
@@ -331,21 +411,33 @@ ink_table = {"box": ["2.05cm", "3.9cm", "29.2cm", "1.8cm"],
                                  {"text": f"Resolution：01180506｜Decap Time：01180505｜Substrate：{SUB_INFO['doc']}",
                                   "font_size": 11}]],
                        "col_widths": [3.4, 3.4, 3.4, 3.4, 15.6], "font_size": 12}}
-if len(rows) + len(cp_rows) <= 16:            # 一頁放得下（列高 0.84 cm，表格高 11.6 cm 以內）
-    overviews = [{"type": "表格頁", "fields": {"標題": "測試總覽"}, "extras": [
+# Shelf Life：一個老化、一個機型一列（兩支卡匣的溫濕度、日期、掃描頁用「／」「、」並列，依 shelf life 1、2 的順序）
+sl_overview = []
+for i, age in enumerate(SL_AGES):
+    for n, model in enumerate(MODELS):
+        tests = [sl_test(age, model, cart) for cart in SL_CARTS]
+        first = [{"text": "Shelf Life", "rowspan": len(SL_AGES) * len(MODELS)}] if i == 0 and n == 0 else []
+        first += [{"text": age, "rowspan": len(MODELS)}] if n == 0 else []
+        sl_overview.append(first + [model, FIRE[model], "／".join(t["temp"] for t in tests),
+                                    "／".join(t["hum"] for t in tests), short_dates([t["date"] for t in tests]),
+                                    "、".join(str(t["page"]) for t in tests)])
+decap_rows = rows[:2 + 2 * len(DECAP)]          # 表頭、OD、Decap
+other_rows = rows[len(decap_rows):]             # Working Frequency、Substrate
+# 測試總覽分三頁（提案）：(1/3) 表頭資訊、OD、Decap；(2/3) Shelf Life、Working Frequency、Substrate；(3/3) 連續噴印
+OVERVIEW_COLS_2 = {**OVERVIEW_COLS, "col_widths": [4.4, 3.5, 2.5, 4.2, 4.0, 3.0, 4.5, 3.1]}
+overviews = [
+    {"type": "表格頁", "fields": {"標題": "測試總覽 (1/3)"}, "extras": [
         ink_table,
         {"box": ["2.05cm", "5.85cm", "29.2cm", "11.6cm"],
-         "table": {"rows": rows + cp_rows, **OVERVIEW_COLS, "vrules": [2], "hrules": [2, 8, 10, 11]}}]}]
-else:                                          # 連續噴印的條件多：連續噴印的列放到第二頁（同一張表的延續）
-    overviews = [
-        {"type": "表格頁", "fields": {"標題": "測試總覽 (1/2)"}, "extras": [
-            ink_table,
-            {"box": ["2.05cm", "5.85cm", "29.2cm", "11.6cm"],
-             "table": {"rows": rows, **OVERVIEW_COLS, "vrules": [2], "hrules": [2, 8, 10]}}]},
-        {"type": "表格頁", "fields": {"標題": "測試總覽 (2/2)"}, "extras": [
-            {"box": ["2.05cm", "3.9cm", "29.2cm", "13.6cm"],
-             "table": {"rows": [rows[0]] + cp_rows, **OVERVIEW_COLS, "vrules": [2]}}]},
-    ]
+         "table": {"rows": decap_rows, **OVERVIEW_COLS, "vrules": [2], "hrules": [2]}}]},
+    {"type": "表格頁", "fields": {"標題": "測試總覽 (2/3)"}, "extras": [
+        {"box": ["2.05cm", "3.9cm", "29.2cm", "13.6cm"],
+         "table": {"rows": [rows[0]] + sl_overview + other_rows, **OVERVIEW_COLS_2, "vrules": [2],
+                   "hrules": [1 + len(sl_overview), 1 + len(sl_overview) + len(WF)]}}]},
+    {"type": "表格頁", "fields": {"標題": "測試總覽 (3/3)"}, "extras": [
+        {"box": ["2.05cm", "3.9cm", "29.2cm", "13.6cm"],
+         "table": {"rows": [rows[0]] + cp_rows, **OVERVIEW_COLS, "vrules": [2]}}]},
+]
 
 # ---- 結論（封面後的第一頁：整份報告的總結）---------------------------------
 # 一張合併的表格：表頭是墨水名稱，接著 OD 值，再接 Decap Time（三個溫度都在裡面），不分開寫（使用者 2026-12-09）。
@@ -376,6 +468,21 @@ for i, cond in enumerate(DECAP):
     row = [{"text": "Decap Time", "rowspan": len(DECAP)}] if i == 0 else []
     row.append({"text": f"{cond['label']} {cond['temp']}／{cond['hum']}", "tone": "sub"})
     summary.append(row + values({m: decap_time(cond[m]["result"]) for m in MODELS}))
+
+
+def sl_summary(model):
+    """Shelf Life 的結論（提案）：所有老化、兩支卡匣和原有的比較——有一個變差就寫「變差」；第二行寫 Decap Time 的範圍。"""
+    tests = [t for t in SHELF if t["model"] == model]
+    found = sorted({sl_time(t) for t in tests}, key=TIMES.index)
+    span = found[0] if len(found) == 1 else f"{found[0].replace(' MIN', '')}–{found[-1]}"
+    verdict = "變差" if any(sl_worse(t) for t in tests) else "未變差"
+    return {"text": [{"text": verdict, "tone": "key", "font_size": 14},
+                     {"text": f"Decap Time {span}", "font_size": 11}]}
+
+
+# Shelf Life 接在 Decap Time 之後（比較的基準就是上面的室溫那一列）
+summary.append([{"text": "Shelf Life"}, {"text": f"{SL_BASE}｜{SL_AGES[0]}–{SL_AGES[-1]}", "tone": "sub"}]
+               + values({m: sl_summary(m) for m in MODELS}))
 summary.append([{"text": "Working Frequency"}, {"text": f"{FREQS[0]}–{FREQS[-1]}", "tone": "sub"}]
                + values({test["model"]: working_frequency(test) for test in WF}))
 for i, column in enumerate(("3 sec", "60 sec")):
@@ -409,11 +516,11 @@ if len(summary) - 2 + len(cp_summary) <= 11:   # 一頁放得下（列高 1.1 cm
     slides.append({"type": "表格頁", "fields": {"標題": "結論"}, "extras": [
         {"box": ["2.05cm", "3.85cm", "29.2cm", "14.2cm"],
          "table": {"rows": summary + cp_summary, **SUMMARY_STYLE,
-                   "hrules": [od_end, decap_end, decap_end + 1, decap_end + 3]}}]})
+                   "hrules": [od_end, decap_end, decap_end + 1, decap_end + 2, decap_end + 4]}}]})
 else:                                           # 連續噴印的條件多：同一張表延續到第二頁（表頭相同）
     slides.append({"type": "表格頁", "fields": {"標題": "結論 (1/2)"}, "extras": [
         {"box": ["2.05cm", "3.85cm", "29.2cm", "14.2cm"],
-         "table": {"rows": summary, **SUMMARY_STYLE, "hrules": [od_end, decap_end, decap_end + 1]}}]})
+         "table": {"rows": summary, **SUMMARY_STYLE, "hrules": [od_end, decap_end, decap_end + 1, decap_end + 2]}}]})
     slides.append({"type": "表格頁", "fields": {"標題": "結論 (2/2)"}, "extras": [
         {"box": ["2.05cm", "3.85cm", "29.2cm", "14.2cm"],
          "table": {"rows": summary[:2] + cp_summary, **SUMMARY_STYLE}}]})
@@ -523,6 +630,86 @@ for cond in DECAP:
                                  "tones": {"OK": "ok", "NG": "ng"}}})
     slides.append({"type": "表格頁", "fields": {"標題": f"Decap Time｜{cond['label']} {cond['temp']}"},
                    "extras": extras})
+
+# ---- Shelf Life：老化後的卡匣測 Decap，和原有的 Decap（室溫）比較 ----------------------
+# 比較頁：列＝原有＋各老化，欄＝機型 × 卡匣；比原有的短（變差）的格子標紅；最後一列是每支卡匣和原有比較的結果。
+sl_head = [[{"text": "老化", "rowspan": 2}] + [{"text": f"{m}（{FIRE[m]}）", "colspan": 2} for m in MODELS],
+           SL_CARTS * len(MODELS)]
+base_label = ["原有", f"{SL_BASE} {SL_BASE_COND['temp']}／{SL_BASE_COND['hum']}"]
+sl_rows = sl_head + [[{"text": base_label, "tone": "sub"}]
+                     + [dict(key(decap_time(SL_BASE_COND[m]["result"]), 16), colspan=2) for m in MODELS]]
+for age in SL_AGES:
+    row = [age]
+    for model in MODELS:
+        for cart in SL_CARTS:
+            test = sl_test(age, model, cart)
+            row.append({"text": sl_time(test), "tone": "ng", "font_size": 16} if sl_worse(test) else key(sl_time(test), 16))
+    sl_rows.append(row)
+verdict_row = [{"text": "與原有比較", "tone": "sub"}]
+for model in MODELS:
+    for cart in SL_CARTS:
+        worse = any(sl_worse(sl_test(age, model, cart)) for age in SL_AGES)
+        verdict_row.append({"text": "變差" if worse else "未變差", "tone": "ng" if worse else "ok"})
+sl_rows.append(verdict_row)
+slides.append({"type": "表格頁", "fields": {"標題": "Shelf Life｜Decap Time 比較"}, "extras": [
+    {"box": ["2.05cm", "3.9cm", "29.2cm", "11cm"],
+     "table": {"rows": sl_rows, "header": 2, "col_widths": [6.8, 5.6, 5.6, 5.6, 5.6], "font_size": 14,
+               "header_font_size": 12, "header_height": "0.75cm", "row_height": "1.05cm",
+               "vrules": [1, 3], "hrules": [3, 3 + len(SL_AGES)]}}]})
+
+# 各老化、各機型一頁：兩支卡匣並排（和 Decap 各溫度頁同樣的排法）；右側是表頭資訊、各卡匣的測試條件、
+# 和原有的比較，以及補充噴印（有的話）。
+for age in SL_AGES:
+    for model in MODELS:
+        tests = [sl_test(age, model, cart) for cart in SL_CARTS]
+        head1 = [{"text": "Testing Time", "rowspan": 2}] + [{"text": t["cart"], "colspan": 2} for t in tests]
+        rows = [head1, ["噴印（前段）", "Conclusion"] * len(tests)]
+        for i, time in enumerate(TIMES):
+            row = [time]
+            for test in tests:
+                strip = SL_STRIPS.get(test["page"], range(1, 10))[i]
+                row.append({"page": test["page"], "strip": strip, "part": "front", "size": "decap_front"})
+                row.append(test["result"][i])
+            rows.append(row)
+        info = [["Ink name", INK], ["機型", model], ["Fire Parameter", FIRE[model]], ["Cartridge", CARTRIDGE],
+                ["Ink batch", BATCH], ["Technician", TECH]]
+        extras = [
+            {"box": ["2.05cm", "3.9cm", "17.7cm", "13.8cm"],
+             "table": {"rows": rows, "header": 2, "col_widths": [3.3, 4.3, 2.9, 4.3, 2.9], "font_size": 13,
+                       "header_font_size": 11, "header_height": "0.68cm", "row_height": "1.38cm",
+                       "tones": {"OK": "ok", "NG": "ng"}, "vrules": [1, 3]}},
+            {"box": [PANEL_X, "3.9cm", PANEL_W, "4.2cm"],
+             "table": {"rows": info, "header": 0, "variant": "info", "col_widths": [3.4, 7.61], "font_size": 11,
+                       "row_height": "0.66cm", "align": ["left", "left"]}},
+        ]
+        y = 3.9 + len(info) * 0.66 + 0.35
+        cond_rows = [["卡匣", "Testing Date", "Temp.／Humidity"]]
+        cond_rows += [[t["cart"], t["date"], f"{t['temp']}／{t['hum']}"] for t in tests]
+        extras.append({"box": [PANEL_X, f"{y:.2f}cm", PANEL_W, "2.2cm"],
+                       "table": {"rows": cond_rows, "col_widths": [3.4, 3.6, 4.01], "font_size": 11,
+                                 "header_height": "0.7cm", "row_height": "0.7cm", "vrules": [1, 2]}})
+        y += 0.7 + 2 * 0.7 + 0.35
+        cmp_rows = [["", "Decap Time", "與原有比較"],
+                    [f"原有（{SL_BASE}）", key(decap_time(SL_BASE_COND[model]["result"]), 15), {"text": "—", "tone": "muted"}]]
+        for test in tests:
+            worse = sl_worse(test)
+            cmp_rows.append([test["cart"], key(sl_time(test), 15),
+                             {"text": "變差" if worse else "未變差", "tone": "ng" if worse else "ok"}])
+        extras.append({"box": [PANEL_X, f"{y:.2f}cm", PANEL_W, "3.4cm"],
+                       "table": {"rows": cmp_rows, "col_widths": [3.4, 3.8, 3.81], "font_size": 12,
+                                 "header_height": "0.7cm", "row_height": "0.85cm", "vrules": [1, 2]}})
+        y += 0.7 + 3 * 0.85 + 0.35
+        ex_rows = [["卡匣", "位置", "補充噴印（前段）", "直線判定"]]
+        for test in tests:
+            for where, strip, verdict in SL_EXTRA.get(test["page"], []):
+                ex_rows.append([test["cart"], where, {"page": test["page"], "strip": strip, "part": "front",
+                                                      "size": "decap_front"}, verdict])
+        if len(ex_rows) > 1:
+            extras.append({"box": [PANEL_X, f"{y:.2f}cm", PANEL_W, "4cm"],
+                           "table": {"rows": ex_rows, "col_widths": [2.4, 2.0, 4.3, 2.31], "font_size": 11,
+                                     "header_height": "0.7cm", "row_height": "1.38cm",
+                                     "tones": {"OK": "ok", "NG": "ng"}}})
+        slides.append({"type": "表格頁", "fields": {"標題": f"Shelf Life｜{model}｜{age}"}, "extras": extras})
 
 # ---- Working Frequency：一個機型一頁 ----------------------------------------
 WF_X, WF_W = PANEL_X, PANEL_W

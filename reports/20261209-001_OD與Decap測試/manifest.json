@@ -3,7 +3,7 @@
  "report_id": "20261209-001_OD與Decap測試",
  "title": "Sigma plus 墨水測試報告",
  "created_at": "2026-12-09T10:02:30+08:00",
- "finalized_at": "2026-12-10T13:56:57+08:00",
+ "finalized_at": "2026-12-10T14:41:44+08:00",
  "generator": {
   "name": "anser-report",
   "version": "0.1.0"
@@ -66,6 +66,15 @@
    "bytes": 1585285,
    "sha256": "24fb9b052fb50904b8516cf0f4785ad7d4822cc0542628477a7d7e91b1696061",
    "pages": 6,
+   "archived": null
+  },
+  {
+   "name": "ShelfLife_20261210134548501.pdf",
+   "path": "inbox/ShelfLife_20261210134548501.pdf",
+   "kind": "pdf",
+   "bytes": 15395046,
+   "sha256": "18f7456977687daa5add28272000a1ce63f9db53ceb36c6b699d120c365638e1",
+   "pages": 20,
    "archived": null
   }
  ],
@@ -1349,6 +1358,206 @@
    "dpi": 300.0,
    "rotation": 0,
    "deskew": 0.1
+  },
+  {
+   "index": 129,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 1,
+   "width": 3308,
+   "height": 2560,
+   "dpi": 300.0,
+   "rotation": 0,
+   "deskew": -0.16
+  },
+  {
+   "index": 130,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 2,
+   "width": 3316,
+   "height": 2571,
+   "dpi": 300.0,
+   "rotation": 0,
+   "deskew": -0.34
+  },
+  {
+   "index": 131,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 3,
+   "width": 3313,
+   "height": 2567,
+   "dpi": 300.0,
+   "rotation": 0,
+   "deskew": -0.28
+  },
+  {
+   "index": 132,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 4,
+   "width": 3325,
+   "height": 2582,
+   "dpi": 300.0,
+   "rotation": 0,
+   "deskew": -0.54
+  },
+  {
+   "index": 133,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 5,
+   "width": 3318,
+   "height": 2573,
+   "dpi": 300.0,
+   "rotation": 0,
+   "deskew": -0.38
+  },
+  {
+   "index": 134,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 6,
+   "width": 3324,
+   "height": 2581,
+   "dpi": 300.0,
+   "rotation": 0,
+   "deskew": -0.52
+  },
+  {
+   "index": 135,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 7,
+   "width": 3332,
+   "height": 2591,
+   "dpi": 300.0,
+   "rotation": 0,
+   "deskew": -0.7
+  },
+  {
+   "index": 136,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 8,
+   "width": 3313,
+   "height": 2567,
+   "dpi": 300.0,
+   "rotation": 0,
+   "deskew": -0.28
+  },
+  {
+   "index": 137,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 9,
+   "width": 3334,
+   "height": 2593,
+   "dpi": 300.0,
+   "rotation": 0,
+   "deskew": -0.74
+  },
+  {
+   "index": 138,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 10,
+   "width": 3330,
+   "height": 2589,
+   "dpi": 300.0,
+   "rotation": 0,
+   "deskew": -0.66
+  },
+  {
+   "index": 139,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 11,
+   "width": 3331,
+   "height": 2590,
+   "dpi": 300.0,
+   "rotation": 0,
+   "deskew": -0.68
+  },
+  {
+   "index": 140,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 12,
+   "width": 3334,
+   "height": 2593,
+   "dpi": 300.0,
+   "rotation": 0,
+   "deskew": -0.74
+  },
+  {
+   "index": 141,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 13,
+   "width": 3331,
+   "height": 2590,
+   "dpi": 300.0,
+   "rotation": 0,
+   "deskew": -0.68
+  },
+  {
+   "index": 142,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 14,
+   "width": 3337,
+   "height": 2598,
+   "dpi": 300.0,
+   "rotation": 0,
+   "deskew": -0.82
+  },
+  {
+   "index": 143,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 15,
+   "width": 3337,
+   "height": 2598,
+   "dpi": 300.0,
+   "rotation": 0,
+   "deskew": -0.82
+  },
+  {
+   "index": 144,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 16,
+   "width": 3321,
+   "height": 2577,
+   "dpi": 300.0,
+   "rotation": 0,
+   "deskew": -0.46
+  },
+  {
+   "index": 145,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 17,
+   "width": 3330,
+   "height": 2589,
+   "dpi": 300.0,
+   "rotation": 0,
+   "deskew": -0.66
+  },
+  {
+   "index": 146,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 18,
+   "width": 3334,
+   "height": 2593,
+   "dpi": 300.0,
+   "rotation": 0,
+   "deskew": -0.74
+  },
+  {
+   "index": 147,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 19,
+   "width": 3337,
+   "height": 2598,
+   "dpi": 300.0,
+   "rotation": 0,
+   "deskew": -0.82
+  },
+  {
+   "index": 148,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 20,
+   "width": 3361,
+   "height": 2630,
+   "dpi": 300.0,
+   "rotation": 0,
+   "deskew": -1.38
   }
  ],
  "crops": [
@@ -1366,14 +1575,14 @@
     298
    ],
    "bbox": [
-    1058,
+    1057,
     575,
     2847,
     743
    ],
-   "width": 1789,
+   "width": 1790,
    "height": 168,
-   "sha256": "9ace75d96bf622570c1412285efeac34164c56e962ef97059013377d46a4438b",
+   "sha256": "38f443f5f29a861ecaf168dc8424fd17aa0f128d12866cf38b1dc4d619b2e017",
    "slides": [
     4
    ]
@@ -1386,20 +1595,20 @@
    "region": "S2-full",
    "kind": "strip",
    "norm": [
-    299,
+    298,
     318,
     811,
     385
    ],
    "bbox": [
-    1050,
+    1049,
     792,
     2850,
     960
    ],
-   "width": 1800,
+   "width": 1801,
    "height": 168,
-   "sha256": "180e1b5bc775f4eaf03d6d8d749cff65869d4ea43da72b7810fc96b0b0f5a6c5",
+   "sha256": "38481c19bbe4e110b8eaad59e3d2f6bdf1bf5c0b0f76157c05caf0a63b565701",
    "slides": [
     4
    ]
@@ -1418,19 +1627,19 @@
     484
    ],
    "bbox": [
-    1059,
+    1058,
     1022,
     2847,
     1205
    ],
-   "width": 1788,
+   "width": 1789,
    "height": 183,
    "rotated": -0.35,
    "pivot": [
     1303.0,
     1104.5
    ],
-   "sha256": "1445237a9861c60ba6fba6f262146e5fa58f64ceaebee58208ec37d24be0ac35",
+   "sha256": "cc13ac45985d87a893484f757bd971d51ac6fa7745b47818b20325dee560922d",
    "slides": [
     4
    ]
@@ -1443,25 +1652,25 @@
    "region": "S4-full",
    "kind": "strip",
    "norm": [
-    299,
+    298,
     498,
     805,
     567
    ],
    "bbox": [
-    1050,
+    1049,
     1241,
     2831,
     1414
    ],
-   "width": 1781,
+   "width": 1782,
    "height": 173,
    "rotated": -0.62,
    "pivot": [
     1294.0,
     1324.0
    ],
-   "sha256": "831626f094277df630fb7a86f104b32e920d8526959dfc72602bb34d72ec3cde",
+   "sha256": "b41f9386e402808e811733417456cea4edf941b30e52f64319d1349fc878dc64",
    "slides": [
     4
    ]
@@ -1506,19 +1715,19 @@
     746
    ],
    "bbox": [
-    1052,
+    1051,
     1685,
     2843,
     1859
    ],
-   "width": 1791,
+   "width": 1792,
    "height": 174,
    "rotated": -0.31,
    "pivot": [
     1307.0,
     1768.0
    ],
-   "sha256": "baca77fa6a5c11e5d50567350d3833ccedf9a140e7394ca3bf4bc4ef7c218e91",
+   "sha256": "fe911186a35611f42d9968f76b81da580ca6da67a55a3c2bf1ceea38f6953262",
    "slides": [
     4
    ]
@@ -1745,14 +1954,14 @@
     906
    ],
    "bbox": [
-    752,
+    751,
     2143,
     1166,
     2309
    ],
-   "width": 414,
+   "width": 415,
    "height": 166,
-   "sha256": "18a9f42fc35a23ac23fa6ecae5f3f7b7b08d03c1269b9104063f6b2829d02292",
+   "sha256": "4b5a69c4fdb0ef9589ea4bf51ef141e3939e019f66a9350e6f86f4385fc364e7",
    "slides": [
     6
    ]
@@ -1771,19 +1980,19 @@
     253
    ],
    "bbox": [
-    496,
+    495,
     479,
     911,
     646
    ],
-   "width": 415,
+   "width": 416,
    "height": 167,
    "rotated": -1.79,
    "pivot": [
     684.0,
     563.0
    ],
-   "sha256": "ef34b7ff40c51911a8268a47e2b2d6dd698e8f7eb0d3a615754ead7cf40cd2fd",
+   "sha256": "f921ac7dfad5cf961c50dd1de056d395152f389f8fb23c6179a549c963e045bb",
    "slides": [
     6
    ]
@@ -1796,20 +2005,20 @@
    "region": "S1-front",
    "kind": "strip",
    "norm": [
-    222,
+    221,
     188,
     378,
     254
    ],
    "bbox": [
-    783,
+    782,
     473,
     1334,
     638
    ],
-   "width": 551,
+   "width": 552,
    "height": 165,
-   "sha256": "f1e49e3964e0d7e2ade6242e38cabe9a34f2b7ba583a6831c195e69297bab477",
+   "sha256": "c19396afb37700fa2a6474785634b96e50f91c09a3ec08a6972890594ce692ba",
    "slides": [
     6
    ]
@@ -1828,19 +2037,19 @@
     335
    ],
    "bbox": [
-    781,
+    780,
     676,
     1331,
     843
    ],
-   "width": 550,
+   "width": 551,
    "height": 167,
    "rotated": -0.27,
    "pivot": [
     1028.0,
     758.5
    ],
-   "sha256": "93829b260918c4ec4f686cc6cbda136ba34952c66bca928d232aa4ded2e94626",
+   "sha256": "614ebc181836449db8fb48059d0eb132be798591066c5caea77390bf1e7c5342",
    "slides": [
     6
    ]
@@ -1853,20 +2062,20 @@
    "region": "S3-front",
    "kind": "strip",
    "norm": [
-    230,
+    229,
     352,
     388,
     419
    ],
    "bbox": [
-    811,
+    810,
     886,
     1370,
     1053
    ],
-   "width": 559,
+   "width": 560,
    "height": 167,
-   "sha256": "1e06be60a1a95c24a08ac9a0f525eec8f4b98fd99403280db479e8d3fe6ffc8b",
+   "sha256": "dab104a6ff8af7cd5595df87a7792482bcdd006fe6ab3632eb19630cb06bcbdf",
    "slides": [
     6
    ]
@@ -1916,19 +2125,19 @@
     583
    ],
    "bbox": [
-    787,
+    786,
     1298,
     1348,
     1465
    ],
-   "width": 561,
+   "width": 562,
    "height": 167,
    "rotated": -0.29,
    "pivot": [
     1038.5,
     1381.0
    ],
-   "sha256": "6ba20c74672ede686c55f67a0e4a3182dd11c7502b6cb25e126b8dc82abf979d",
+   "sha256": "733a66d0768357cdf6aabe6f004a1c78d30a5f16336120ff670a837db6ab4575",
    "slides": [
     6
    ]
@@ -1947,14 +2156,14 @@
     664
    ],
    "bbox": [
-    782,
+    781,
     1503,
     1343,
     1670
    ],
-   "width": 561,
+   "width": 562,
    "height": 167,
-   "sha256": "6a7e0c1f20b6f36a77ba6bc8c62873d1e6011e933f87566bc70f416aa32dba6c",
+   "sha256": "780c2d8add8dfd85f329d6b7ab168da847ea94c7088930788caf20dcce3f2213",
    "slides": [
     6
    ]
@@ -1967,25 +2176,25 @@
    "region": "S7-front",
    "kind": "strip",
    "norm": [
-    216,
+    215,
     682,
     376,
     748
    ],
    "bbox": [
-    763,
+    761,
     1714,
     1327,
     1882
    ],
-   "width": 564,
+   "width": 566,
    "height": 168,
    "rotated": -0.9,
    "pivot": [
     1016.5,
     1797.5
    ],
-   "sha256": "73e928af21bc90cfbc6c18ff9038ff038fb3facaebf0d49ba706feb16f231b7a",
+   "sha256": "938140b1d74a6dd6531643f8521a0a7f24386a858d04607ab619b8380a2d318a",
    "slides": [
     6
    ]
@@ -2004,19 +2213,19 @@
     832
    ],
    "bbox": [
-    799,
+    798,
     1926,
     1362,
     2093
    ],
-   "width": 563,
+   "width": 564,
    "height": 167,
    "rotated": -0.64,
    "pivot": [
     1052.0,
     2009.5
    ],
-   "sha256": "6563f7f4e16a49d907a27cd433074fc5a9b95dd283f723de6d0123bcc6703e05",
+   "sha256": "4fb062e3379b3228a2e841a82a946083e1c760a9e544cc784392c902cc64ab60",
    "slides": [
     6
    ]
@@ -2029,25 +2238,25 @@
    "region": "S9-front",
    "kind": "strip",
    "norm": [
-    232,
+    231,
     848,
     391,
     915
    ],
    "bbox": [
-    818,
+    817,
     2133,
     1380,
     2300
    ],
-   "width": 562,
+   "width": 563,
    "height": 167,
    "rotated": -0.46,
    "pivot": [
     1071.0,
     2216.0
    ],
-   "sha256": "035f8dacf1e07fe53fb2c9a99a7b60bddd44e3a5c4e2253a57e59df15563d5aa",
+   "sha256": "a3608a8065e15c652c1df96679f83f07ca8fb6dac2e740c7bc7c946996a42449",
    "slides": [
     6
    ]
@@ -2066,19 +2275,19 @@
     212
    ],
    "bbox": [
-    893,
+    892,
     366,
     1443,
     534
    ],
-   "width": 550,
+   "width": 551,
    "height": 168,
    "rotated": -1.92,
    "pivot": [
     1140.0,
     450.0
    ],
-   "sha256": "4c25aa2eab15cf509c282b4beee77cbb0cd92ac8fc4e32cf987d63815c3369b2",
+   "sha256": "22509fc0e6457d02e4454ba6c6bf275b4f86a05d1e594b7602c25623e2e3a694",
    "slides": [
     6
    ]
@@ -2149,14 +2358,14 @@
     420
    ],
    "bbox": [
-    797,
+    796,
     892,
     1212,
     1058
    ],
-   "width": 415,
+   "width": 416,
    "height": 166,
-   "sha256": "2f8d2457fe601ffe04abee57a8a50724c5e67d693bc89036a74e4f7133889e55",
+   "sha256": "98a593f03d3b58fa41ac3288ccc1a27704ec8cb38ccbf4a7ba444d2d9cc5e88d",
    "slides": [
     7
    ]
@@ -2305,14 +2514,14 @@
     913
    ],
    "bbox": [
-    781,
+    780,
     2134,
     1194,
     2300
    ],
-   "width": 413,
+   "width": 414,
    "height": 166,
-   "sha256": "8d1c6afc6a0943afc9c39ba5ef29489611a6d78d74f32f2f855f44f5fa2a42d1",
+   "sha256": "10fae1ed2f411ca8553606ae9ba3a90779aab32ba63aae57b309b00f25cb03b6",
    "slides": [
     7
    ]
@@ -2331,19 +2540,19 @@
     256
    ],
    "bbox": [
-    827,
+    826,
     476,
     1383,
     643
    ],
-   "width": 556,
+   "width": 557,
    "height": 167,
    "rotated": 0.32,
    "pivot": [
     1078.5,
     559.5
    ],
-   "sha256": "a2efbce2c99f8713b14e5cc82e0e37ee2fc55bbfef0a37485cce017bfb3f9180",
+   "sha256": "be16bf9afb82b09952d653b427f41ef20aab1799643a882e4b493fd8c598c043",
    "slides": [
     7
    ]
@@ -2362,14 +2571,14 @@
     337
    ],
    "bbox": [
-    838,
+    836,
     678,
     1401,
     846
    ],
-   "width": 563,
+   "width": 565,
    "height": 168,
-   "sha256": "b570014b9b83c650b772f49ac155c2bff71cf4491564d4d3555ec560b20d6324",
+   "sha256": "036cc778e50f6085703388c14911eaaa3fc8481d7688ce4e518a5f6cd306ba87",
    "slides": [
     7
    ]
@@ -2382,20 +2591,20 @@
    "region": "S3-front",
    "kind": "strip",
    "norm": [
-    231,
+    230,
     352,
     390,
     418
    ],
    "bbox": [
-    814,
+    813,
     886,
     1378,
     1052
    ],
-   "width": 564,
+   "width": 565,
    "height": 166,
-   "sha256": "e0b68e1737097b5b8d9f5dbdc82a720c0a0eeb7774d8687d862782bbf2ff5200",
+   "sha256": "eed7e5f97b57a278fcb06b3225128e4ab33b66ed475ff0aa7caf63b07a0cac4d",
    "slides": [
     7
    ]
@@ -2414,14 +2623,14 @@
     501
    ],
    "bbox": [
-    802,
+    801,
     1092,
     1363,
     1259
    ],
-   "width": 561,
+   "width": 562,
    "height": 167,
-   "sha256": "cc9e1317975f9140ace88537c54e05f294512b4fc3353ff9023fca10ef66b736",
+   "sha256": "1d57897aa00ea84f3416e9a6ffa59f98c2658fdd50a5f846a976dcdac84734fc",
    "slides": [
     7
    ]
@@ -2440,19 +2649,19 @@
     583
    ],
    "bbox": [
-    827,
+    826,
     1300,
     1389,
     1466
    ],
-   "width": 562,
+   "width": 563,
    "height": 166,
    "rotated": -0.37,
    "pivot": [
     1080.0,
     1382.5
    ],
-   "sha256": "3afdfa57bb8c8f2e82b8ac007c1f0519561b18357dc52d0954f8437ca2a2feb2",
+   "sha256": "e8b3674cf7ab8d5e62c80adc63bd2d3065b4543c8611dff68ce10fb055a2c5b6",
    "slides": [
     7
    ]
@@ -2465,20 +2674,20 @@
    "region": "S6-front",
    "kind": "strip",
    "norm": [
-    234,
+    233,
     599,
     393,
     665
    ],
    "bbox": [
-    825,
+    824,
     1505,
     1386,
     1671
    ],
-   "width": 561,
+   "width": 562,
    "height": 166,
-   "sha256": "ed8cd01f7713ac654d3edc18a9fa11c37da09b629c2deb05eac9379ddb76a329",
+   "sha256": "3f877bb8279c94560115b493f2cfdb123a48dacd4ca7bad8331fa624153c714b",
    "slides": [
     7
    ]
@@ -2491,25 +2700,25 @@
    "region": "S7-front",
    "kind": "strip",
    "norm": [
-    232,
+    231,
     682,
     392,
     748
    ],
    "bbox": [
-    819,
+    817,
     1714,
     1383,
     1880
    ],
-   "width": 564,
+   "width": 566,
    "height": 166,
    "rotated": -0.26,
    "pivot": [
     1072.5,
     1797.5
    ],
-   "sha256": "a81ff2f83de5fcf7fae5e3fc1ae15205f31a8e269df21282c3543022c27ddf80",
+   "sha256": "13fe396dc2a767e14ee4f17093dece43e47c0582950d1339423fab963c2531bc",
    "slides": [
     7
    ]
@@ -2528,19 +2737,19 @@
     831
    ],
    "bbox": [
-    830,
+    829,
     1921,
     1388,
     2088
    ],
-   "width": 558,
+   "width": 559,
    "height": 167,
    "rotated": -0.27,
    "pivot": [
     1081.5,
     2004.5
    ],
-   "sha256": "ddf62730ac3bb4dd571ed5193713668b43cf59f54b8345c9954303dd953596b3",
+   "sha256": "334b411e475745f6b3683835281638771830593da4445142d60eb43a801c353c",
    "slides": [
     7
    ]
@@ -2559,19 +2768,19 @@
     914
    ],
    "bbox": [
-    789,
+    788,
     2130,
     1346,
     2297
    ],
-   "width": 557,
+   "width": 558,
    "height": 167,
    "rotated": -0.31,
    "pivot": [
     1039.0,
     2212.5
    ],
-   "sha256": "413927668dcdad614cd0bac2b0e0ec8314b16d2aa0f09b3e430fad3286572e23",
+   "sha256": "5160b9029045fbb86f516b0e870ba8f4203914bd86c6c401fe7e53b474da3e4d",
    "slides": [
     7
    ]
@@ -2584,20 +2793,20 @@
    "region": "S1-front",
    "kind": "strip",
    "norm": [
-    216,
+    215,
     193,
     333,
     258
    ],
    "bbox": [
-    764,
+    763,
     487,
     1180,
     652
    ],
-   "width": 416,
+   "width": 417,
    "height": 165,
-   "sha256": "f0e32459e91a102106c3ebd9cd31b1da335d3d710108617779883423fc23a0bc",
+   "sha256": "363d14cde04515aac0e570cb8513791ea711f0d6dcabfff0690b5fc564c0b266",
    "slides": [
     8
    ]
@@ -2636,20 +2845,20 @@
    "region": "S3-front",
    "kind": "strip",
    "norm": [
-    210,
+    209,
     355,
     327,
     421
    ],
    "bbox": [
-    742,
+    741,
     898,
     1157,
     1064
    ],
-   "width": 415,
+   "width": 416,
    "height": 166,
-   "sha256": "1a18d730485555285b2520aa0e9214b66d12e7223337dbc4cef740a51e44d2c3",
+   "sha256": "1845a531e98e1ab8fdc749da6f7b46973867ed27e1a0b4f6db0442c2007e8a11",
    "slides": [
     8
    ]
@@ -2719,20 +2928,20 @@
    "region": "S6-front",
    "kind": "strip",
    "norm": [
-    214,
+    213,
     601,
     330,
     667
    ],
    "bbox": [
-    757,
+    756,
     1520,
     1170,
     1687
    ],
-   "width": 413,
+   "width": 414,
    "height": 167,
-   "sha256": "38de533f2debccafe66cc851d86602f1edd14bac4091970095055ee3694f0cf6",
+   "sha256": "dbb12a563b216432b731bf38c74455463a140f14c95c2ba53c32ef56461f65b1",
    "slides": [
     8
    ]
@@ -2860,19 +3069,19 @@
     339
    ],
    "bbox": [
-    762,
+    761,
     682,
     1327,
     849
    ],
-   "width": 565,
+   "width": 566,
    "height": 167,
    "rotated": -0.57,
    "pivot": [
     1017.0,
     765.0
    ],
-   "sha256": "54d07297b92ccf62a24e2f23435e7ab5597182519de718f1176d36725b44e679",
+   "sha256": "80497eadb0bae0218d2c87873ea48a42c3b4634edf8e0170935959ba81d8295f",
    "slides": [
     8
    ]
@@ -2891,14 +3100,14 @@
     421
    ],
    "bbox": [
-    752,
+    751,
     888,
     1312,
     1055
    ],
-   "width": 560,
+   "width": 561,
    "height": 167,
-   "sha256": "16dfd02d55650b7df0ea99e05d779d6ac2906bbd1556c9b312a88736c2ce6028",
+   "sha256": "b9deac45968a8de9f3ad8a628b536d6402c2bc7e57bab6d7407b4921a5636623",
    "slides": [
     8
    ]
@@ -2937,25 +3146,25 @@
    "region": "S5-front",
    "kind": "strip",
    "norm": [
-    224,
+    223,
     518,
     382,
     585
    ],
    "bbox": [
-    789,
+    788,
     1300,
     1349,
     1466
    ],
-   "width": 560,
+   "width": 561,
    "height": 166,
    "rotated": -0.27,
    "pivot": [
     1040.5,
     1383.5
    ],
-   "sha256": "e5b60ff52f795b5f7512aa0b4130ec41d7e1504250998fd57122296a708a6bb2",
+   "sha256": "3dfee5c75ec2eff10310003dbdacf326d332cd3fe4a3b279a360613fda661daa",
    "slides": [
     8
    ]
@@ -3005,19 +3214,19 @@
     749
    ],
    "bbox": [
-    783,
+    782,
     1710,
     1340,
     1878
    ],
-   "width": 557,
+   "width": 558,
    "height": 168,
    "rotated": -0.41,
    "pivot": [
     1033.0,
     1793.5
    ],
-   "sha256": "1be1fa4ae00dcdda184478eb35d821125ea705b9aa0d2f34c703e4fc3be182f7",
+   "sha256": "926eef789ed5d151d1cab6a9091a29b4601a52e1aeb1066a7d167ac5b3788ed0",
    "slides": [
     8
    ]
@@ -3036,14 +3245,14 @@
     830
    ],
    "bbox": [
-    741,
+    740,
     1915,
     1296,
     2082
    ],
-   "width": 555,
+   "width": 556,
    "height": 167,
-   "sha256": "1be2dbfc4463198ce55efaa90ea8c0847e309610b22dfc8d9aa2166146fd9051",
+   "sha256": "72e528ecb1ab19dfc178f2c67c80e6e4d142fc7807d71ad388aaa3b6cdcbdb87",
    "slides": [
     8
    ]
@@ -3107,7 +3316,7 @@
    ],
    "sha256": "92428cfffdaf9b57f4c75a49fec0f72bec66a41500ca16a5846e2a2055274ee6",
    "slides": [
-    9
+    20
    ]
   },
   {
@@ -3138,7 +3347,7 @@
    ],
    "sha256": "350f6440e4cce064557ac8aaeee306e4f778eecc4f1d279bfdedf1041ae04bf8",
    "slides": [
-    9
+    20
    ]
   },
   {
@@ -3169,7 +3378,7 @@
    ],
    "sha256": "147ccb97e07a4d55d9ecce57076b50dc77eacd0b4cf46c549c2663d8ccbd5b5f",
    "slides": [
-    9
+    20
    ]
   },
   {
@@ -3200,7 +3409,7 @@
    ],
    "sha256": "2e3ba36accd271828d52457e48dc419f14f0481f5823f9e44c25d663c5ffd4cb",
    "slides": [
-    9
+    20
    ]
   },
   {
@@ -3231,7 +3440,7 @@
    ],
    "sha256": "3b9dbde45d06b2f8e0be95bf5cef6484232c817d00d14dc77b058a3b660b767f",
    "slides": [
-    9
+    20
    ]
   },
   {
@@ -3262,7 +3471,7 @@
    ],
    "sha256": "f9852d9a0c49b81c3ae889b7402b898b61213d7b9fbe8a5fd3a7bf60dfd189a1",
    "slides": [
-    9
+    20
    ]
   },
   {
@@ -3293,7 +3502,7 @@
    ],
    "sha256": "e7a5693f179e53d4b5d00fd5d45337a7723deecff766fba7d52ddfcbeea6a290",
    "slides": [
-    9
+    20
    ]
   },
   {
@@ -3324,7 +3533,7 @@
    ],
    "sha256": "d303ff1073734c45b556a2c2adf74ac867894f28b76e85ca4dabdbb17cb94111",
    "slides": [
-    9
+    20
    ]
   },
   {
@@ -3355,7 +3564,7 @@
    ],
    "sha256": "7a064db4f87a858cb81b38d9fdecd17d81baa2a1e1e2444a7fa46a7607c6c660",
    "slides": [
-    9
+    20
    ]
   },
   {
@@ -3386,7 +3595,7 @@
    ],
    "sha256": "e4fe0ee8b9a63135d4500f70cb228d43c2cb7f2fcb42e9eefcf87821539984da",
    "slides": [
-    9
+    20
    ]
   },
   {
@@ -3417,7 +3626,7 @@
    ],
    "sha256": "c4b47dadac1d191a356561bc700bacff665f58ccdb3e84b2f01f96d17b42a67d",
    "slides": [
-    10
+    21
    ]
   },
   {
@@ -3448,7 +3657,7 @@
    ],
    "sha256": "52d1a14dea1869eafd58f2bd8017cb7db57408dfb7efb27b5e687c006b4b1e09",
    "slides": [
-    10
+    21
    ]
   },
   {
@@ -3479,7 +3688,7 @@
    ],
    "sha256": "9b8e9291691a6b2ef7baa7ad9384dae0aa7393cf14f0c5a4dcc465e8ed9f32b0",
    "slides": [
-    10
+    21
    ]
   },
   {
@@ -3510,7 +3719,7 @@
    ],
    "sha256": "9afab14ab015af4a32b9a32195a2f7664f51ac95029ee31f5d39101f26c93e83",
    "slides": [
-    10
+    21
    ]
   },
   {
@@ -3541,7 +3750,7 @@
    ],
    "sha256": "dfc7554022ccf8486ac8308bd465c0eb670021a86223460d970be2b9aae2e29f",
    "slides": [
-    10
+    21
    ]
   },
   {
@@ -3572,7 +3781,7 @@
    ],
    "sha256": "179d13a8e13e2cf9813d19703e9f2249420ee42b7808177be4468e3c061ded55",
    "slides": [
-    10
+    21
    ]
   },
   {
@@ -3603,7 +3812,7 @@
    ],
    "sha256": "03aa62ef639ebcde3c68ff2ec2d1a881f643e8523952d2914cb0cc1d5e01dd78",
    "slides": [
-    10
+    21
    ]
   },
   {
@@ -3634,7 +3843,7 @@
    ],
    "sha256": "9c3564ca1aebbb457194410160ef2b23aff3bdf92e18b61c5d0ec4e76f650a78",
    "slides": [
-    10
+    21
    ]
   },
   {
@@ -3665,7 +3874,7 @@
    ],
    "sha256": "bb5b296457dbc5fda8901e4742a5f0f7e8754fa8011e0346a6e43a9d9cb51c03",
    "slides": [
-    10
+    21
    ]
   },
   {
@@ -3696,7 +3905,7 @@
    ],
    "sha256": "feb13a81519469ef556d908f32c945b801245b143858e5f0cb5ba15754638f0c",
    "slides": [
-    10
+    21
    ]
   },
   {
@@ -3727,7 +3936,7 @@
    ],
    "sha256": "696ff40256acd440a72ccf152d1ba58727a3bbd2b31458a1559977fc97f14594",
    "slides": [
-    12
+    23
    ]
   },
   {
@@ -3758,7 +3967,7 @@
    ],
    "sha256": "7f09958efa96c6458cf6db7559730523760f234a156eebd529b185e7ed38e702",
    "slides": [
-    12
+    23
    ]
   },
   {
@@ -3789,7 +3998,7 @@
    ],
    "sha256": "5572761fb4da58d3d617b68a6f9e60a502227edbb56a53e77ad500c0944c2368",
    "slides": [
-    12
+    23
    ]
   },
   {
@@ -3820,7 +4029,7 @@
    ],
    "sha256": "1841eb639f167addd52e15af3e89323d62984ddf59e5d50eea90f0a0951e2049",
    "slides": [
-    12
+    23
    ]
   },
   {
@@ -3851,7 +4060,7 @@
    ],
    "sha256": "fbaabad970c4ec0e51d7e5cce7a5fb96fde241a01a1bb433bf1f8a92d870e7dd",
    "slides": [
-    12
+    23
    ]
   },
   {
@@ -3882,7 +4091,7 @@
    ],
    "sha256": "2b21563a80c78e9316460d5c8484163379e26e8575d012c53cf6f9177a048b31",
    "slides": [
-    12
+    23
    ]
   },
   {
@@ -3913,7 +4122,7 @@
    ],
    "sha256": "ca986a46f7533119ee317da0e929c725a5787cd886e4419f949b070763efd08b",
    "slides": [
-    12
+    23
    ]
   },
   {
@@ -3944,7 +4153,7 @@
    ],
    "sha256": "32e1c29f6962ab57320b0abc5d16ed090fdb00e9dedb2d8ee3f764c1f947ff4f",
    "slides": [
-    12
+    23
    ]
   },
   {
@@ -3975,7 +4184,7 @@
    ],
    "sha256": "44628d1821521483dcb4c480ac918681014153ee472085cd9c000a41438e0f49",
    "slides": [
-    13
+    24
    ]
   },
   {
@@ -4006,7 +4215,7 @@
    ],
    "sha256": "746fe59e6a0484c2f404d5713275b6731d55011345ba6c118e831099f809c92d",
    "slides": [
-    13
+    24
    ]
   },
   {
@@ -4037,7 +4246,7 @@
    ],
    "sha256": "cd2618c5ae76184baa68a9ede1602458d511c2b632746933c493c17ba870783a",
    "slides": [
-    13
+    24
    ]
   },
   {
@@ -4068,7 +4277,7 @@
    ],
    "sha256": "d433983273abb50f1a0169615094a46fa1c2514e716a24e1f54d3b707be1e58d",
    "slides": [
-    13
+    24
    ]
   },
   {
@@ -4099,7 +4308,7 @@
    ],
    "sha256": "4b8ee051d2080b7dc7af664f8ff53d4bfcf397b25b249514d2ee289b47731d1d",
    "slides": [
-    13
+    24
    ]
   },
   {
@@ -4130,7 +4339,7 @@
    ],
    "sha256": "6c063a781bdd7cc3bd84f8c4a30d34f63c164258714ebfd7608368de9be21eab",
    "slides": [
-    13
+    24
    ]
   },
   {
@@ -4161,7 +4370,7 @@
    ],
    "sha256": "994d93d322909d43e20b03a76d2810fa5fa6f052ff27397185e38140cf498770",
    "slides": [
-    13
+    24
    ]
   },
   {
@@ -4192,7 +4401,7 @@
    ],
    "sha256": "c05a17b321b6f863f17ca942e71170544ab91fe37bf242286ebca059777a19a3",
    "slides": [
-    13
+    24
    ]
   },
   {
@@ -4223,7 +4432,7 @@
    ],
    "sha256": "1d5380c07e51da551222aa983fa302295bf57149dc313a4cd0d9aae88b4bad60",
    "slides": [
-    15
+    26
    ]
   },
   {
@@ -4254,7 +4463,7 @@
    ],
    "sha256": "e8d3f86a05ed611b4100cef2c0ed370b636b058d5e79e38dd8bf042f03284b5d",
    "slides": [
-    15
+    26
    ]
   },
   {
@@ -4285,7 +4494,7 @@
    ],
    "sha256": "82d9bd73d2d4c721779730fba56d2c8fb871bfafb43b27cd5b1c8d68d720cb4a",
    "slides": [
-    15
+    26
    ]
   },
   {
@@ -4316,7 +4525,7 @@
    ],
    "sha256": "46259383807888f5a0f5f9e9e08518058045ff3e8b8518a953a7edee295211c1",
    "slides": [
-    15
+    26
    ]
   },
   {
@@ -4347,7 +4556,7 @@
    ],
    "sha256": "a87342757f72fb5683c56fcfa11072e0d83771e9bd4ddc053d4596cd91056fa4",
    "slides": [
-    15
+    26
    ]
   },
   {
@@ -4378,7 +4587,7 @@
    ],
    "sha256": "135179a8f1ead5cc903852fb813fac2cc7f6165e7ac10a91e91c77be025c7a9a",
    "slides": [
-    15
+    26
    ]
   },
   {
@@ -4409,7 +4618,7 @@
    ],
    "sha256": "db03a1e37a1a7b29cc098c1175f7b209f888346a3d6846955be28c5e7716d09a",
    "slides": [
-    15
+    26
    ]
   },
   {
@@ -4440,7 +4649,7 @@
    ],
    "sha256": "87a5471450b24c8652c92f86d9b6f319ded3cb80239792966eb4b8d2f3bd67e2",
    "slides": [
-    15
+    26
    ]
   },
   {
@@ -4471,7 +4680,7 @@
    ],
    "sha256": "5f4f5c49101ef1272341fbc789282248f23fa1e4a4ce5613288e872a71aaf71d",
    "slides": [
-    16
+    27
    ]
   },
   {
@@ -4502,7 +4711,7 @@
    ],
    "sha256": "e96cff92ba9a025d53dc7ec8b5cd7f3771829868669607fcee18ea12c8580e61",
    "slides": [
-    16
+    27
    ]
   },
   {
@@ -4533,7 +4742,7 @@
    ],
    "sha256": "85e2b79093a4159da09e83699f28fdb6e0c77affefd553e2f062f4e591ba128e",
    "slides": [
-    16
+    27
    ]
   },
   {
@@ -4564,7 +4773,7 @@
    ],
    "sha256": "316ba5265db5e77d3d6717eda53c16202a9d677f14b04d9f0ba648d34ffd0647",
    "slides": [
-    16
+    27
    ]
   },
   {
@@ -4595,7 +4804,7 @@
    ],
    "sha256": "de985573e50cfe054135ac0b2c8459d0101212878035a4f151cbc344c5832db2",
    "slides": [
-    16
+    27
    ]
   },
   {
@@ -4626,7 +4835,7 @@
    ],
    "sha256": "18467a5778a8c95ead54cf00a7b7b3fac026318cf17f28cf333081d7a8f4fc44",
    "slides": [
-    16
+    27
    ]
   },
   {
@@ -4657,7 +4866,7 @@
    ],
    "sha256": "e22397a69f2bdf45d17e724f10b3de7cc8a7945d9d6fe22613220f35a5bf88b4",
    "slides": [
-    16
+    27
    ]
   },
   {
@@ -4688,7 +4897,7 @@
    ],
    "sha256": "d3fe9c2f0cbe3fa486bd42fd113f839d7e7d04efd11505406d6a11b84e872c8c",
    "slides": [
-    16
+    27
    ]
   },
   {
@@ -4714,7 +4923,7 @@
    "height": 162,
    "sha256": "4a482976b4daa93243b962b04cc8e9932b6f18e78a2b4b1fa08ede5538e72ab4",
    "slides": [
-    17
+    28
    ]
   },
   {
@@ -4745,7 +4954,7 @@
    ],
    "sha256": "fd0a747d1ebdffa121ccda1a4392f8f443d93cbda564d7caf66afa1b6398a264",
    "slides": [
-    17
+    28
    ]
   },
   {
@@ -4776,7 +4985,7 @@
    ],
    "sha256": "2da67e4448404e43ebe1b836073dace6fdbf696be7b53548b6b2ccf465d0b032",
    "slides": [
-    17
+    28
    ]
   },
   {
@@ -4802,7 +5011,7 @@
    "height": 163,
    "sha256": "e9bb98b14991c0ce465caabc15eb5f87b9adf252212dc8538111b51da52435ca",
    "slides": [
-    17
+    28
    ]
   },
   {
@@ -4833,7 +5042,7 @@
    ],
    "sha256": "2d14739e43e2b6c78326ef87a6abe3b2ed44129a3c110c2cc8671e8754f143bb",
    "slides": [
-    17
+    28
    ]
   },
   {
@@ -4864,7 +5073,7 @@
    ],
    "sha256": "c70a6a63f9a93bc0beb61d659734228df6f24d460aaa328300f41caac6137052",
    "slides": [
-    17
+    28
    ]
   },
   {
@@ -4895,7 +5104,7 @@
    ],
    "sha256": "208b804ab02ce4f6e2358cf6e52a0db5fe8dd30334a95f6aa33653cafe3dc47c",
    "slides": [
-    17
+    28
    ]
   },
   {
@@ -4926,7 +5135,7 @@
    ],
    "sha256": "32b355617e487d041f3bec33fa833c75521afa38aa578f127ed35354ed015aa3",
    "slides": [
-    17
+    28
    ]
   },
   {
@@ -4957,7 +5166,7 @@
    ],
    "sha256": "03652dda045f14f1ab8765ba58fe800ac756bf263015abf083ad73e2000018d3",
    "slides": [
-    19
+    30
    ]
   },
   {
@@ -4988,7 +5197,7 @@
    ],
    "sha256": "254e0583bb769ef99c454aa36b595ec31c1ada416ed792d7545acf676f09f7d2",
    "slides": [
-    19
+    30
    ]
   },
   {
@@ -5019,7 +5228,7 @@
    ],
    "sha256": "7472ff7665d097272cc496d28f2fc74601e1a3038b84b43911ee4da01bd50812",
    "slides": [
-    19
+    30
    ]
   },
   {
@@ -5050,7 +5259,7 @@
    ],
    "sha256": "0370f1bf45a2aa8d6d8c473041149fadebd0f648b3d145e39b3f2d6048004485",
    "slides": [
-    19
+    30
    ]
   },
   {
@@ -5081,7 +5290,7 @@
    ],
    "sha256": "a684d55c1f146a01f320260f302c60ae4ba9039986dd5cebec81f8b59e143b89",
    "slides": [
-    19
+    30
    ]
   },
   {
@@ -5112,7 +5321,7 @@
    ],
    "sha256": "835ae1a9d24069d8f93a4b114b5866eaf8e3afb2683725856e6ff8eb78d86a5d",
    "slides": [
-    19
+    30
    ]
   },
   {
@@ -5143,7 +5352,7 @@
    ],
    "sha256": "ab395111fc9cee79e318a06da51e225a34fdb827c44f3b5a8bed9f25c18dec2b",
    "slides": [
-    19
+    30
    ]
   },
   {
@@ -5174,7 +5383,7 @@
    ],
    "sha256": "6c65b032b6fc6032475afc09f44d204d289cd7fb80bb73dd1f6a1fa581b23659",
    "slides": [
-    19
+    30
    ]
   },
   {
@@ -5205,7 +5414,7 @@
    ],
    "sha256": "a54384b7cc17294e5dff1d12c93aa763adc6b1f31bfd979f63a786bd609a00dc",
    "slides": [
-    18
+    29
    ]
   },
   {
@@ -5231,7 +5440,7 @@
    "height": 162,
    "sha256": "c5a0b882afb082049398caacf8cf32bb5c170ebc6e91dea4a712dfc0fdcb0dee",
    "slides": [
-    18
+    29
    ]
   },
   {
@@ -5262,7 +5471,7 @@
    ],
    "sha256": "a848bb2de2d00eb7056630aa8918d562f96b72413df28fc14d2bcf9d2d56db3e",
    "slides": [
-    18
+    29
    ]
   },
   {
@@ -5293,7 +5502,7 @@
    ],
    "sha256": "37ddc377b7c2b1fa19006b686c3d91f601c83f3fb808ae3db73c5d8e07f59efc",
    "slides": [
-    18
+    29
    ]
   },
   {
@@ -5324,7 +5533,7 @@
    ],
    "sha256": "2ed953c6cc894b7e35bc8247d731f15390777e6b6741b90037de2c9921b38ca3",
    "slides": [
-    18
+    29
    ]
   },
   {
@@ -5355,7 +5564,7 @@
    ],
    "sha256": "40506e6e6620e5179cf95b19b58d403700c56f0f26e62954c61b65a3072985cb",
    "slides": [
-    18
+    29
    ]
   },
   {
@@ -5386,7 +5595,7 @@
    ],
    "sha256": "96af3e06d2e5bafb12d86d114c9c1abb08cdfc79e632466b27597f14bffd4ad2",
    "slides": [
-    18
+    29
    ]
   },
   {
@@ -5417,7 +5626,7 @@
    ],
    "sha256": "6852638bda94d170ec092afaf200d1438aa7e1e1353e95a7f70e6f288237acbb",
    "slides": [
-    18
+    29
    ]
   },
   {
@@ -5448,7 +5657,7 @@
    ],
    "sha256": "e585eae90efa13ed22f23d788c7cd736f29a8954189b623e4f4c767270cd5d1b",
    "slides": [
-    20
+    31
    ]
   },
   {
@@ -5479,7 +5688,7 @@
    ],
    "sha256": "58082dca452a8cc19adce6457d70a1a177c2c0e70c4f80b37604b0ea467adc42",
    "slides": [
-    20
+    31
    ]
   },
   {
@@ -5510,7 +5719,7 @@
    ],
    "sha256": "d6156fcf1b63319f4f5ae7fd2c50c6968fdf5d1f99eaa22ffab3ed3656bdb625",
    "slides": [
-    20
+    31
    ]
   },
   {
@@ -5536,7 +5745,7 @@
    "height": 178,
    "sha256": "7870cdf3d2252c5331c6fc7ade3d0972b08ed766830e78c295e34f3ef4cd65d4",
    "slides": [
-    20
+    31
    ]
   },
   {
@@ -5567,7 +5776,7 @@
    ],
    "sha256": "53ff62e2924dbfe709072b5f2da354e08f7c286dce5faf728504444e5d9b6fa8",
    "slides": [
-    20
+    31
    ]
   },
   {
@@ -5598,7 +5807,7 @@
    ],
    "sha256": "c1979d8c6118bd2dbf1bf011335c4bc4dfd71b3ecaebe378c7dbcb8ddb0c5c3b",
    "slides": [
-    20
+    31
    ]
   },
   {
@@ -5629,7 +5838,7 @@
    ],
    "sha256": "7d4d87643198c77d3ff40da1838cafcad838e637c9df30c2c5d3e4fed7402195",
    "slides": [
-    20
+    31
    ]
   },
   {
@@ -5660,7 +5869,7 @@
    ],
    "sha256": "abc9bd68e9141e26d672930d29dd2aafce6a7d6064b0bc4c4a1bb42ea1d9158c",
    "slides": [
-    20
+    31
    ]
   },
   {
@@ -5686,7 +5895,7 @@
    "height": 168,
    "sha256": "030de3519dbad7be79e9dfe5590264448a641da75e012fbc9a4089a958372ceb",
    "slides": [
-    21
+    32
    ]
   },
   {
@@ -5717,7 +5926,7 @@
    ],
    "sha256": "49cdcba205caf5e8787d743ab073702bd3e26de4b46d5d264f9784246f5ca691",
    "slides": [
-    21
+    32
    ]
   },
   {
@@ -5748,7 +5957,7 @@
    ],
    "sha256": "4b3b7701e8d898a464c302b5570c058d0c938e340adabb62c1111253b129bca1",
    "slides": [
-    21
+    32
    ]
   },
   {
@@ -5779,7 +5988,7 @@
    ],
    "sha256": "48585fd016d1a51e91af9a5815f8cf09ca461d5c74e5cb8b883674e05b34da42",
    "slides": [
-    21
+    32
    ]
   },
   {
@@ -5810,7 +6019,7 @@
    ],
    "sha256": "ff91ffed3dcd6cec742ec047c31655c99f28e0f2eacf185eb9d39e7a19a5cef5",
    "slides": [
-    21
+    32
    ]
   },
   {
@@ -5841,7 +6050,7 @@
    ],
    "sha256": "cd2de278b3f6673cc538f382f616906284bd7fdf19c9ada88508dee49768a7a3",
    "slides": [
-    21
+    32
    ]
   },
   {
@@ -5872,7 +6081,7 @@
    ],
    "sha256": "cc4569e0f0922a61b6669bdc5bb2b680caf0e94c788befc7fd094c10b439e760",
    "slides": [
-    21
+    32
    ]
   },
   {
@@ -5903,7 +6112,7 @@
    ],
    "sha256": "3e354e20c7cc2de2909bfe10a57746abadf56d042b26c333ecd1b6296b4fd8c1",
    "slides": [
-    21
+    32
    ]
   },
   {
@@ -5934,7 +6143,7 @@
    ],
    "sha256": "952660fc53fdc2c4170b92c667e62fb18a9ec6d7749cc72239034eb269c16bd6",
    "slides": [
-    14
+    25
    ]
   },
   {
@@ -5965,7 +6174,7 @@
    ],
    "sha256": "72fb126fac4ca1731144fa64a6250846b4f930f65dc9119c73303f865bdc71f9",
    "slides": [
-    14
+    25
    ]
   },
   {
@@ -5996,7 +6205,7 @@
    ],
    "sha256": "b658b48644875c2dec6f23c3bed75eaaea604bc1e0fb57463f65999810ea7c1d",
    "slides": [
-    14
+    25
    ]
   },
   {
@@ -6027,7 +6236,7 @@
    ],
    "sha256": "3016bd8be17070b2eb175c63888c6697f3cf4b851ed2999a75d3d24ddda0b61f",
    "slides": [
-    14
+    25
    ]
   },
   {
@@ -6058,7 +6267,7 @@
    ],
    "sha256": "d8e3b931ec06bba4531a09442d5e427d91328631bf970b6d49940dce974c25a4",
    "slides": [
-    14
+    25
    ]
   },
   {
@@ -6084,7 +6293,7 @@
    "height": 165,
    "sha256": "d27077b999f6481fcc08ee1f528c3afd92abe37e978bb42dad0b90a46399c944",
    "slides": [
-    14
+    25
    ]
   },
   {
@@ -6115,7 +6324,7 @@
    ],
    "sha256": "e5608a82a3497cdaecce3e16e9860f8bcc29a7956429ddd6cae05101fde4864a",
    "slides": [
-    14
+    25
    ]
   },
   {
@@ -6146,7 +6355,4883 @@
    ],
    "sha256": "55bcd8780a42d3b286b1bcd23fe84f783985077baac71e4c35cfa42c9f3c21a8",
    "slides": [
+    25
+   ]
+  },
+  {
+   "file": "crops/p129_S1-front.png",
+   "page": 129,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 1,
+   "region": "S1-front",
+   "kind": "strip",
+   "norm": [
+    216,
+    188,
+    342,
+    253
+   ],
+   "bbox": [
+    716,
+    481,
+    1131,
+    647
+   ],
+   "width": 415,
+   "height": 166,
+   "sha256": "4e4b30a265e28ef793e2e36cff2cd9c9baa58bfba0584f829c7388dfab762ef7",
+   "slides": [
+    10
+   ]
+  },
+  {
+   "file": "crops/p129_S2-front.png",
+   "page": 129,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 1,
+   "region": "S2-front",
+   "kind": "strip",
+   "norm": [
+    219,
+    270,
+    344,
+    335
+   ],
+   "bbox": [
+    723,
+    691,
+    1137,
+    857
+   ],
+   "width": 414,
+   "height": 166,
+   "sha256": "edbfea1f8fa28a13d5ca5bb6c470afcab93960564157ac91c10e2453bae7ef33",
+   "slides": [
+    10
+   ]
+  },
+  {
+   "file": "crops/p129_S3-front.png",
+   "page": 129,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 1,
+   "region": "S3-front",
+   "kind": "strip",
+   "norm": [
+    217,
+    350,
+    343,
+    415
+   ],
+   "bbox": [
+    719,
+    897,
+    1134,
+    1062
+   ],
+   "width": 415,
+   "height": 165,
+   "sha256": "6c8ab196ce8513eed94815fbde5e3759e50600bf5b8e60bbe047a612ecaf6727",
+   "slides": [
+    10
+   ]
+  },
+  {
+   "file": "crops/p129_S4-front.png",
+   "page": 129,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 1,
+   "region": "S4-front",
+   "kind": "strip",
+   "norm": [
+    216,
+    432,
+    341,
+    497
+   ],
+   "bbox": [
+    714,
+    1106,
+    1128,
+    1272
+   ],
+   "width": 414,
+   "height": 166,
+   "sha256": "fc893a20538f6379714320c421457b03c2a78608e967f914957d85b9c4659401",
+   "slides": [
+    10
+   ]
+  },
+  {
+   "file": "crops/p129_S5-front.png",
+   "page": 129,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 1,
+   "region": "S5-front",
+   "kind": "strip",
+   "norm": [
+    219,
+    512,
+    344,
+    577
+   ],
+   "bbox": [
+    723,
+    1312,
+    1139,
+    1477
+   ],
+   "width": 416,
+   "height": 165,
+   "sha256": "428c9e202ab090a55bd6ab68c6e578af53e3ce4a25f5f3c5a5173b5342305c7b",
+   "slides": [
+    10
+   ]
+  },
+  {
+   "file": "crops/p129_S6-front.png",
+   "page": 129,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 1,
+   "region": "S6-front",
+   "kind": "strip",
+   "norm": [
+    219,
+    594,
+    344,
+    658
+   ],
+   "bbox": [
+    723,
+    1520,
+    1138,
+    1685
+   ],
+   "width": 415,
+   "height": 165,
+   "sha256": "f332f4c4ae83c140e59e66a9b7cbb6b218d29b70c15bd6bf2b3c3a70684f5666",
+   "slides": [
+    10
+   ]
+  },
+  {
+   "file": "crops/p129_S7-front.png",
+   "page": 129,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 1,
+   "region": "S7-front",
+   "kind": "strip",
+   "norm": [
+    222,
+    674,
+    348,
+    739
+   ],
+   "bbox": [
+    735,
+    1726,
+    1151,
+    1892
+   ],
+   "width": 416,
+   "height": 166,
+   "sha256": "1e8eb6d2fbd96be37f8533005e8cc79b9d06c9f8cae13ac79e0f09e3536fc41f",
+   "slides": [
+    10
+   ]
+  },
+  {
+   "file": "crops/p129_S8-front.png",
+   "page": 129,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 1,
+   "region": "S8-front",
+   "kind": "strip",
+   "norm": [
+    217,
+    755,
+    343,
+    820
+   ],
+   "bbox": [
+    718,
+    1932,
+    1135,
+    2098
+   ],
+   "width": 417,
+   "height": 166,
+   "rotated": 0.27,
+   "pivot": [
+    907.5,
+    2015.0
+   ],
+   "sha256": "52460a092c8f0e0206cb99eac6cc1fed08f82e18362a0f0c1eafa3271ff90a3d",
+   "slides": [
+    10
+   ]
+  },
+  {
+   "file": "crops/p129_S9-front.png",
+   "page": 129,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 1,
+   "region": "S9-front",
+   "kind": "strip",
+   "norm": [
+    219,
+    837,
+    345,
+    902
+   ],
+   "bbox": [
+    724,
+    2142,
+    1140,
+    2308
+   ],
+   "width": 416,
+   "height": 166,
+   "sha256": "91fbd9b2c6c0c90de5684213b7224247bf59b8296b5d065321c9259fab19c7d0",
+   "slides": [
+    10
+   ]
+  },
+  {
+   "file": "crops/p130_S1-front.png",
+   "page": 130,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 2,
+   "region": "S1-front",
+   "kind": "strip",
+   "norm": [
+    220,
+    192,
+    345,
+    256
+   ],
+   "bbox": [
+    728,
+    493,
+    1144,
+    659
+   ],
+   "width": 416,
+   "height": 166,
+   "sha256": "b951083fd88f19b8eb0caa7620ba24b726ed300c86c9f6908dc51d6faf908beb",
+   "slides": [
+    10
+   ]
+  },
+  {
+   "file": "crops/p130_S2-front.png",
+   "page": 130,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 2,
+   "region": "S2-front",
+   "kind": "strip",
+   "norm": [
+    207,
+    271,
+    333,
+    335
+   ],
+   "bbox": [
+    688,
+    696,
+    1103,
+    862
+   ],
+   "width": 415,
+   "height": 166,
+   "sha256": "facafb68353d5ed5ea699ea40c555329b2ac076f8f1e5cb8ef3fd661848a4e1c",
+   "slides": [
+    10
+   ]
+  },
+  {
+   "file": "crops/p130_S3-front.png",
+   "page": 130,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 2,
+   "region": "S3-front",
+   "kind": "strip",
+   "norm": [
+    222,
+    352,
+    347,
+    417
+   ],
+   "bbox": [
+    736,
+    906,
+    1152,
+    1072
+   ],
+   "width": 416,
+   "height": 166,
+   "sha256": "3938c05eeb5efc69d24247de9b1c0271a4be2502830712d02fea95fbd140b059",
+   "slides": [
+    10
+   ]
+  },
+  {
+   "file": "crops/p130_S4-front.png",
+   "page": 130,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 2,
+   "region": "S4-front",
+   "kind": "strip",
+   "norm": [
+    219,
+    433,
+    344,
+    497
+   ],
+   "bbox": [
+    726,
+    1112,
+    1142,
+    1277
+   ],
+   "width": 416,
+   "height": 165,
+   "sha256": "0e11e7c117b4536c25ba4ce5086c931c3d20195357f86c5955cacba38d919274",
+   "slides": [
+    10
+   ]
+  },
+  {
+   "file": "crops/p130_S5-front.png",
+   "page": 130,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 2,
+   "region": "S5-front",
+   "kind": "strip",
+   "norm": [
+    217,
+    514,
+    343,
+    578
+   ],
+   "bbox": [
+    721,
+    1322,
+    1138,
+    1487
+   ],
+   "width": 417,
+   "height": 165,
+   "sha256": "0f056e47d4e5da725040d7e0b5283c01ab1ee76ef7f364f6bbdf34a8d961370a",
+   "slides": [
+    10
+   ]
+  },
+  {
+   "file": "crops/p130_S6-front.png",
+   "page": 130,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 2,
+   "region": "S6-front",
+   "kind": "strip",
+   "norm": [
+    223,
+    593,
+    349,
+    658
+   ],
+   "bbox": [
+    740,
+    1525,
+    1157,
+    1691
+   ],
+   "width": 417,
+   "height": 166,
+   "sha256": "b2abe86e5aa3f8e26bb9a5df357679c8abb8f5d80a406aba743b15787a8d1557",
+   "slides": [
+    10
+   ]
+  },
+  {
+   "file": "crops/p130_S7-front.png",
+   "page": 130,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 2,
+   "region": "S7-front",
+   "kind": "strip",
+   "norm": [
+    222,
+    675,
+    347,
+    739
+   ],
+   "bbox": [
+    735,
+    1736,
+    1152,
+    1901
+   ],
+   "width": 417,
+   "height": 165,
+   "sha256": "b58a347ff7c6fc416b6504710da9c41eec8da11582b49939c9955890b864a25e",
+   "slides": [
+    10
+   ]
+  },
+  {
+   "file": "crops/p130_S8-front.png",
+   "page": 130,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 2,
+   "region": "S8-front",
+   "kind": "strip",
+   "norm": [
+    216,
+    757,
+    342,
+    822
+   ],
+   "bbox": [
+    717,
+    1947,
+    1134,
+    2113
+   ],
+   "width": 417,
+   "height": 166,
+   "sha256": "9a0814e8fc469e93eee7fc46bd96e727a338c11c253862e8d08ebd80e5bfe96f",
+   "slides": [
+    10
+   ]
+  },
+  {
+   "file": "crops/p130_S9-front.png",
+   "page": 130,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 2,
+   "region": "S9-front",
+   "kind": "strip",
+   "norm": [
+    211,
+    835,
+    337,
+    900
+   ],
+   "bbox": [
+    701,
+    2147,
+    1117,
+    2313
+   ],
+   "width": 416,
+   "height": 166,
+   "sha256": "aa6fd2776eb6505ef178a2c1d0f09328518a3d873b94a7fcd151fa293eb1a63a",
+   "slides": [
+    10
+   ]
+  },
+  {
+   "file": "crops/p131_S1-front.png",
+   "page": 131,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 3,
+   "region": "S1-front",
+   "kind": "strip",
+   "norm": [
+    224,
+    183,
+    390,
+    250
+   ],
+   "bbox": [
+    741,
+    471,
+    1292,
+    641
+   ],
+   "width": 551,
+   "height": 170,
+   "sha256": "1f6061f1dd1f430c876585817c8348b55dfeed0386a1860ed3bfb67e0cbba640",
+   "slides": [
+    11
+   ]
+  },
+  {
+   "file": "crops/p131_S2-front.png",
+   "page": 131,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 3,
+   "region": "S2-front",
+   "kind": "strip",
+   "norm": [
+    227,
+    266,
+    396,
+    331
+   ],
+   "bbox": [
+    753,
+    683,
+    1313,
+    849
+   ],
+   "width": 560,
+   "height": 166,
+   "sha256": "2d8cc8fca9a1be3a642eeda50038c6c8079a25714ce9f9216fdcb5b2352abc40",
+   "slides": [
+    11
+   ]
+  },
+  {
+   "file": "crops/p131_S3-front.png",
+   "page": 131,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 3,
+   "region": "S3-front",
+   "kind": "strip",
+   "norm": [
+    230,
+    346,
+    401,
+    411
+   ],
+   "bbox": [
+    763,
+    888,
+    1329,
+    1055
+   ],
+   "width": 566,
+   "height": 167,
+   "sha256": "b4a36a47f07df24cecd428b1f8fa01ae374eea677e1e9a251543245c737a18d8",
+   "slides": [
+    11
+   ]
+  },
+  {
+   "file": "crops/p131_S4-front.png",
+   "page": 131,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 3,
+   "region": "S4-front",
+   "kind": "strip",
+   "norm": [
+    228,
+    427,
+    391,
+    492
+   ],
+   "bbox": [
+    754,
+    1095,
+    1297,
+    1263
+   ],
+   "width": 543,
+   "height": 168,
+   "rotated": -0.4,
+   "pivot": [
+    1000.5,
+    1179.0
+   ],
+   "sha256": "f1b0d9a9e5723cf927176017dd2fa6160c86361f1145e8f412003fd852cdc349",
+   "slides": [
+    11
+   ]
+  },
+  {
+   "file": "crops/p131_S5-front.png",
+   "page": 131,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 3,
+   "region": "S5-front",
+   "kind": "strip",
+   "norm": [
+    226,
+    508,
+    396,
+    573
+   ],
+   "bbox": [
+    749,
+    1303,
+    1311,
+    1470
+   ],
+   "width": 562,
+   "height": 167,
+   "rotated": -0.33,
+   "pivot": [
+    1003.0,
+    1386.0
+   ],
+   "sha256": "88656ce972a65dedd9d4a3287628b2f6aa2a84eef6e6956ca47164d0df3b11c2",
+   "slides": [
+    11
+   ]
+  },
+  {
+   "file": "crops/p131_S6-front.png",
+   "page": 131,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 3,
+   "region": "S6-front",
+   "kind": "strip",
+   "norm": [
+    229,
+    587,
+    398,
+    652
+   ],
+   "bbox": [
+    758,
+    1507,
+    1319,
+    1674
+   ],
+   "width": 561,
+   "height": 167,
+   "sha256": "1032afa89f0e0eff291a906054d790c93de80252804cab23bb6693e6e66a6ba6",
+   "slides": [
+    11
+   ]
+  },
+  {
+   "file": "crops/p131_S7-front.png",
+   "page": 131,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 3,
+   "region": "S7-front",
+   "kind": "strip",
+   "norm": [
+    229,
+    669,
+    398,
+    734
+   ],
+   "bbox": [
+    759,
+    1717,
+    1320,
+    1884
+   ],
+   "width": 561,
+   "height": 167,
+   "sha256": "58a397f64b2354ddf025697e4a5d55a2631fdcc56c251b4211b2e4fcb6df8303",
+   "slides": [
+    11
+   ]
+  },
+  {
+   "file": "crops/p131_S8-front.png",
+   "page": 131,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 3,
+   "region": "S8-front",
+   "kind": "strip",
+   "norm": [
+    228,
+    749,
+    397,
+    814
+   ],
+   "bbox": [
+    754,
+    1922,
+    1314,
+    2090
+   ],
+   "width": 560,
+   "height": 168,
+   "sha256": "fd5d181e747beb02e74be07f8c02b1421e833fdf36a0df1f5b76865dfcc3586e",
+   "slides": [
+    11
+   ]
+  },
+  {
+   "file": "crops/p131_S9-front.png",
+   "page": 131,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 3,
+   "region": "S9-front",
+   "kind": "strip",
+   "norm": [
+    217,
+    831,
+    387,
+    896
+   ],
+   "bbox": [
+    720,
+    2133,
+    1282,
+    2300
+   ],
+   "width": 562,
+   "height": 167,
+   "sha256": "b913a86322c9a0e9fdfa15634cc14b47fc478b5f0c34521278e98bc47bc2acc6",
+   "slides": [
+    11
+   ]
+  },
+  {
+   "file": "crops/p132_S1-front.png",
+   "page": 132,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 4,
+   "region": "S1-front",
+   "kind": "strip",
+   "norm": [
+    229,
+    186,
+    399,
+    251
+   ],
+   "bbox": [
+    761,
+    481,
+    1326,
+    648
+   ],
+   "width": 565,
+   "height": 167,
+   "sha256": "559003db7c1bc805056351cdd5f2e10d2a4b5270c8c3c1d79deb8bc0445b145f",
+   "slides": [
+    11
+   ]
+  },
+  {
+   "file": "crops/p132_S2-front.png",
+   "page": 132,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 4,
+   "region": "S2-front",
+   "kind": "strip",
+   "norm": [
+    226,
+    266,
+    394,
+    330
+   ],
+   "bbox": [
+    753,
+    686,
+    1311,
+    852
+   ],
+   "width": 558,
+   "height": 166,
+   "sha256": "57e64d7320e4b4befa5f914db28b4f9502744654efb8bb1562f4fca7bbaca239",
+   "slides": [
+    11
+   ]
+  },
+  {
+   "file": "crops/p132_S3-front.png",
+   "page": 132,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 4,
+   "region": "S3-front",
+   "kind": "strip",
+   "norm": [
+    236,
+    347,
+    401,
+    411
+   ],
+   "bbox": [
+    785,
+    895,
+    1334,
+    1061
+   ],
+   "width": 549,
+   "height": 166,
+   "sha256": "a97cf460638c6ccfc80428ee3b6ddc19de8c7f0d9d95317bc5d442ae38c2c902",
+   "slides": [
+    11
+   ]
+  },
+  {
+   "file": "crops/p132_S4-front.png",
+   "page": 132,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 4,
+   "region": "S4-front",
+   "kind": "strip",
+   "norm": [
+    235,
+    428,
+    403,
+    493
+   ],
+   "bbox": [
+    780,
+    1105,
+    1341,
+    1272
+   ],
+   "width": 561,
+   "height": 167,
+   "rotated": -0.38,
+   "pivot": [
+    1034.0,
+    1189.0
+   ],
+   "sha256": "da5619d202a7cee1678f10bf4d64f14a75f047b11cd2c2c63a373e2af682522d",
+   "slides": [
+    11
+   ]
+  },
+  {
+   "file": "crops/p132_S5-front.png",
+   "page": 132,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 4,
+   "region": "S5-front",
+   "kind": "strip",
+   "norm": [
+    230,
+    507,
+    400,
+    572
+   ],
+   "bbox": [
+    766,
+    1310,
+    1329,
+    1476
+   ],
+   "width": 563,
+   "height": 166,
+   "sha256": "733518c8e409853d20ed1b6efeea5f03bb78b31435c4ba0f229fa2fb2cd29d67",
+   "slides": [
+    11
+   ]
+  },
+  {
+   "file": "crops/p132_S6-front.png",
+   "page": 132,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 4,
+   "region": "S6-front",
+   "kind": "strip",
+   "norm": [
+    230,
+    586,
+    398,
+    651
+   ],
+   "bbox": [
+    764,
+    1514,
+    1324,
+    1680
+   ],
+   "width": 560,
+   "height": 166,
+   "rotated": -0.61,
+   "pivot": [
+    1018.5,
+    1597.0
+   ],
+   "sha256": "3741a11de49ea64a32c21972e1b4121dedf1093a8ddedf517c61c508765a02ac",
+   "slides": [
+    11
+   ]
+  },
+  {
+   "file": "crops/p132_S7-front.png",
+   "page": 132,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 4,
+   "region": "S7-front",
+   "kind": "strip",
+   "norm": [
+    216,
+    668,
+    384,
+    732
+   ],
+   "bbox": [
+    717,
+    1724,
+    1278,
+    1890
+   ],
+   "width": 561,
+   "height": 166,
+   "sha256": "bff119f7d9cf9952be8b2399a2ff2048e7b048cef17ecf11599ac8b7564a8e7b",
+   "slides": [
+    11
+   ]
+  },
+  {
+   "file": "crops/p132_S8-front.png",
+   "page": 132,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 4,
+   "region": "S8-front",
+   "kind": "strip",
+   "norm": [
+    223,
+    747,
+    392,
+    812
+   ],
+   "bbox": [
+    741,
+    1929,
+    1302,
+    2096
+   ],
+   "width": 561,
+   "height": 167,
+   "rotated": -0.34,
+   "pivot": [
+    993.5,
+    2012.5
+   ],
+   "sha256": "0f90fac763b424809546297f2a457934766b4d989626cd7e48555dfcbd746b2d",
+   "slides": [
+    11
+   ]
+  },
+  {
+   "file": "crops/p132_S9-front.png",
+   "page": 132,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 4,
+   "region": "S9-front",
+   "kind": "strip",
+   "norm": [
+    236,
+    827,
+    407,
+    892
+   ],
+   "bbox": [
+    785,
+    2136,
+    1353,
+    2302
+   ],
+   "width": 568,
+   "height": 166,
+   "sha256": "64808835ac8004728eabdccfedd09872bd45deb900520f2202dc5e1913a872a1",
+   "slides": [
+    11
+   ]
+  },
+  {
+   "file": "crops/p133_S1-front.png",
+   "page": 133,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 5,
+   "region": "S1-front",
+   "kind": "strip",
+   "norm": [
+    237,
+    192,
+    362,
+    256
+   ],
+   "bbox": [
+    787,
+    493,
+    1202,
+    659
+   ],
+   "width": 415,
+   "height": 166,
+   "rotated": -0.27,
+   "pivot": [
+    975.5,
+    576.5
+   ],
+   "sha256": "d742089893e5d31c8bacfc23ddbcee744e1e339a03dfe10b40ffe01e4f6fcd87",
+   "slides": [
+    12
+   ]
+  },
+  {
+   "file": "crops/p133_S2-front.png",
+   "page": 133,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 5,
+   "region": "S2-front",
+   "kind": "strip",
+   "norm": [
+    233,
+    272,
+    358,
+    336
+   ],
+   "bbox": [
+    774,
+    699,
+    1189,
+    865
+   ],
+   "width": 415,
+   "height": 166,
+   "sha256": "dd508189555668fe0e4d1767aaa40199ecbf8c9d1bb51ce4a9b0a50c1eca6c80",
+   "slides": [
+    12
+   ]
+  },
+  {
+   "file": "crops/p133_S3-front.png",
+   "page": 133,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 5,
+   "region": "S3-front",
+   "kind": "strip",
+   "norm": [
+    232,
+    352,
+    357,
+    416
+   ],
+   "bbox": [
+    769,
+    905,
+    1184,
+    1071
+   ],
+   "width": 415,
+   "height": 166,
+   "sha256": "92e3d4c65a10d9d745eba14afe891dc87f315453fdcc0fea30a013308a39dca0",
+   "slides": [
+    12
+   ]
+  },
+  {
+   "file": "crops/p133_S4-front.png",
+   "page": 133,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 5,
+   "region": "S4-front",
+   "kind": "strip",
+   "norm": [
+    240,
+    432,
+    365,
+    496
+   ],
+   "bbox": [
+    796,
+    1111,
+    1211,
+    1276
+   ],
+   "width": 415,
+   "height": 165,
+   "sha256": "6fe46177b2667e04dd616cce121b78f8c3cbb5e653af460bdf3ef48f64129001",
+   "slides": [
+    12
+   ]
+  },
+  {
+   "file": "crops/p133_S5-front.png",
+   "page": 133,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 5,
+   "region": "S5-front",
+   "kind": "strip",
+   "norm": [
+    233,
+    513,
+    358,
+    578
+   ],
+   "bbox": [
+    774,
+    1320,
+    1187,
+    1486
+   ],
+   "width": 413,
+   "height": 166,
+   "sha256": "29d37675d0c79e7583e1282198adcbab9464f312099f15e4f56ed892ea41a7c1",
+   "slides": [
+    12
+   ]
+  },
+  {
+   "file": "crops/p133_S6-front.png",
+   "page": 133,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 5,
+   "region": "S6-front",
+   "kind": "strip",
+   "norm": [
+    232,
+    595,
+    357,
+    660
+   ],
+   "bbox": [
+    771,
+    1532,
+    1184,
+    1697
+   ],
+   "width": 413,
+   "height": 165,
+   "sha256": "f571f742bc7a28fc227271c2822744f563c713c0e847f198ddfc53a314779755",
+   "slides": [
+    12
+   ]
+  },
+  {
+   "file": "crops/p133_S7-front.png",
+   "page": 133,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 5,
+   "region": "S7-front",
+   "kind": "strip",
+   "norm": [
+    234,
+    676,
+    359,
+    740
+   ],
+   "bbox": [
+    778,
+    1739,
+    1192,
+    1904
+   ],
+   "width": 414,
+   "height": 165,
+   "sha256": "5ecbaa90cd15f2d42225a1eb19b2967979585160334709c016754f5be3d22c65",
+   "slides": [
+    12
+   ]
+  },
+  {
+   "file": "crops/p133_S8-front.png",
+   "page": 133,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 5,
+   "region": "S8-front",
+   "kind": "strip",
+   "norm": [
+    236,
+    754,
+    361,
+    819
+   ],
+   "bbox": [
+    783,
+    1941,
+    1197,
+    2108
+   ],
+   "width": 414,
+   "height": 167,
+   "sha256": "07a9777f5153b94c19b5c8b02fc2fc94c5ab9180d22b9c652301e0e43ff65339",
+   "slides": [
+    12
+   ]
+  },
+  {
+   "file": "crops/p133_S9-front.png",
+   "page": 133,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 5,
+   "region": "S9-front",
+   "kind": "strip",
+   "norm": [
+    234,
+    835,
+    359,
+    900
+   ],
+   "bbox": [
+    777,
+    2149,
+    1190,
+    2315
+   ],
+   "width": 413,
+   "height": 166,
+   "sha256": "ac6dc7078a526d1a74f73cef55f27d8b95852fbfe6770b01bb546168e508fa67",
+   "slides": [
+    12
+   ]
+  },
+  {
+   "file": "crops/p134_S1-front.png",
+   "page": 134,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 6,
+   "region": "S1-front",
+   "kind": "strip",
+   "norm": [
+    235,
+    193,
+    360,
+    257
+   ],
+   "bbox": [
+    780,
+    498,
+    1196,
+    664
+   ],
+   "width": 416,
+   "height": 166,
+   "sha256": "e91470826080b032fd61dec858267b14e3cbd7cb22dad8dc7bf0ef63ed7fd268",
+   "slides": [
+    12
+   ]
+  },
+  {
+   "file": "crops/p134_S2-front.png",
+   "page": 134,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 6,
+   "region": "S2-front",
+   "kind": "strip",
+   "norm": [
+    235,
+    271,
+    360,
+    335
+   ],
+   "bbox": [
+    781,
+    700,
+    1196,
+    865
+   ],
+   "width": 415,
+   "height": 165,
+   "sha256": "da639310a9cdb88b1292a0813c9c2c2f800cc6281c5367ab5ec19da6f2faa396",
+   "slides": [
+    12
+   ]
+  },
+  {
+   "file": "crops/p134_S3-front.png",
+   "page": 134,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 6,
+   "region": "S3-front",
+   "kind": "strip",
+   "norm": [
+    237,
+    353,
+    362,
+    417
+   ],
+   "bbox": [
+    787,
+    910,
+    1203,
+    1076
+   ],
+   "width": 416,
+   "height": 166,
+   "sha256": "b5fa19b7bb9af09e69f025c3068648b17ae483bb575fec3e745261918ddbf847",
+   "slides": [
+    12
+   ]
+  },
+  {
+   "file": "crops/p134_S4-front.png",
+   "page": 134,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 6,
+   "region": "S4-front",
+   "kind": "strip",
+   "norm": [
+    225,
+    434,
+    350,
+    498
+   ],
+   "bbox": [
+    749,
+    1120,
+    1165,
+    1285
+   ],
+   "width": 416,
+   "height": 165,
+   "sha256": "59af95061964cc9d00a6b66f3b343e7c3c2f9cc0d47e0a37ee44cd04946b0c7a",
+   "slides": [
+    12
+   ]
+  },
+  {
+   "file": "crops/p134_S5-front.png",
+   "page": 134,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 6,
+   "region": "S5-front",
+   "kind": "strip",
+   "norm": [
+    234,
+    512,
+    359,
+    576
+   ],
+   "bbox": [
+    778,
+    1322,
+    1193,
+    1487
+   ],
+   "width": 415,
+   "height": 165,
+   "sha256": "2bef190b8d4e32e8ee0fc45d5299c83d9ec1107acea09c8a6468feb0b483873e",
+   "slides": [
+    12
+   ]
+  },
+  {
+   "file": "crops/p134_S6-front.png",
+   "page": 134,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 6,
+   "region": "S6-front",
+   "kind": "strip",
+   "norm": [
+    235,
+    595,
+    360,
+    659
+   ],
+   "bbox": [
+    781,
+    1535,
+    1197,
+    1700
+   ],
+   "width": 416,
+   "height": 165,
+   "sha256": "2117e2196a0c994a75431387667c8a69b6d4ee53754d89a3d232e73e32baf15f",
+   "slides": [
+    12
+   ]
+  },
+  {
+   "file": "crops/p134_S7-front.png",
+   "page": 134,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 6,
+   "region": "S7-front",
+   "kind": "strip",
+   "norm": [
+    234,
+    674,
+    359,
+    738
+   ],
+   "bbox": [
+    779,
+    1740,
+    1194,
+    1906
+   ],
+   "width": 415,
+   "height": 166,
+   "sha256": "5c8b9670fd63f8e94ad9477c4dd4724d976affe760f3f4719b5b1b17f779d7fe",
+   "slides": [
+    12
+   ]
+  },
+  {
+   "file": "crops/p134_S8-front.png",
+   "page": 134,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 6,
+   "region": "S8-front",
+   "kind": "strip",
+   "norm": [
+    240,
+    756,
+    365,
+    820
+   ],
+   "bbox": [
+    797,
+    1951,
+    1214,
+    2117
+   ],
+   "width": 417,
+   "height": 166,
+   "sha256": "8219bb3e7ba37f3ac926d9dc4d938d0035ea5c7d090eb5b218267e0ed9b20888",
+   "slides": [
+    12
+   ]
+  },
+  {
+   "file": "crops/p134_S9-front.png",
+   "page": 134,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 6,
+   "region": "S9-front",
+   "kind": "strip",
+   "norm": [
+    238,
+    835,
+    364,
+    899
+   ],
+   "bbox": [
+    792,
+    2155,
+    1209,
+    2321
+   ],
+   "width": 417,
+   "height": 166,
+   "sha256": "01b0e05e986eafc06b28fec61296cdb52b59e4d5bbd206cc98e1d87eda035d55",
+   "slides": [
+    12
+   ]
+  },
+  {
+   "file": "crops/p135_S1-front.png",
+   "page": 135,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 7,
+   "region": "S1-front",
+   "kind": "strip",
+   "norm": [
+    230,
+    189,
+    396,
+    253
+   ],
+   "bbox": [
+    765,
+    490,
+    1321,
+    656
+   ],
+   "width": 556,
+   "height": 166,
+   "rotated": -0.34,
+   "pivot": [
+    1016.0,
+    573.0
+   ],
+   "sha256": "10015974b4e1aa451f152aa4796a586fdcf60d73b00b61e41b093541bd26a05f",
+   "slides": [
+    13
+   ]
+  },
+  {
+   "file": "crops/p135_S2-front.png",
+   "page": 135,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 7,
+   "region": "S2-front",
+   "kind": "strip",
+   "norm": [
+    230,
+    269,
+    397,
+    333
+   ],
+   "bbox": [
+    765,
+    696,
+    1323,
+    864
+   ],
+   "width": 558,
+   "height": 168,
+   "sha256": "cfb00c43544de85ddd09726d97e5f69e3acdd9097ed82587d12eb6e56980d4fd",
+   "slides": [
+    13
+   ]
+  },
+  {
+   "file": "crops/p135_S3-front.png",
+   "page": 135,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 7,
+   "region": "S3-front",
+   "kind": "strip",
+   "norm": [
+    242,
+    349,
+    412,
+    414
+   ],
+   "bbox": [
+    808,
+    905,
+    1372,
+    1072
+   ],
+   "width": 564,
+   "height": 167,
+   "rotated": 0.29,
+   "pivot": [
+    1063.5,
+    989.0
+   ],
+   "sha256": "2d101b47b1ddfebb7b5732de46be871332a7790325ba77ddb5b9991013755e3a",
+   "slides": [
+    13
+   ]
+  },
+  {
+   "file": "crops/p135_S4-front.png",
+   "page": 135,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 7,
+   "region": "S4-front",
+   "kind": "strip",
+   "norm": [
+    229,
+    429,
+    396,
+    493
+   ],
+   "bbox": [
+    763,
+    1111,
+    1320,
+    1278
+   ],
+   "width": 557,
+   "height": 167,
+   "sha256": "6b062923c8a38fbfd4abc12c1f020f6dafffa0cbd284ea11b786b291db12ea40",
+   "slides": [
+    13
+   ]
+  },
+  {
+   "file": "crops/p135_S5-front.png",
+   "page": 135,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 7,
+   "region": "S5-front",
+   "kind": "strip",
+   "norm": [
+    230,
+    509,
+    399,
+    573
+   ],
+   "bbox": [
+    767,
+    1319,
+    1329,
+    1485
+   ],
+   "width": 562,
+   "height": 166,
+   "sha256": "46450c39d782afa4f77e349c6be3abe0d8183ea71321106f065664840e942154",
+   "slides": [
+    13
+   ]
+  },
+  {
+   "file": "crops/p135_S6-front.png",
+   "page": 135,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 7,
+   "region": "S6-front",
+   "kind": "strip",
+   "norm": [
+    230,
+    588,
+    399,
+    653
+   ],
+   "bbox": [
+    767,
+    1524,
+    1328,
+    1691
+   ],
+   "width": 561,
+   "height": 167,
+   "sha256": "935492fa0ec0e94b50a6ae92ea422fdb2d67c4bafbbaccbdc9765fa571465301",
+   "slides": [
+    13
+   ]
+  },
+  {
+   "file": "crops/p135_S7-front.png",
+   "page": 135,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 7,
+   "region": "S7-front",
+   "kind": "strip",
+   "norm": [
+    232,
+    668,
+    402,
+    732
+   ],
+   "bbox": [
+    772,
+    1730,
+    1340,
+    1897
+   ],
+   "width": 568,
+   "height": 167,
+   "sha256": "33370c4266f4e07ff52fc599d5956a778b6b9b6d6ca7f5ab17ee6cc35d189e1d",
+   "slides": [
+    13
+   ]
+  },
+  {
+   "file": "crops/p135_S8-front.png",
+   "page": 135,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 7,
+   "region": "S8-front",
+   "kind": "strip",
+   "norm": [
+    229,
+    750,
+    397,
+    814
+   ],
+   "bbox": [
+    763,
+    1943,
+    1324,
+    2110
+   ],
+   "width": 561,
+   "height": 167,
+   "sha256": "3d5b02493ee961fb4949abfdef0f657826f459dd102769a7127e7d29b6b9fd31",
+   "slides": [
+    13
+   ]
+  },
+  {
+   "file": "crops/p135_S9-front.png",
+   "page": 135,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 7,
+   "region": "S9-front",
+   "kind": "strip",
+   "norm": [
+    221,
+    831,
+    391,
+    895
+   ],
+   "bbox": [
+    738,
+    2152,
+    1304,
+    2318
+   ],
+   "width": 566,
+   "height": 166,
+   "sha256": "5734e63aca1fbe0f5a9eb6b7b6a9de4e2bac24c1bfaa660b31a096b36c7a1362",
+   "slides": [
+    13
+   ]
+  },
+  {
+   "file": "crops/p136_S1-front.png",
+   "page": 136,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 8,
+   "region": "S1-front",
+   "kind": "strip",
+   "norm": [
+    238,
+    192,
+    406,
+    257
+   ],
+   "bbox": [
+    787,
+    494,
+    1346,
+    660
+   ],
+   "width": 559,
+   "height": 166,
+   "rotated": -0.41,
+   "pivot": [
+    1041.0,
+    577.0
+   ],
+   "sha256": "427974ed999ff184878e2895c4117894caf54bbcd01b6d9f55166b3a43880fbb",
+   "slides": [
+    13
+   ]
+  },
+  {
+   "file": "crops/p136_S2-front.png",
+   "page": 136,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 8,
+   "region": "S2-front",
+   "kind": "strip",
+   "norm": [
+    227,
+    272,
+    396,
+    337
+   ],
+   "bbox": [
+    752,
+    699,
+    1313,
+    866
+   ],
+   "width": 561,
+   "height": 167,
+   "sha256": "d41488521029d5a774892f97cb36d8372e0bdc68114d1d82746bcb629bd2d111",
+   "slides": [
+    13
+   ]
+  },
+  {
+   "file": "crops/p136_S3-front.png",
+   "page": 136,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 8,
+   "region": "S3-front",
+   "kind": "strip",
+   "norm": [
+    229,
+    353,
+    398,
+    418
+   ],
+   "bbox": [
+    759,
+    905,
+    1317,
+    1072
+   ],
+   "width": 558,
+   "height": 167,
+   "sha256": "498910c4e9ad4cb96caaff513619c84669f5cc93588a2a5d574e7ecbd8e15ae8",
+   "slides": [
+    13
+   ]
+  },
+  {
+   "file": "crops/p136_S4-front.png",
+   "page": 136,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 8,
+   "region": "S4-front",
+   "kind": "strip",
+   "norm": [
+    228,
+    434,
+    397,
+    499
+   ],
+   "bbox": [
+    754,
+    1115,
+    1314,
+    1282
+   ],
+   "width": 560,
+   "height": 167,
+   "sha256": "94d45098521f9b727d671a293886634766f555d76651881708f3a620d7890053",
+   "slides": [
+    13
+   ]
+  },
+  {
+   "file": "crops/p136_S5-front.png",
+   "page": 136,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 8,
+   "region": "S5-front",
+   "kind": "strip",
+   "norm": [
+    231,
+    514,
+    400,
+    579
+   ],
+   "bbox": [
+    764,
+    1319,
+    1326,
+    1486
+   ],
+   "width": 562,
+   "height": 167,
+   "sha256": "f2c5dbd89edbcb0bac4306143541f0a5a33a51489ff9b5c42d33276cee809621",
+   "slides": [
+    13
+   ]
+  },
+  {
+   "file": "crops/p136_S6-front.png",
+   "page": 136,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 8,
+   "region": "S6-front",
+   "kind": "strip",
+   "norm": [
+    230,
+    595,
+    400,
+    661
+   ],
+   "bbox": [
+    761,
+    1528,
+    1326,
+    1697
+   ],
+   "width": 565,
+   "height": 169,
+   "rotated": -0.69,
+   "pivot": [
+    1016.5,
+    1612.0
+   ],
+   "sha256": "fb90160ceae2470b80184c436ac9fa7fda903c3263f55fa09e7ec7e3c756cd55",
+   "slides": [
+    13
+   ]
+  },
+  {
+   "file": "crops/p136_S7-front.png",
+   "page": 136,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 8,
+   "region": "S7-front",
+   "kind": "strip",
+   "norm": [
+    236,
+    676,
+    408,
+    741
+   ],
+   "bbox": [
+    782,
+    1735,
+    1351,
+    1901
+   ],
+   "width": 569,
+   "height": 166,
+   "rotated": -0.34,
+   "pivot": [
+    1039.5,
+    1818.0
+   ],
+   "sha256": "9e1150fa63afa3ebc310041a6f2b05d1409da57c620825aa3ad6a6ad5d7d02ad",
+   "slides": [
+    13
+   ]
+  },
+  {
+   "file": "crops/p136_S8-front.png",
+   "page": 136,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 8,
+   "region": "S8-front",
+   "kind": "strip",
+   "norm": [
+    243,
+    757,
+    413,
+    822
+   ],
+   "bbox": [
+    806,
+    1942,
+    1367,
+    2109
+   ],
+   "width": 561,
+   "height": 167,
+   "sha256": "f4b914d1c096f7a02662c25cfe758c1f89108329e5494425575f18b48cd913c6",
+   "slides": [
+    13
+   ]
+  },
+  {
+   "file": "crops/p136_S9-front.png",
+   "page": 136,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 8,
+   "region": "S9-front",
+   "kind": "strip",
+   "norm": [
+    233,
+    840,
+    404,
+    906
+   ],
+   "bbox": [
+    773,
+    2156,
+    1337,
+    2325
+   ],
+   "width": 564,
+   "height": 169,
+   "sha256": "0c5a0feb02f6077515f22dc07fca73db7ee602b688826a1e7ce5d0b66aba408d",
+   "slides": [
+    13
+   ]
+  },
+  {
+   "file": "crops/p137_S1-front.png",
+   "page": 137,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 9,
+   "region": "S1-front",
+   "kind": "strip",
+   "norm": [
+    235,
+    194,
+    359,
+    258
+   ],
+   "bbox": [
+    782,
+    504,
+    1197,
+    669
+   ],
+   "width": 415,
+   "height": 165,
+   "sha256": "d8bffc51fd6d1f0c2f52528f0fc119e58343e791dd45a4f3eaa45d22e3daa847",
+   "slides": [
     14
+   ]
+  },
+  {
+   "file": "crops/p137_S2-front.png",
+   "page": 137,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 9,
+   "region": "S2-front",
+   "kind": "strip",
+   "norm": [
+    238,
+    273,
+    363,
+    337
+   ],
+   "bbox": [
+    795,
+    707,
+    1211,
+    873
+   ],
+   "width": 416,
+   "height": 166,
+   "sha256": "0631b3549004261f55aae5c3043a0434820bc495831fbb1106c532d348bc956f",
+   "slides": [
+    14
+   ]
+  },
+  {
+   "file": "crops/p137_S3-front.png",
+   "page": 137,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 9,
+   "region": "S3-front",
+   "kind": "strip",
+   "norm": [
+    238,
+    352,
+    359,
+    417
+   ],
+   "bbox": [
+    792,
+    913,
+    1198,
+    1080
+   ],
+   "width": 406,
+   "height": 167,
+   "sha256": "b03558dbbad0f5c70919385d3ce74970526ff2950d1ec2866d7e061c9c6b2dbe",
+   "slides": [
+    14
+   ]
+  },
+  {
+   "file": "crops/p137_S4-front.png",
+   "page": 137,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 9,
+   "region": "S4-front",
+   "kind": "strip",
+   "norm": [
+    232,
+    433,
+    356,
+    497
+   ],
+   "bbox": [
+    773,
+    1123,
+    1187,
+    1289
+   ],
+   "width": 414,
+   "height": 166,
+   "sha256": "f4ca101b63e3121168c4b6bfc2ca1afdfe7e78005bbc1973c34a8c0a536ffe6c",
+   "slides": [
+    14
+   ]
+  },
+  {
+   "file": "crops/p137_S5-front.png",
+   "page": 137,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 9,
+   "region": "S5-front",
+   "kind": "strip",
+   "norm": [
+    238,
+    513,
+    363,
+    577
+   ],
+   "bbox": [
+    795,
+    1331,
+    1211,
+    1497
+   ],
+   "width": 416,
+   "height": 166,
+   "sha256": "beb68b35fcede7cdba65db59c4a43bf449e06dacb0afc89d211fe0486ea1ce72",
+   "slides": [
+    14
+   ]
+  },
+  {
+   "file": "crops/p137_S6-front.png",
+   "page": 137,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 9,
+   "region": "S6-front",
+   "kind": "strip",
+   "norm": [
+    240,
+    594,
+    365,
+    658
+   ],
+   "bbox": [
+    800,
+    1540,
+    1216,
+    1706
+   ],
+   "width": 416,
+   "height": 166,
+   "sha256": "815bc196689931047d75b4df3dc855328af5e60e6ed25f0ee7cd730b6c7c0eaa",
+   "slides": [
+    14
+   ]
+  },
+  {
+   "file": "crops/p137_S7-front.png",
+   "page": 137,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 9,
+   "region": "S7-front",
+   "kind": "strip",
+   "norm": [
+    239,
+    673,
+    365,
+    737
+   ],
+   "bbox": [
+    798,
+    1745,
+    1216,
+    1910
+   ],
+   "width": 418,
+   "height": 165,
+   "sha256": "66292e2560a69fb9172dd6d5e9b5619f9de7eb693e4f9d069f1dc1b4505946e2",
+   "slides": [
+    14
+   ]
+  },
+  {
+   "file": "crops/p137_S8-front.png",
+   "page": 137,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 9,
+   "region": "S8-front",
+   "kind": "strip",
+   "norm": [
+    237,
+    754,
+    363,
+    818
+   ],
+   "bbox": [
+    791,
+    1954,
+    1209,
+    2120
+   ],
+   "width": 418,
+   "height": 166,
+   "sha256": "b41ed03c1a6bf2ea6fb4ba6d7c9c3fcd37b1ddb643d4d190d86a100d2eab3508",
+   "slides": [
+    14
+   ]
+  },
+  {
+   "file": "crops/p137_S9-front.png",
+   "page": 137,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 9,
+   "region": "S9-front",
+   "kind": "strip",
+   "norm": [
+    236,
+    832,
+    361,
+    896
+   ],
+   "bbox": [
+    786,
+    2158,
+    1204,
+    2324
+   ],
+   "width": 418,
+   "height": 166,
+   "sha256": "27c64cf5a0d57d511d55d4a539d6f93de454a1eb2bb2fac51964b54e2f8ad81f",
+   "slides": [
+    14
+   ]
+  },
+  {
+   "file": "crops/p138_S1-front.png",
+   "page": 138,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 10,
+   "region": "S1-front",
+   "kind": "strip",
+   "norm": [
+    234,
+    195,
+    359,
+    259
+   ],
+   "bbox": [
+    780,
+    505,
+    1197,
+    671
+   ],
+   "width": 417,
+   "height": 166,
+   "sha256": "614006ab6c6d274a09ab14b3e1f153f33490d5ee6fe13b5268185d88a624ee4e",
+   "slides": [
+    14
+   ]
+  },
+  {
+   "file": "crops/p138_S2-front.png",
+   "page": 138,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 10,
+   "region": "S2-front",
+   "kind": "strip",
+   "norm": [
+    233,
+    274,
+    359,
+    338
+   ],
+   "bbox": [
+    776,
+    709,
+    1194,
+    875
+   ],
+   "width": 418,
+   "height": 166,
+   "sha256": "95846027ddcfaaa5f8656aa194df5f0cea17d91ed15d2475e28384684dbc672e",
+   "slides": [
+    14
+   ]
+  },
+  {
+   "file": "crops/p138_S3-front.png",
+   "page": 138,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 10,
+   "region": "S3-front",
+   "kind": "strip",
+   "norm": [
+    232,
+    355,
+    357,
+    419
+   ],
+   "bbox": [
+    772,
+    918,
+    1189,
+    1085
+   ],
+   "width": 417,
+   "height": 167,
+   "rotated": -0.31,
+   "pivot": [
+    961.5,
+    1000.5
+   ],
+   "sha256": "240ca25c33439a86b2de41b3b9f8ad424e41caa998d1611df67ff78dce447412",
+   "slides": [
+    14
+   ]
+  },
+  {
+   "file": "crops/p138_S4-front.png",
+   "page": 138,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 10,
+   "region": "S4-front",
+   "kind": "strip",
+   "norm": [
+    236,
+    434,
+    361,
+    498
+   ],
+   "bbox": [
+    785,
+    1124,
+    1202,
+    1290
+   ],
+   "width": 417,
+   "height": 166,
+   "sha256": "b08ec596cea6284e9f908375f4bffad4ce9251c9dbed43587796fd839d5c9635",
+   "slides": [
+    14
+   ]
+  },
+  {
+   "file": "crops/p138_S5-front.png",
+   "page": 138,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 10,
+   "region": "S5-front",
+   "kind": "strip",
+   "norm": [
+    233,
+    513,
+    358,
+    577
+   ],
+   "bbox": [
+    776,
+    1328,
+    1192,
+    1494
+   ],
+   "width": 416,
+   "height": 166,
+   "sha256": "0d11d2dc7ddda17d3790601291955ba29b79b0f1d1fd18e856569bc659f0d6d1",
+   "slides": [
+    14
+   ]
+  },
+  {
+   "file": "crops/p138_S6-front.png",
+   "page": 138,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 10,
+   "region": "S6-front",
+   "kind": "strip",
+   "norm": [
+    224,
+    593,
+    350,
+    657
+   ],
+   "bbox": [
+    747,
+    1536,
+    1164,
+    1701
+   ],
+   "width": 417,
+   "height": 165,
+   "sha256": "8d9c36a8083279d5d73f3a766932857b72bd07813a1e55190edd62adb6a62383",
+   "slides": [
+    14
+   ]
+  },
+  {
+   "file": "crops/p138_S7-front.png",
+   "page": 138,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 10,
+   "region": "S7-front",
+   "kind": "strip",
+   "norm": [
+    238,
+    674,
+    363,
+    738
+   ],
+   "bbox": [
+    791,
+    1745,
+    1208,
+    1910
+   ],
+   "width": 417,
+   "height": 165,
+   "sha256": "e50c2d77868ee45c13bd30faa1f8cf478f2cc7f1cd11675ab67cd9898a724684",
+   "slides": [
+    14
+   ]
+  },
+  {
+   "file": "crops/p138_S8-front.png",
+   "page": 138,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 10,
+   "region": "S8-front",
+   "kind": "strip",
+   "norm": [
+    235,
+    755,
+    360,
+    819
+   ],
+   "bbox": [
+    783,
+    1954,
+    1198,
+    2120
+   ],
+   "width": 415,
+   "height": 166,
+   "sha256": "275839ea0b1a9d22a5f6b9608fcd087ac08e4f4ab54fd894586c6cb818fdaf4a",
+   "slides": [
+    14
+   ]
+  },
+  {
+   "file": "crops/p138_S9-front.png",
+   "page": 138,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 10,
+   "region": "S9-front",
+   "kind": "strip",
+   "norm": [
+    234,
+    834,
+    359,
+    898
+   ],
+   "bbox": [
+    778,
+    2160,
+    1194,
+    2325
+   ],
+   "width": 416,
+   "height": 165,
+   "sha256": "9120c731f3f5dc21b4d9cc6f1e864b5b7904b4962296cca52295e3fc3c5d3903",
+   "slides": [
+    14
+   ]
+  },
+  {
+   "file": "crops/p139_S1-front.png",
+   "page": 139,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 11,
+   "region": "S1-front",
+   "kind": "strip",
+   "norm": [
+    229,
+    189,
+    396,
+    254
+   ],
+   "bbox": [
+    762,
+    490,
+    1319,
+    657
+   ],
+   "width": 557,
+   "height": 167,
+   "rotated": -0.42,
+   "pivot": [
+    1013.0,
+    573.0
+   ],
+   "sha256": "9f3a4e292925b266ce193916a33fca3f04898a0673df9e8c446a24c4e7e56867",
+   "slides": [
+    15
+   ]
+  },
+  {
+   "file": "crops/p139_S2-front.png",
+   "page": 139,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 11,
+   "region": "S2-front",
+   "kind": "strip",
+   "norm": [
+    227,
+    268,
+    395,
+    332
+   ],
+   "bbox": [
+    756,
+    694,
+    1315,
+    861
+   ],
+   "width": 559,
+   "height": 167,
+   "sha256": "db903455f6a4cd9c38aec07a464916f7ab2a7973d81aa2437b196f4d79d66872",
+   "slides": [
+    15
+   ]
+  },
+  {
+   "file": "crops/p139_S3-front.png",
+   "page": 139,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 11,
+   "region": "S3-front",
+   "kind": "strip",
+   "norm": [
+    233,
+    349,
+    403,
+    413
+   ],
+   "bbox": [
+    777,
+    903,
+    1341,
+    1070
+   ],
+   "width": 564,
+   "height": 167,
+   "rotated": -0.27,
+   "pivot": [
+    1033.0,
+    986.0
+   ],
+   "sha256": "67f8f3f6f53ac2ad720bc1d9c18134db9f944880f42e2f265793cd4a739cb698",
+   "slides": [
+    15
+   ]
+  },
+  {
+   "file": "crops/p139_S4-front.png",
+   "page": 139,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 11,
+   "region": "S4-front",
+   "kind": "strip",
+   "norm": [
+    231,
+    428,
+    395,
+    492
+   ],
+   "bbox": [
+    771,
+    1108,
+    1317,
+    1275
+   ],
+   "width": 546,
+   "height": 167,
+   "sha256": "43e5b542c20de2145d2b69f4cdcb1ed957d5c1ddc8ce98259ad3a1c4ae2430a2",
+   "slides": [
+    15
+   ]
+  },
+  {
+   "file": "crops/p139_S5-front.png",
+   "page": 139,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 11,
+   "region": "S5-front",
+   "kind": "strip",
+   "norm": [
+    231,
+    508,
+    399,
+    573
+   ],
+   "bbox": [
+    768,
+    1316,
+    1330,
+    1483
+   ],
+   "width": 562,
+   "height": 167,
+   "sha256": "0e73ff8ab3e8bd5a7c497df904a11ec985112146830abe9daf5780c2e04ba2ce",
+   "slides": [
+    15
+   ]
+  },
+  {
+   "file": "crops/p139_S6-front.png",
+   "page": 139,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 11,
+   "region": "S6-front",
+   "kind": "strip",
+   "norm": [
+    236,
+    590,
+    406,
+    654
+   ],
+   "bbox": [
+    785,
+    1527,
+    1352,
+    1694
+   ],
+   "width": 567,
+   "height": 167,
+   "sha256": "229d470437c087b577dbd515bf2bb0f72b9cc78fda3ce12d77a238b47fa8f753",
+   "slides": [
+    15
+   ]
+  },
+  {
+   "file": "crops/p139_S7-front.png",
+   "page": 139,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 11,
+   "region": "S7-front",
+   "kind": "strip",
+   "norm": [
+    240,
+    669,
+    409,
+    733
+   ],
+   "bbox": [
+    798,
+    1732,
+    1361,
+    1899
+   ],
+   "width": 563,
+   "height": 167,
+   "sha256": "883c65ffdfe44338d1ff86d1786c0ccdeb36a6f08cf67112216a39ab56d796fd",
+   "slides": [
+    15
+   ]
+  },
+  {
+   "file": "crops/p139_S8-front.png",
+   "page": 139,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 11,
+   "region": "S8-front",
+   "kind": "strip",
+   "norm": [
+    249,
+    749,
+    418,
+    814
+   ],
+   "bbox": [
+    829,
+    1940,
+    1394,
+    2107
+   ],
+   "width": 565,
+   "height": 167,
+   "rotated": -0.27,
+   "pivot": [
+    1084.5,
+    2023.5
+   ],
+   "sha256": "ab5daa5a7075675e7928ea098830735f389b7de647c3e811764e748c8cc6a3a3",
+   "slides": [
+    15
+   ]
+  },
+  {
+   "file": "crops/p139_S9-front.png",
+   "page": 139,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 11,
+   "region": "S9-front",
+   "kind": "strip",
+   "norm": [
+    252,
+    831,
+    422,
+    895
+   ],
+   "bbox": [
+    839,
+    2152,
+    1407,
+    2319
+   ],
+   "width": 568,
+   "height": 167,
+   "sha256": "96041a5d47ecfd04f717610f3ff5158f3ab80c98b39d7cc46ff27d391f1f7d47",
+   "slides": [
+    15
+   ]
+  },
+  {
+   "file": "crops/p140_S1-front.png",
+   "page": 140,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 12,
+   "region": "S1-front",
+   "kind": "strip",
+   "norm": [
+    229,
+    191,
+    393,
+    255
+   ],
+   "bbox": [
+    762,
+    494,
+    1311,
+    660
+   ],
+   "width": 549,
+   "height": 166,
+   "sha256": "d4393e19005f0bf5df67cb31c5c8baaa31a1e5142e9877ad3f8f080485d42116",
+   "slides": [
+    15
+   ]
+  },
+  {
+   "file": "crops/p140_S2-front.png",
+   "page": 140,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 12,
+   "region": "S2-front",
+   "kind": "strip",
+   "norm": [
+    233,
+    271,
+    402,
+    335
+   ],
+   "bbox": [
+    776,
+    702,
+    1339,
+    868
+   ],
+   "width": 563,
+   "height": 166,
+   "sha256": "72aaee20d26ce2cf59242e5d1d6423d3872f8138c3a4644125d8168a662973fd",
+   "slides": [
+    15
+   ]
+  },
+  {
+   "file": "crops/p140_S3-front.png",
+   "page": 140,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 12,
+   "region": "S3-front",
+   "kind": "strip",
+   "norm": [
+    236,
+    349,
+    404,
+    414
+   ],
+   "bbox": [
+    788,
+    906,
+    1347,
+    1073
+   ],
+   "width": 559,
+   "height": 167,
+   "sha256": "337674e175e2d80f5115db15a740cf9f29bf526a136bd845d5029b500384eea1",
+   "slides": [
+    15
+   ]
+  },
+  {
+   "file": "crops/p140_S4-front.png",
+   "page": 140,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 12,
+   "region": "S4-front",
+   "kind": "strip",
+   "norm": [
+    233,
+    430,
+    401,
+    494
+   ],
+   "bbox": [
+    777,
+    1115,
+    1338,
+    1281
+   ],
+   "width": 561,
+   "height": 166,
+   "sha256": "e62c3c5f281c18638a911ff80efe9a222224a24fe9ecf6b1d8aebe3ff5a9fdd3",
+   "slides": [
+    15
+   ]
+  },
+  {
+   "file": "crops/p140_S5-front.png",
+   "page": 140,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 12,
+   "region": "S5-front",
+   "kind": "strip",
+   "norm": [
+    232,
+    511,
+    399,
+    575
+   ],
+   "bbox": [
+    772,
+    1324,
+    1330,
+    1491
+   ],
+   "width": 558,
+   "height": 167,
+   "rotated": -0.33,
+   "pivot": [
+    1023.0,
+    1407.0
+   ],
+   "sha256": "ec661486a3794310da0bd46f510ce946a3762e823e40b67dc1e894e109bfc83b",
+   "slides": [
+    15
+   ]
+  },
+  {
+   "file": "crops/p140_S6-front.png",
+   "page": 140,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 12,
+   "region": "S6-front",
+   "kind": "strip",
+   "norm": [
+    234,
+    590,
+    403,
+    654
+   ],
+   "bbox": [
+    781,
+    1530,
+    1343,
+    1696
+   ],
+   "width": 562,
+   "height": 166,
+   "sha256": "47e691d44d7828f27a6416644c5a72a28ba0b6a6b0fdaeee5ca3a8e6ea8a72f3",
+   "slides": [
+    15
+   ]
+  },
+  {
+   "file": "crops/p140_S7-front.png",
+   "page": 140,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 12,
+   "region": "S7-front",
+   "kind": "strip",
+   "norm": [
+    229,
+    669,
+    397,
+    734
+   ],
+   "bbox": [
+    763,
+    1736,
+    1325,
+    1904
+   ],
+   "width": 562,
+   "height": 168,
+   "sha256": "5d3b29c6d79f44eee581f6852a409d67109e94cfc16667c3ef258d5a4a4ffb60",
+   "slides": [
+    15
+   ]
+  },
+  {
+   "file": "crops/p140_S8-front.png",
+   "page": 140,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 12,
+   "region": "S8-front",
+   "kind": "strip",
+   "norm": [
+    231,
+    751,
+    400,
+    816
+   ],
+   "bbox": [
+    770,
+    1948,
+    1334,
+    2115
+   ],
+   "width": 564,
+   "height": 167,
+   "rotated": -0.36,
+   "pivot": [
+    1025.5,
+    2031.5
+   ],
+   "sha256": "8a4939be3e85501b5ab794c546f5066e5779a2a5b4772a1d3914a1d3ad99e8f5",
+   "slides": [
+    15
+   ]
+  },
+  {
+   "file": "crops/p140_S9-front.png",
+   "page": 140,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 12,
+   "region": "S9-front",
+   "kind": "strip",
+   "norm": [
+    223,
+    833,
+    392,
+    897
+   ],
+   "bbox": [
+    745,
+    2159,
+    1307,
+    2325
+   ],
+   "width": 562,
+   "height": 166,
+   "rotated": -0.38,
+   "pivot": [
+    999.0,
+    2242.0
+   ],
+   "sha256": "b3a7120788a446c6811891f11f987e2aa0ab2f030a400d01d400ec3dae5e109f",
+   "slides": [
+    15
+   ]
+  },
+  {
+   "file": "crops/p141_S1-front.png",
+   "page": 141,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 13,
+   "region": "S1-front",
+   "kind": "strip",
+   "norm": [
+    240,
+    196,
+    364,
+    260
+   ],
+   "bbox": [
+    798,
+    508,
+    1212,
+    674
+   ],
+   "width": 414,
+   "height": 166,
+   "sha256": "4e903006d3f809fec357c3e5f38ad80e6c8b48d99bba6b26ea4569236f0bfe74",
+   "slides": [
+    16
+   ]
+  },
+  {
+   "file": "crops/p141_S2-front.png",
+   "page": 141,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 13,
+   "region": "S2-front",
+   "kind": "strip",
+   "norm": [
+    237,
+    273,
+    361,
+    337
+   ],
+   "bbox": [
+    788,
+    708,
+    1202,
+    874
+   ],
+   "width": 414,
+   "height": 166,
+   "sha256": "fe0413dd9501faaf0e5993400dd3eaf6ce394d945b7102fec561530eacbae498",
+   "slides": [
+    16
+   ]
+  },
+  {
+   "file": "crops/p141_S3-front.png",
+   "page": 141,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 13,
+   "region": "S3-front",
+   "kind": "strip",
+   "norm": [
+    232,
+    354,
+    356,
+    418
+   ],
+   "bbox": [
+    773,
+    916,
+    1186,
+    1083
+   ],
+   "width": 413,
+   "height": 167,
+   "sha256": "065db638fea078126f642a649b22cb32c205cc39a64abbf7f7319e1ea2d39752",
+   "slides": [
+    16
+   ]
+  },
+  {
+   "file": "crops/p141_S4-front.png",
+   "page": 141,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 13,
+   "region": "S4-front",
+   "kind": "strip",
+   "norm": [
+    237,
+    434,
+    361,
+    498
+   ],
+   "bbox": [
+    790,
+    1123,
+    1203,
+    1290
+   ],
+   "width": 413,
+   "height": 167,
+   "sha256": "5d159282cb7583cbb900a68baa5aca2a5c2d2b875a272d7fb68879e6de2cd2f6",
+   "slides": [
+    16
+   ]
+  },
+  {
+   "file": "crops/p141_S5-front.png",
+   "page": 141,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 13,
+   "region": "S5-front",
+   "kind": "strip",
+   "norm": [
+    231,
+    513,
+    355,
+    577
+   ],
+   "bbox": [
+    771,
+    1329,
+    1184,
+    1495
+   ],
+   "width": 413,
+   "height": 166,
+   "sha256": "002e9fe24d9d8ec10a4bec2bc7d9e1b8bc90876b00ddc64dab3818f9f98b982b",
+   "slides": [
+    16
+   ]
+  },
+  {
+   "file": "crops/p141_S6-front.png",
+   "page": 141,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 13,
+   "region": "S6-front",
+   "kind": "strip",
+   "norm": [
+    238,
+    593,
+    362,
+    658
+   ],
+   "bbox": [
+    794,
+    1537,
+    1206,
+    1703
+   ],
+   "width": 412,
+   "height": 166,
+   "sha256": "4f2d21129fcf53cdd0f581e2f5b690665d8c5e2f777a93c37d94556e90d5963a",
+   "slides": [
+    16
+   ]
+  },
+  {
+   "file": "crops/p141_S7-front.png",
+   "page": 141,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 13,
+   "region": "S7-front",
+   "kind": "strip",
+   "norm": [
+    240,
+    666,
+    364,
+    730
+   ],
+   "bbox": [
+    798,
+    1724,
+    1213,
+    1890
+   ],
+   "width": 415,
+   "height": 166,
+   "sha256": "2d85096936bc195631ac8ee0d43e2adc225ed327b2c300e42e95586408f84504",
+   "slides": [
+    16
+   ]
+  },
+  {
+   "file": "crops/p141_S8-front.png",
+   "page": 141,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 13,
+   "region": "S8-front",
+   "kind": "strip",
+   "norm": [
+    235,
+    759,
+    359,
+    823
+   ],
+   "bbox": [
+    784,
+    1965,
+    1197,
+    2131
+   ],
+   "width": 413,
+   "height": 166,
+   "sha256": "1e2f366ce531296af952e9a7f6130fd54b5383e98aa26e71d52f559dab9b1efd",
+   "slides": [
+    16
+   ]
+  },
+  {
+   "file": "crops/p141_S9-front.png",
+   "page": 141,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 13,
+   "region": "S9-front",
+   "kind": "strip",
+   "norm": [
+    240,
+    834,
+    364,
+    898
+   ],
+   "bbox": [
+    798,
+    2161,
+    1213,
+    2327
+   ],
+   "width": 415,
+   "height": 166,
+   "sha256": "2779823f6ea57199ac091b4282a41b717fb4a3553dd0e70a7ad7e7c65f417cc0",
+   "slides": [
+    16
+   ]
+  },
+  {
+   "file": "crops/p142_S1-front.png",
+   "page": 142,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 14,
+   "region": "S1-front",
+   "kind": "strip",
+   "norm": [
+    236,
+    195,
+    361,
+    259
+   ],
+   "bbox": [
+    788,
+    506,
+    1203,
+    672
+   ],
+   "width": 415,
+   "height": 166,
+   "sha256": "65ba487e8b8124a19a92998d4fbfbe4eac526403684304c6c8c1aa4e356ba7d2",
+   "slides": [
+    16
+   ]
+  },
+  {
+   "file": "crops/p142_S10-front.png",
+   "page": 142,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 14,
+   "region": "S10-front",
+   "kind": "strip",
+   "norm": [
+    240,
+    833,
+    366,
+    896
+   ],
+   "bbox": [
+    802,
+    2163,
+    1220,
+    2329
+   ],
+   "width": 418,
+   "height": 166,
+   "sha256": "d84d561155c40c112854ccb203dd57ea91221e87a60b7a3914ea0a83656db666",
+   "slides": [
+    16
+   ]
+  },
+  {
+   "file": "crops/p142_S2-front.png",
+   "page": 142,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 14,
+   "region": "S2-front",
+   "kind": "strip",
+   "norm": [
+    234,
+    275,
+    359,
+    339
+   ],
+   "bbox": [
+    782,
+    715,
+    1197,
+    881
+   ],
+   "width": 415,
+   "height": 166,
+   "sha256": "602baebeccf1428b70c9bdbeef55ce955980924f5c8ea880f42e94a79115c626",
+   "slides": [
+    16
+   ]
+  },
+  {
+   "file": "crops/p142_S3-front.png",
+   "page": 142,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 14,
+   "region": "S3-front",
+   "kind": "strip",
+   "norm": [
+    241,
+    353,
+    364,
+    417
+   ],
+   "bbox": [
+    804,
+    917,
+    1215,
+    1083
+   ],
+   "width": 411,
+   "height": 166,
+   "sha256": "0793ffc3fa802dcd90d71fc8389f30c161133a6a2169d0d61e4237a89eb78820",
+   "slides": [
+    16
+   ]
+  },
+  {
+   "file": "crops/p142_S4-front.png",
+   "page": 142,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 14,
+   "region": "S4-front",
+   "kind": "strip",
+   "norm": [
+    592,
+    354,
+    717,
+    418
+   ],
+   "bbox": [
+    1975,
+    919,
+    2391,
+    1085
+   ],
+   "width": 416,
+   "height": 166,
+   "sha256": "ce54264f3d88ca03303b38c7eab31f8ff86896aa61818d4d7ae68645f71096d3",
+   "slides": [
+    16
+   ]
+  },
+  {
+   "file": "crops/p142_S5-front.png",
+   "page": 142,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 14,
+   "region": "S5-front",
+   "kind": "strip",
+   "norm": [
+    239,
+    435,
+    364,
+    498
+   ],
+   "bbox": [
+    798,
+    1129,
+    1214,
+    1294
+   ],
+   "width": 416,
+   "height": 165,
+   "sha256": "02c8ec6dee1d5bee4867e33e595aafbf82f8125e9988c0a059ca03e826d486f8",
+   "slides": [
+    16
+   ]
+  },
+  {
+   "file": "crops/p142_S6-front.png",
+   "page": 142,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 14,
+   "region": "S6-front",
+   "kind": "strip",
+   "norm": [
+    239,
+    514,
+    364,
+    578
+   ],
+   "bbox": [
+    798,
+    1336,
+    1214,
+    1501
+   ],
+   "width": 416,
+   "height": 165,
+   "sha256": "f473bd44072a0503f5f86e11a331671fd4112b542ccea581b358db1714c0bb78",
+   "slides": [
+    16
+   ]
+  },
+  {
+   "file": "crops/p142_S7-front.png",
+   "page": 142,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 14,
+   "region": "S7-front",
+   "kind": "strip",
+   "norm": [
+    231,
+    593,
+    356,
+    657
+   ],
+   "bbox": [
+    771,
+    1541,
+    1189,
+    1707
+   ],
+   "width": 418,
+   "height": 166,
+   "sha256": "2e1bf9a1fc4e8046bee9559fe306c686a67f7b66523bcdc83106117d6e2cb961",
+   "slides": [
+    16
+   ]
+  },
+  {
+   "file": "crops/p142_S8-front.png",
+   "page": 142,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 14,
+   "region": "S8-front",
+   "kind": "strip",
+   "norm": [
+    238,
+    674,
+    363,
+    737
+   ],
+   "bbox": [
+    794,
+    1750,
+    1211,
+    1915
+   ],
+   "width": 417,
+   "height": 165,
+   "sha256": "97fd9d8c3fed1e83bfc30dd1879d3978558427e5a8043fde12b66dd3e922df0f",
+   "slides": [
+    16
+   ]
+  },
+  {
+   "file": "crops/p142_S9-front.png",
+   "page": 142,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 14,
+   "region": "S9-front",
+   "kind": "strip",
+   "norm": [
+    236,
+    752,
+    361,
+    816
+   ],
+   "bbox": [
+    787,
+    1953,
+    1205,
+    2119
+   ],
+   "width": 418,
+   "height": 166,
+   "sha256": "a908435274765203cd7cb4a0ba975291d0dad0f344285c8336874403c0d35de3",
+   "slides": [
+    16
+   ]
+  },
+  {
+   "file": "crops/p143_S1-front.png",
+   "page": 143,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 15,
+   "region": "S1-front",
+   "kind": "strip",
+   "norm": [
+    230,
+    190,
+    397,
+    254
+   ],
+   "bbox": [
+    768,
+    494,
+    1326,
+    661
+   ],
+   "width": 558,
+   "height": 167,
+   "sha256": "d4fcec9550439263a3d36ac82b23e6ad4d25c1f9df9386c44a1c8cbe7ad50bc2",
+   "slides": [
+    17
+   ]
+  },
+  {
+   "file": "crops/p143_S2-front.png",
+   "page": 143,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 15,
+   "region": "S2-front",
+   "kind": "strip",
+   "norm": [
+    226,
+    268,
+    396,
+    333
+   ],
+   "bbox": [
+    754,
+    697,
+    1320,
+    865
+   ],
+   "width": 566,
+   "height": 168,
+   "sha256": "983a93852b288a4f18f9435917945cae1424b83edb0986d23362e80469e043ea",
+   "slides": [
+    17
+   ]
+  },
+  {
+   "file": "crops/p143_S3-front.png",
+   "page": 143,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 15,
+   "region": "S3-front",
+   "kind": "strip",
+   "norm": [
+    233,
+    350,
+    400,
+    414
+   ],
+   "bbox": [
+    779,
+    909,
+    1335,
+    1075
+   ],
+   "width": 556,
+   "height": 166,
+   "sha256": "9ee1b5978408169b555d7e60d874056c672e46310d7d066e2aa7394f5412abe6",
+   "slides": [
+    17
+   ]
+  },
+  {
+   "file": "crops/p143_S4-front.png",
+   "page": 143,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 15,
+   "region": "S4-front",
+   "kind": "strip",
+   "norm": [
+    231,
+    430,
+    401,
+    494
+   ],
+   "bbox": [
+    771,
+    1116,
+    1337,
+    1283
+   ],
+   "width": 566,
+   "height": 167,
+   "sha256": "f51123a786c28d3a83194e06a4aacbf6b6294eee2f05fb7c858e8deaaed0d806",
+   "slides": [
+    17
+   ]
+  },
+  {
+   "file": "crops/p143_S5-front.png",
+   "page": 143,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 15,
+   "region": "S5-front",
+   "kind": "strip",
+   "norm": [
+    234,
+    510,
+    401,
+    574
+   ],
+   "bbox": [
+    780,
+    1326,
+    1338,
+    1492
+   ],
+   "width": 558,
+   "height": 166,
+   "rotated": -0.43,
+   "pivot": [
+    1032.5,
+    1409.0
+   ],
+   "sha256": "8427c2d61f3f5a9a1127daf64c864eb60a21a5852f2e0ef07e5372d8b786f167",
+   "slides": [
+    17
+   ]
+  },
+  {
+   "file": "crops/p143_S6-front.png",
+   "page": 143,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 15,
+   "region": "S6-front",
+   "kind": "strip",
+   "norm": [
+    233,
+    589,
+    402,
+    653
+   ],
+   "bbox": [
+    776,
+    1531,
+    1342,
+    1697
+   ],
+   "width": 566,
+   "height": 166,
+   "rotated": -0.45,
+   "pivot": [
+    1032.0,
+    1614.0
+   ],
+   "sha256": "ccda1256745dd456a22cfdd527b0dd47cfa8aaa6a642547ec5621f77912aa804",
+   "slides": [
+    17
+   ]
+  },
+  {
+   "file": "crops/p143_S7-front.png",
+   "page": 143,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 15,
+   "region": "S7-front",
+   "kind": "strip",
+   "norm": [
+    235,
+    671,
+    403,
+    734
+   ],
+   "bbox": [
+    784,
+    1742,
+    1345,
+    1908
+   ],
+   "width": 561,
+   "height": 166,
+   "sha256": "8cd4acaf6f5105912c87698161ad2756457d84c1bb80e17494672f435a29cb86",
+   "slides": [
+    17
+   ]
+  },
+  {
+   "file": "crops/p143_S8-front.png",
+   "page": 143,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 15,
+   "region": "S8-front",
+   "kind": "strip",
+   "norm": [
+    232,
+    750,
+    402,
+    814
+   ],
+   "bbox": [
+    774,
+    1948,
+    1341,
+    2114
+   ],
+   "width": 567,
+   "height": 166,
+   "rotated": -0.45,
+   "pivot": [
+    1031.5,
+    2031.5
+   ],
+   "sha256": "d0784d51e6273d73c14f22c004ab9d31836ccd25b4e14e83c3975c62a9b29544",
+   "slides": [
+    17
+   ]
+  },
+  {
+   "file": "crops/p143_S9-front.png",
+   "page": 143,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 15,
+   "region": "S9-front",
+   "kind": "strip",
+   "norm": [
+    245,
+    829,
+    413,
+    893
+   ],
+   "bbox": [
+    816,
+    2154,
+    1377,
+    2321
+   ],
+   "width": 561,
+   "height": 167,
+   "sha256": "abfe32da8a43ff489117f41d4551310d5c9d70367426748c6c0ef7b6959a1a57",
+   "slides": [
+    17
+   ]
+  },
+  {
+   "file": "crops/p144_S1-front.png",
+   "page": 144,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 16,
+   "region": "S1-front",
+   "kind": "strip",
+   "norm": [
+    229,
+    189,
+    399,
+    253
+   ],
+   "bbox": [
+    760,
+    486,
+    1326,
+    653
+   ],
+   "width": 566,
+   "height": 167,
+   "rotated": -0.38,
+   "pivot": [
+    1016.0,
+    569.5
+   ],
+   "sha256": "806b865caf00a34fcb51c7216e64074aec9b1df3f76e492d72f0bc7157578098",
+   "slides": [
+    17
+   ]
+  },
+  {
+   "file": "crops/p144_S2-front.png",
+   "page": 144,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 16,
+   "region": "S2-front",
+   "kind": "strip",
+   "norm": [
+    231,
+    267,
+    399,
+    331
+   ],
+   "bbox": [
+    766,
+    687,
+    1324,
+    854
+   ],
+   "width": 558,
+   "height": 167,
+   "rotated": -0.42,
+   "pivot": [
+    1020.0,
+    770.5
+   ],
+   "sha256": "d8bf2add15466ded547b0def017675a54c2b5840ce57e4cf2c93979ee9faa2f2",
+   "slides": [
+    17
+   ]
+  },
+  {
+   "file": "crops/p144_S3-front.png",
+   "page": 144,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 16,
+   "region": "S3-front",
+   "kind": "strip",
+   "norm": [
+    229,
+    347,
+    397,
+    412
+   ],
+   "bbox": [
+    761,
+    895,
+    1319,
+    1061
+   ],
+   "width": 558,
+   "height": 166,
+   "sha256": "19692673d5a0fe7ccb46336b37e8ebd8b33c10110efddfcccfc6e76858b9aa6d",
+   "slides": [
+    17
+   ]
+  },
+  {
+   "file": "crops/p144_S4-front.png",
+   "page": 144,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 16,
+   "region": "S4-front",
+   "kind": "strip",
+   "norm": [
+    230,
+    428,
+    399,
+    492
+   ],
+   "bbox": [
+    764,
+    1103,
+    1326,
+    1269
+   ],
+   "width": 562,
+   "height": 166,
+   "rotated": -0.26,
+   "pivot": [
+    1018.0,
+    1186.5
+   ],
+   "sha256": "4a1bd392aac89acbd8bc2701e3680c98dcd9de17867d06012b2f599f171db7b4",
+   "slides": [
+    17
+   ]
+  },
+  {
+   "file": "crops/p144_S5-front.png",
+   "page": 144,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 16,
+   "region": "S5-front",
+   "kind": "strip",
+   "norm": [
+    231,
+    507,
+    400,
+    572
+   ],
+   "bbox": [
+    768,
+    1307,
+    1327,
+    1474
+   ],
+   "width": 559,
+   "height": 167,
+   "sha256": "5e15c5895a8f886642c418ca96202d5dfabce88182570481375d700d8d6b0c8c",
+   "slides": [
+    17
+   ]
+  },
+  {
+   "file": "crops/p144_S6-front.png",
+   "page": 144,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 16,
+   "region": "S6-front",
+   "kind": "strip",
+   "norm": [
+    230,
+    588,
+    400,
+    653
+   ],
+   "bbox": [
+    765,
+    1516,
+    1327,
+    1682
+   ],
+   "width": 562,
+   "height": 166,
+   "sha256": "c2d453ccc3306ffc7b9a30526937f96fc32b0bf20eff22f082b0fcbd013e7946",
+   "slides": [
+    17
+   ]
+  },
+  {
+   "file": "crops/p144_S7-front.png",
+   "page": 144,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 16,
+   "region": "S7-front",
+   "kind": "strip",
+   "norm": [
+    234,
+    669,
+    403,
+    734
+   ],
+   "bbox": [
+    777,
+    1725,
+    1337,
+    1891
+   ],
+   "width": 560,
+   "height": 166,
+   "sha256": "611945b170f5d50a70867db9ff3e4c809f1f3422231919cab2af7efe61fdb393",
+   "slides": [
+    17
+   ]
+  },
+  {
+   "file": "crops/p144_S8-front.png",
+   "page": 144,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 16,
+   "region": "S8-front",
+   "kind": "strip",
+   "norm": [
+    231,
+    749,
+    400,
+    815
+   ],
+   "bbox": [
+    767,
+    1931,
+    1330,
+    2099
+   ],
+   "width": 563,
+   "height": 168,
+   "sha256": "ffa3797e766d19ef82fe0f08bd85dfe03916c9d725255038730334dc258ff8e4",
+   "slides": [
+    17
+   ]
+  },
+  {
+   "file": "crops/p144_S9-front.png",
+   "page": 144,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 16,
+   "region": "S9-front",
+   "kind": "strip",
+   "norm": [
+    227,
+    829,
+    393,
+    894
+   ],
+   "bbox": [
+    754,
+    2137,
+    1304,
+    2304
+   ],
+   "width": 550,
+   "height": 167,
+   "rotated": -0.34,
+   "pivot": [
+    1000.5,
+    2220.5
+   ],
+   "sha256": "69938db07b061fceecb5d57af48ec8dd033557e8243c81e69879030e8bbaa3cb",
+   "slides": [
+    17
+   ]
+  },
+  {
+   "file": "crops/p145_S1-front.png",
+   "page": 145,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 17,
+   "region": "S1-front",
+   "kind": "strip",
+   "norm": [
+    238,
+    194,
+    362,
+    258
+   ],
+   "bbox": [
+    792,
+    502,
+    1206,
+    668
+   ],
+   "width": 414,
+   "height": 166,
+   "sha256": "4e6b6f68d25469445bde58b8c5560b20b18d1fe79a4e9922549ac1e696191c35",
+   "slides": [
+    18
+   ]
+  },
+  {
+   "file": "crops/p145_S2-front.png",
+   "page": 145,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 17,
+   "region": "S2-front",
+   "kind": "strip",
+   "norm": [
+    236,
+    272,
+    361,
+    336
+   ],
+   "bbox": [
+    787,
+    705,
+    1201,
+    871
+   ],
+   "width": 414,
+   "height": 166,
+   "sha256": "d5de3bbc3fd1ccd22349958a4971316868dc4cc6b227920fa6f40eab0fd502bf",
+   "slides": [
+    18
+   ]
+  },
+  {
+   "file": "crops/p145_S3-front.png",
+   "page": 145,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 17,
+   "region": "S3-front",
+   "kind": "strip",
+   "norm": [
+    234,
+    354,
+    359,
+    418
+   ],
+   "bbox": [
+    780,
+    917,
+    1194,
+    1082
+   ],
+   "width": 414,
+   "height": 165,
+   "sha256": "c702517f2aacf1a5e0ab2d8ab95b3cec478bfbd09681e605e7283099d25d3efd",
+   "slides": [
+    18
+   ]
+  },
+  {
+   "file": "crops/p145_S4-front.png",
+   "page": 145,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 17,
+   "region": "S4-front",
+   "kind": "strip",
+   "norm": [
+    235,
+    433,
+    359,
+    497
+   ],
+   "bbox": [
+    783,
+    1120,
+    1196,
+    1286
+   ],
+   "width": 413,
+   "height": 166,
+   "sha256": "d615306a8167b362bd51333d0f00d9fa15228fa1028bec225b1d14663e24994a",
+   "slides": [
+    18
+   ]
+  },
+  {
+   "file": "crops/p145_S5-front.png",
+   "page": 145,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 17,
+   "region": "S5-front",
+   "kind": "strip",
+   "norm": [
+    238,
+    514,
+    362,
+    578
+   ],
+   "bbox": [
+    791,
+    1331,
+    1205,
+    1496
+   ],
+   "width": 414,
+   "height": 165,
+   "sha256": "d12b8d656ff590c5d84434ae46734160b925732d1893b8eb454ae43c7210bb76",
+   "slides": [
+    18
+   ]
+  },
+  {
+   "file": "crops/p145_S6-front.png",
+   "page": 145,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 17,
+   "region": "S6-front",
+   "kind": "strip",
+   "norm": [
+    235,
+    595,
+    360,
+    659
+   ],
+   "bbox": [
+    784,
+    1540,
+    1200,
+    1705
+   ],
+   "width": 416,
+   "height": 165,
+   "sha256": "a1174dada93accb6c18dc9cfacd1b22991c1dd49cb9f376677b043afbfcdda76",
+   "slides": [
+    18
+   ]
+  },
+  {
+   "file": "crops/p145_S7-front.png",
+   "page": 145,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 17,
+   "region": "S7-front",
+   "kind": "strip",
+   "norm": [
+    238,
+    673,
+    363,
+    737
+   ],
+   "bbox": [
+    794,
+    1743,
+    1209,
+    1908
+   ],
+   "width": 415,
+   "height": 165,
+   "sha256": "9b7781cc885d916046f04480a24b1b1a79f2e3d38c31ded930360ab713055832",
+   "slides": [
+    18
+   ]
+  },
+  {
+   "file": "crops/p145_S8-front.png",
+   "page": 145,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 17,
+   "region": "S8-front",
+   "kind": "strip",
+   "norm": [
+    238,
+    754,
+    363,
+    818
+   ],
+   "bbox": [
+    794,
+    1951,
+    1210,
+    2117
+   ],
+   "width": 416,
+   "height": 166,
+   "sha256": "b839092dac0a3d0aff5f7400f7e907b096d69543748b334947e0cebb026cc148",
+   "slides": [
+    18
+   ]
+  },
+  {
+   "file": "crops/p145_S9-front.png",
+   "page": 145,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 17,
+   "region": "S9-front",
+   "kind": "strip",
+   "norm": [
+    244,
+    833,
+    368,
+    897
+   ],
+   "bbox": [
+    811,
+    2157,
+    1227,
+    2323
+   ],
+   "width": 416,
+   "height": 166,
+   "sha256": "cde57fca616956a940f751af5bde561dab9f54d1532a81771e4e2d3670cbd718",
+   "slides": [
+    18
+   ]
+  },
+  {
+   "file": "crops/p146_S1-front.png",
+   "page": 146,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 18,
+   "region": "S1-front",
+   "kind": "strip",
+   "norm": [
+    238,
+    194,
+    361,
+    258
+   ],
+   "bbox": [
+    792,
+    503,
+    1204,
+    668
+   ],
+   "width": 412,
+   "height": 165,
+   "sha256": "ef9ff2e5d9d80a13826c6b9db6f31e74347738a3bae7192d63c7c269d7f28ee9",
+   "slides": [
+    18
+   ]
+  },
+  {
+   "file": "crops/p146_S2-front.png",
+   "page": 146,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 18,
+   "region": "S2-front",
+   "kind": "strip",
+   "norm": [
+    235,
+    273,
+    359,
+    337
+   ],
+   "bbox": [
+    783,
+    709,
+    1197,
+    875
+   ],
+   "width": 414,
+   "height": 166,
+   "sha256": "89ace6907a675bab754e292066b20e5d923ca42305c40080070375998b776263",
+   "slides": [
+    18
+   ]
+  },
+  {
+   "file": "crops/p146_S3-front.png",
+   "page": 146,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 18,
+   "region": "S3-front",
+   "kind": "strip",
+   "norm": [
+    241,
+    352,
+    365,
+    417
+   ],
+   "bbox": [
+    804,
+    914,
+    1218,
+    1080
+   ],
+   "width": 414,
+   "height": 166,
+   "sha256": "8344b191cca23723b695bc45a407348566cd0695baa6688107c216d52b2face2",
+   "slides": [
+    18
+   ]
+  },
+  {
+   "file": "crops/p146_S4-front.png",
+   "page": 146,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 18,
+   "region": "S4-front",
+   "kind": "strip",
+   "norm": [
+    242,
+    433,
+    366,
+    497
+   ],
+   "bbox": [
+    806,
+    1124,
+    1221,
+    1289
+   ],
+   "width": 415,
+   "height": 165,
+   "sha256": "329a057bb40e7fb18d1a1a7bc579c9daea07d35a134768df5107258feb821434",
+   "slides": [
+    18
+   ]
+  },
+  {
+   "file": "crops/p146_S5-front.png",
+   "page": 146,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 18,
+   "region": "S5-front",
+   "kind": "strip",
+   "norm": [
+    240,
+    513,
+    365,
+    577
+   ],
+   "bbox": [
+    801,
+    1331,
+    1217,
+    1496
+   ],
+   "width": 416,
+   "height": 165,
+   "sha256": "b9996d46627f57f837bd9136523865a53e2a8762f16c2710ec58484992314fdb",
+   "slides": [
+    18
+   ]
+  },
+  {
+   "file": "crops/p146_S6-front.png",
+   "page": 146,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 18,
+   "region": "S6-front",
+   "kind": "strip",
+   "norm": [
+    240,
+    594,
+    365,
+    657
+   ],
+   "bbox": [
+    801,
+    1539,
+    1217,
+    1704
+   ],
+   "width": 416,
+   "height": 165,
+   "sha256": "b438d850fd47db0c677f917a72ce666d6276090ad9d6c8e84fe6982d6dc2f788",
+   "slides": [
+    18
+   ]
+  },
+  {
+   "file": "crops/p146_S7-front.png",
+   "page": 146,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 18,
+   "region": "S7-front",
+   "kind": "strip",
+   "norm": [
+    239,
+    672,
+    364,
+    735
+   ],
+   "bbox": [
+    798,
+    1742,
+    1214,
+    1907
+   ],
+   "width": 416,
+   "height": 165,
+   "sha256": "680ebc3fb13ce0dbf7df1362e718eef0acc1b3cf8e8e625cf840d0c403a3e72f",
+   "slides": [
+    18
+   ]
+  },
+  {
+   "file": "crops/p146_S8-front.png",
+   "page": 146,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 18,
+   "region": "S8-front",
+   "kind": "strip",
+   "norm": [
+    237,
+    753,
+    362,
+    816
+   ],
+   "bbox": [
+    790,
+    1952,
+    1207,
+    2117
+   ],
+   "width": 417,
+   "height": 165,
+   "sha256": "fb987e5fd952449a1b57b986aa688e88886a7431cafa0143f7090e149e325d4a",
+   "slides": [
+    18
+   ]
+  },
+  {
+   "file": "crops/p146_S9-front.png",
+   "page": 146,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 18,
+   "region": "S9-front",
+   "kind": "strip",
+   "norm": [
+    242,
+    833,
+    367,
+    896
+   ],
+   "bbox": [
+    807,
+    2159,
+    1224,
+    2324
+   ],
+   "width": 417,
+   "height": 165,
+   "sha256": "c6750150fae6b7291dbad8345fda64bd9af1cb9a1d02aa15edf4f2cc8ec1044d",
+   "slides": [
+    18
+   ]
+  },
+  {
+   "file": "crops/p147_S1-front.png",
+   "page": 147,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 19,
+   "region": "S1-front",
+   "kind": "strip",
+   "norm": [
+    231,
+    192,
+    400,
+    256
+   ],
+   "bbox": [
+    772,
+    499,
+    1336,
+    665
+   ],
+   "width": 564,
+   "height": 166,
+   "sha256": "49a49979340f896bae28217b6eb0b6848810aacf2efce87bc343970a14720377",
+   "slides": [
+    19
+   ]
+  },
+  {
+   "file": "crops/p147_S2-front.png",
+   "page": 147,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 19,
+   "region": "S2-front",
+   "kind": "strip",
+   "norm": [
+    230,
+    271,
+    398,
+    335
+   ],
+   "bbox": [
+    768,
+    704,
+    1329,
+    870
+   ],
+   "width": 561,
+   "height": 166,
+   "sha256": "4e52798edff47bb641d2d43ad66539619bfed96e09f094d43258b6e6dc3d314b",
+   "slides": [
+    19
+   ]
+  },
+  {
+   "file": "crops/p147_S3-front.png",
+   "page": 147,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 19,
+   "region": "S3-front",
+   "kind": "strip",
+   "norm": [
+    230,
+    351,
+    399,
+    415
+   ],
+   "bbox": [
+    766,
+    912,
+    1331,
+    1078
+   ],
+   "width": 565,
+   "height": 166,
+   "sha256": "66c57b4b36a41299adf84f9ab8eaef36907d1bfa65bbcd636c45911572c95e02",
+   "slides": [
+    19
+   ]
+  },
+  {
+   "file": "crops/p147_S4-front.png",
+   "page": 147,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 19,
+   "region": "S4-front",
+   "kind": "strip",
+   "norm": [
+    238,
+    430,
+    405,
+    493
+   ],
+   "bbox": [
+    793,
+    1116,
+    1353,
+    1282
+   ],
+   "width": 560,
+   "height": 166,
+   "sha256": "7674bd87b7a261ba3fad1bc93d516ec6bd7b8bc54fa4dc55c5eb753e131fc78e",
+   "slides": [
+    19
+   ]
+  },
+  {
+   "file": "crops/p147_S5-front.png",
+   "page": 147,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 19,
+   "region": "S5-front",
+   "kind": "strip",
+   "norm": [
+    230,
+    511,
+    398,
+    575
+   ],
+   "bbox": [
+    767,
+    1328,
+    1329,
+    1494
+   ],
+   "width": 562,
+   "height": 166,
+   "sha256": "5467df575d3ae5ebd161606ee254eac61b29539f7ca19b319879b519a99a4bde",
+   "slides": [
+    19
+   ]
+  },
+  {
+   "file": "crops/p147_S6-front.png",
+   "page": 147,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 19,
+   "region": "S6-front",
+   "kind": "strip",
+   "norm": [
+    231,
+    590,
+    401,
+    654
+   ],
+   "bbox": [
+    770,
+    1532,
+    1338,
+    1699
+   ],
+   "width": 568,
+   "height": 167,
+   "sha256": "975c53e4eadfaa2f124b31abab13a51eaf51bca4e9d6f012013bfb7499fbeeb2",
+   "slides": [
+    19
+   ]
+  },
+  {
+   "file": "crops/p147_S7-front.png",
+   "page": 147,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 19,
+   "region": "S7-front",
+   "kind": "strip",
+   "norm": [
+    243,
+    668,
+    412,
+    732
+   ],
+   "bbox": [
+    812,
+    1735,
+    1374,
+    1902
+   ],
+   "width": 562,
+   "height": 167,
+   "rotated": -0.34,
+   "pivot": [
+    1066.0,
+    1818.5
+   ],
+   "sha256": "27e6ca2a742537a958afdcffecb9a6a1f6b3d96d37e609c61a7ebc99892adaf3",
+   "slides": [
+    19
+   ]
+  },
+  {
+   "file": "crops/p147_S8-front.png",
+   "page": 147,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 19,
+   "region": "S8-front",
+   "kind": "strip",
+   "norm": [
+    242,
+    749,
+    413,
+    814
+   ],
+   "bbox": [
+    809,
+    1947,
+    1377,
+    2114
+   ],
+   "width": 568,
+   "height": 167,
+   "rotated": -0.26,
+   "pivot": [
+    1065.0,
+    2030.5
+   ],
+   "sha256": "00799d54e880e86806a25ca7ef005bff69f9ce04a4dc000f1f87bc1d79b425a9",
+   "slides": [
+    19
+   ]
+  },
+  {
+   "file": "crops/p147_S9-front.png",
+   "page": 147,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 19,
+   "region": "S9-front",
+   "kind": "strip",
+   "norm": [
+    232,
+    829,
+    400,
+    893
+   ],
+   "bbox": [
+    774,
+    2154,
+    1336,
+    2320
+   ],
+   "width": 562,
+   "height": 166,
+   "sha256": "4e0672aedcccffa2123488b71517d31d80a7509defcdee493377a7ae82948676",
+   "slides": [
+    19
+   ]
+  },
+  {
+   "file": "crops/p148_S1-front.png",
+   "page": 148,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 20,
+   "region": "S1-front",
+   "kind": "strip",
+   "norm": [
+    234,
+    198,
+    401,
+    260
+   ],
+   "bbox": [
+    788,
+    520,
+    1347,
+    685
+   ],
+   "width": 559,
+   "height": 165,
+   "rotated": -0.44,
+   "pivot": [
+    1040.5,
+    603.0
+   ],
+   "sha256": "0dd03c90ce9aec2a35c934623acab16732209ad55d7b3a68096c9801a050f246",
+   "slides": [
+    19
+   ]
+  },
+  {
+   "file": "crops/p148_S2-front.png",
+   "page": 148,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 20,
+   "region": "S2-front",
+   "kind": "strip",
+   "norm": [
+    238,
+    273,
+    406,
+    337
+   ],
+   "bbox": [
+    799,
+    719,
+    1364,
+    886
+   ],
+   "width": 565,
+   "height": 167,
+   "sha256": "134ab39fce281f8c124448476b24e29b667dfd47e9de80be31367ce6b905f617",
+   "slides": [
+    19
+   ]
+  },
+  {
+   "file": "crops/p148_S3-front.png",
+   "page": 148,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 20,
+   "region": "S3-front",
+   "kind": "strip",
+   "norm": [
+    234,
+    353,
+    400,
+    416
+   ],
+   "bbox": [
+    785,
+    928,
+    1344,
+    1095
+   ],
+   "width": 559,
+   "height": 167,
+   "rotated": -0.43,
+   "pivot": [
+    1037.5,
+    1012.0
+   ],
+   "sha256": "ba2bf143f5245b7a3ee2a2e0f2ce56c2af4606e8394a14aee9ff6556212e96fe",
+   "slides": [
+    19
+   ]
+  },
+  {
+   "file": "crops/p148_S4-front.png",
+   "page": 148,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 20,
+   "region": "S4-front",
+   "kind": "strip",
+   "norm": [
+    236,
+    432,
+    405,
+    496
+   ],
+   "bbox": [
+    794,
+    1137,
+    1360,
+    1304
+   ],
+   "width": 566,
+   "height": 167,
+   "sha256": "d00248eb4d30432671afec51838ad3367fbc799bf5dc5844206e1692e993c3a9",
+   "slides": [
+    19
+   ]
+  },
+  {
+   "file": "crops/p148_S5-front.png",
+   "page": 148,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 20,
+   "region": "S5-front",
+   "kind": "strip",
+   "norm": [
+    236,
+    510,
+    403,
+    573
+   ],
+   "bbox": [
+    794,
+    1341,
+    1353,
+    1508
+   ],
+   "width": 559,
+   "height": 167,
+   "rotated": -0.4,
+   "pivot": [
+    1046.5,
+    1424.0
+   ],
+   "sha256": "21d4142e835bff94bbe866d19b3760fb24a495a31b1e04b9dbaa4d5e1e0bc0fe",
+   "slides": [
+    19
+   ]
+  },
+  {
+   "file": "crops/p148_S6-front.png",
+   "page": 148,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 20,
+   "region": "S6-front",
+   "kind": "strip",
+   "norm": [
+    234,
+    589,
+    403,
+    652
+   ],
+   "bbox": [
+    787,
+    1549,
+    1353,
+    1716
+   ],
+   "width": 566,
+   "height": 167,
+   "rotated": -0.5,
+   "pivot": [
+    1042.5,
+    1631.5
+   ],
+   "sha256": "f0a161670601b9eb0e640b1a5c7f5578a3b4963d04e18541c67c5ffbe4ec4fbc",
+   "slides": [
+    19
+   ]
+  },
+  {
+   "file": "crops/p148_S7-front.png",
+   "page": 148,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 20,
+   "region": "S7-front",
+   "kind": "strip",
+   "norm": [
+    237,
+    668,
+    404,
+    732
+   ],
+   "bbox": [
+    798,
+    1757,
+    1357,
+    1924
+   ],
+   "width": 559,
+   "height": 167,
+   "rotated": -0.29,
+   "pivot": [
+    1050.5,
+    1839.5
+   ],
+   "sha256": "b655d7579c52d2557f12ec1c976b645606c2438f3226bb3d5a21903377e2ece7",
+   "slides": [
+    19
+   ]
+  },
+  {
+   "file": "crops/p148_S8-front.png",
+   "page": 148,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 20,
+   "region": "S8-front",
+   "kind": "strip",
+   "norm": [
+    221,
+    745,
+    386,
+    809
+   ],
+   "bbox": [
+    743,
+    1959,
+    1296,
+    2127
+   ],
+   "width": 553,
+   "height": 168,
+   "rotated": -0.48,
+   "pivot": [
+    996.0,
+    2042.0
+   ],
+   "sha256": "929b79cf7e2388905d8b85a637b685515b1b84ee01576f748669a58b5cb934e6",
+   "slides": [
+    19
+   ]
+  },
+  {
+   "file": "crops/p148_S9-front.png",
+   "page": 148,
+   "source_name": "ShelfLife_20261210134548501.pdf",
+   "source_page": 20,
+   "region": "S9-front",
+   "kind": "strip",
+   "norm": [
+    237,
+    825,
+    405,
+    888
+   ],
+   "bbox": [
+    795,
+    2170,
+    1361,
+    2336
+   ],
+   "width": 566,
+   "height": 166,
+   "sha256": "ca0e37777eef9498d182a0ae3ea8cb30533fd7851af27d04f4033303a7444201",
+   "slides": [
+    19
    ]
   }
  ],
@@ -6278,6 +11363,274 @@
    "type": "表格頁",
    "layout": "4.表格空白頁",
    "clone": null,
+   "crops": []
+  },
+  {
+   "number": 10,
+   "type": "表格頁",
+   "layout": "4.表格空白頁",
+   "clone": null,
+   "crops": [
+    "crops/p129_S1-front.png",
+    "crops/p130_S1-front.png",
+    "crops/p129_S2-front.png",
+    "crops/p130_S2-front.png",
+    "crops/p129_S3-front.png",
+    "crops/p130_S3-front.png",
+    "crops/p129_S4-front.png",
+    "crops/p130_S4-front.png",
+    "crops/p129_S5-front.png",
+    "crops/p130_S5-front.png",
+    "crops/p129_S6-front.png",
+    "crops/p130_S6-front.png",
+    "crops/p129_S7-front.png",
+    "crops/p130_S7-front.png",
+    "crops/p129_S8-front.png",
+    "crops/p130_S8-front.png",
+    "crops/p129_S9-front.png",
+    "crops/p130_S9-front.png"
+   ]
+  },
+  {
+   "number": 11,
+   "type": "表格頁",
+   "layout": "4.表格空白頁",
+   "clone": null,
+   "crops": [
+    "crops/p131_S1-front.png",
+    "crops/p132_S1-front.png",
+    "crops/p131_S2-front.png",
+    "crops/p132_S2-front.png",
+    "crops/p131_S3-front.png",
+    "crops/p132_S3-front.png",
+    "crops/p131_S4-front.png",
+    "crops/p132_S4-front.png",
+    "crops/p131_S5-front.png",
+    "crops/p132_S5-front.png",
+    "crops/p131_S6-front.png",
+    "crops/p132_S6-front.png",
+    "crops/p131_S7-front.png",
+    "crops/p132_S7-front.png",
+    "crops/p131_S8-front.png",
+    "crops/p132_S8-front.png",
+    "crops/p131_S9-front.png",
+    "crops/p132_S9-front.png"
+   ]
+  },
+  {
+   "number": 12,
+   "type": "表格頁",
+   "layout": "4.表格空白頁",
+   "clone": null,
+   "crops": [
+    "crops/p133_S1-front.png",
+    "crops/p134_S1-front.png",
+    "crops/p133_S2-front.png",
+    "crops/p134_S2-front.png",
+    "crops/p133_S3-front.png",
+    "crops/p134_S3-front.png",
+    "crops/p133_S4-front.png",
+    "crops/p134_S4-front.png",
+    "crops/p133_S5-front.png",
+    "crops/p134_S5-front.png",
+    "crops/p133_S6-front.png",
+    "crops/p134_S6-front.png",
+    "crops/p133_S7-front.png",
+    "crops/p134_S7-front.png",
+    "crops/p133_S8-front.png",
+    "crops/p134_S8-front.png",
+    "crops/p133_S9-front.png",
+    "crops/p134_S9-front.png"
+   ]
+  },
+  {
+   "number": 13,
+   "type": "表格頁",
+   "layout": "4.表格空白頁",
+   "clone": null,
+   "crops": [
+    "crops/p135_S1-front.png",
+    "crops/p136_S1-front.png",
+    "crops/p135_S2-front.png",
+    "crops/p136_S2-front.png",
+    "crops/p135_S3-front.png",
+    "crops/p136_S3-front.png",
+    "crops/p135_S4-front.png",
+    "crops/p136_S4-front.png",
+    "crops/p135_S5-front.png",
+    "crops/p136_S5-front.png",
+    "crops/p135_S6-front.png",
+    "crops/p136_S6-front.png",
+    "crops/p135_S7-front.png",
+    "crops/p136_S7-front.png",
+    "crops/p135_S8-front.png",
+    "crops/p136_S8-front.png",
+    "crops/p135_S9-front.png",
+    "crops/p136_S9-front.png"
+   ]
+  },
+  {
+   "number": 14,
+   "type": "表格頁",
+   "layout": "4.表格空白頁",
+   "clone": null,
+   "crops": [
+    "crops/p137_S1-front.png",
+    "crops/p138_S1-front.png",
+    "crops/p137_S2-front.png",
+    "crops/p138_S2-front.png",
+    "crops/p137_S3-front.png",
+    "crops/p138_S3-front.png",
+    "crops/p137_S4-front.png",
+    "crops/p138_S4-front.png",
+    "crops/p137_S5-front.png",
+    "crops/p138_S5-front.png",
+    "crops/p137_S6-front.png",
+    "crops/p138_S6-front.png",
+    "crops/p137_S7-front.png",
+    "crops/p138_S7-front.png",
+    "crops/p137_S8-front.png",
+    "crops/p138_S8-front.png",
+    "crops/p137_S9-front.png",
+    "crops/p138_S9-front.png"
+   ]
+  },
+  {
+   "number": 15,
+   "type": "表格頁",
+   "layout": "4.表格空白頁",
+   "clone": null,
+   "crops": [
+    "crops/p139_S1-front.png",
+    "crops/p140_S1-front.png",
+    "crops/p139_S2-front.png",
+    "crops/p140_S2-front.png",
+    "crops/p139_S3-front.png",
+    "crops/p140_S3-front.png",
+    "crops/p139_S4-front.png",
+    "crops/p140_S4-front.png",
+    "crops/p139_S5-front.png",
+    "crops/p140_S5-front.png",
+    "crops/p139_S6-front.png",
+    "crops/p140_S6-front.png",
+    "crops/p139_S7-front.png",
+    "crops/p140_S7-front.png",
+    "crops/p139_S8-front.png",
+    "crops/p140_S8-front.png",
+    "crops/p139_S9-front.png",
+    "crops/p140_S9-front.png"
+   ]
+  },
+  {
+   "number": 16,
+   "type": "表格頁",
+   "layout": "4.表格空白頁",
+   "clone": null,
+   "crops": [
+    "crops/p141_S1-front.png",
+    "crops/p142_S1-front.png",
+    "crops/p141_S2-front.png",
+    "crops/p142_S2-front.png",
+    "crops/p141_S3-front.png",
+    "crops/p142_S3-front.png",
+    "crops/p141_S4-front.png",
+    "crops/p142_S5-front.png",
+    "crops/p141_S5-front.png",
+    "crops/p142_S6-front.png",
+    "crops/p141_S6-front.png",
+    "crops/p142_S7-front.png",
+    "crops/p141_S7-front.png",
+    "crops/p142_S8-front.png",
+    "crops/p141_S8-front.png",
+    "crops/p142_S9-front.png",
+    "crops/p141_S9-front.png",
+    "crops/p142_S10-front.png",
+    "crops/p142_S4-front.png"
+   ]
+  },
+  {
+   "number": 17,
+   "type": "表格頁",
+   "layout": "4.表格空白頁",
+   "clone": null,
+   "crops": [
+    "crops/p143_S1-front.png",
+    "crops/p144_S1-front.png",
+    "crops/p143_S2-front.png",
+    "crops/p144_S2-front.png",
+    "crops/p143_S3-front.png",
+    "crops/p144_S3-front.png",
+    "crops/p143_S4-front.png",
+    "crops/p144_S4-front.png",
+    "crops/p143_S5-front.png",
+    "crops/p144_S5-front.png",
+    "crops/p143_S6-front.png",
+    "crops/p144_S6-front.png",
+    "crops/p143_S7-front.png",
+    "crops/p144_S7-front.png",
+    "crops/p143_S8-front.png",
+    "crops/p144_S8-front.png",
+    "crops/p143_S9-front.png",
+    "crops/p144_S9-front.png"
+   ]
+  },
+  {
+   "number": 18,
+   "type": "表格頁",
+   "layout": "4.表格空白頁",
+   "clone": null,
+   "crops": [
+    "crops/p145_S1-front.png",
+    "crops/p146_S1-front.png",
+    "crops/p145_S2-front.png",
+    "crops/p146_S2-front.png",
+    "crops/p145_S3-front.png",
+    "crops/p146_S3-front.png",
+    "crops/p145_S4-front.png",
+    "crops/p146_S4-front.png",
+    "crops/p145_S5-front.png",
+    "crops/p146_S5-front.png",
+    "crops/p145_S6-front.png",
+    "crops/p146_S6-front.png",
+    "crops/p145_S7-front.png",
+    "crops/p146_S7-front.png",
+    "crops/p145_S8-front.png",
+    "crops/p146_S8-front.png",
+    "crops/p145_S9-front.png",
+    "crops/p146_S9-front.png"
+   ]
+  },
+  {
+   "number": 19,
+   "type": "表格頁",
+   "layout": "4.表格空白頁",
+   "clone": null,
+   "crops": [
+    "crops/p147_S1-front.png",
+    "crops/p148_S1-front.png",
+    "crops/p147_S2-front.png",
+    "crops/p148_S2-front.png",
+    "crops/p147_S3-front.png",
+    "crops/p148_S3-front.png",
+    "crops/p147_S4-front.png",
+    "crops/p148_S4-front.png",
+    "crops/p147_S5-front.png",
+    "crops/p148_S5-front.png",
+    "crops/p147_S6-front.png",
+    "crops/p148_S6-front.png",
+    "crops/p147_S7-front.png",
+    "crops/p148_S7-front.png",
+    "crops/p147_S8-front.png",
+    "crops/p148_S8-front.png",
+    "crops/p147_S9-front.png",
+    "crops/p148_S9-front.png"
+   ]
+  },
+  {
+   "number": 20,
+   "type": "表格頁",
+   "layout": "4.表格空白頁",
+   "clone": null,
    "crops": [
     "crops/p010_S1-full.png",
     "crops/p010_S2-full.png",
@@ -6292,7 +11645,7 @@
    ]
   },
   {
-   "number": 10,
+   "number": 21,
    "type": "表格頁",
    "layout": "4.表格空白頁",
    "clone": null,
@@ -6310,14 +11663,14 @@
    ]
   },
   {
-   "number": 11,
+   "number": 22,
    "type": "表格頁",
    "layout": "4.表格空白頁",
    "clone": null,
    "crops": []
   },
   {
-   "number": 12,
+   "number": 23,
    "type": "表格頁",
    "layout": "4.表格空白頁",
    "clone": null,
@@ -6333,7 +11686,7 @@
    ]
   },
   {
-   "number": 13,
+   "number": 24,
    "type": "表格頁",
    "layout": "4.表格空白頁",
    "clone": null,
@@ -6349,7 +11702,7 @@
    ]
   },
   {
-   "number": 14,
+   "number": 25,
    "type": "表格頁",
    "layout": "4.表格空白頁",
    "clone": null,
@@ -6365,7 +11718,7 @@
    ]
   },
   {
-   "number": 15,
+   "number": 26,
    "type": "表格頁",
    "layout": "4.表格空白頁",
    "clone": null,
@@ -6381,7 +11734,7 @@
    ]
   },
   {
-   "number": 16,
+   "number": 27,
    "type": "表格頁",
    "layout": "4.表格空白頁",
    "clone": null,
@@ -6397,7 +11750,7 @@
    ]
   },
   {
-   "number": 17,
+   "number": 28,
    "type": "表格頁",
    "layout": "4.表格空白頁",
    "clone": null,
@@ -6413,7 +11766,7 @@
    ]
   },
   {
-   "number": 18,
+   "number": 29,
    "type": "表格頁",
    "layout": "4.表格空白頁",
    "clone": null,
@@ -6429,7 +11782,7 @@
    ]
   },
   {
-   "number": 19,
+   "number": 30,
    "type": "表格頁",
    "layout": "4.表格空白頁",
    "clone": null,
@@ -6445,7 +11798,7 @@
    ]
   },
   {
-   "number": 20,
+   "number": 31,
    "type": "表格頁",
    "layout": "4.表格空白頁",
    "clone": null,
@@ -6461,7 +11814,7 @@
    ]
   },
   {
-   "number": 21,
+   "number": 32,
    "type": "表格頁",
    "layout": "4.表格空白頁",
    "clone": null,
@@ -6477,21 +11830,28 @@
    ]
   },
   {
-   "number": 22,
+   "number": 33,
    "type": "表格頁",
    "layout": "4.表格空白頁",
    "clone": null,
    "crops": []
   },
   {
-   "number": 23,
+   "number": 34,
    "type": "表格頁",
    "layout": "4.表格空白頁",
    "clone": null,
    "crops": []
   },
   {
-   "number": 24,
+   "number": 35,
+   "type": "表格頁",
+   "layout": "4.表格空白頁",
+   "clone": null,
+   "crops": []
+  },
+  {
+   "number": 36,
    "type": "結束",
    "layout": "結束",
    "clone": null,
@@ -6500,9 +11860,9 @@
  ],
  "output": {
   "file": "20261209-001_OD與Decap測試.pptx",
-  "bytes": 18117935,
-  "sha256": "7ae2252cb4309ac92d56461fd474bc9a218e463486ff693629660ce21548396c",
-  "slides": 24
+  "bytes": 33251075,
+  "sha256": "b7bd455e7b8c5e3dbd635a737b27908c460a1f9b27935cc736c642420009c8d5",
+  "slides": 36
  },
  "preview": "preview/sheet.jpg",
  "delivered_to": null,

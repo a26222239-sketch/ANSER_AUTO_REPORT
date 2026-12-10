@@ -26,7 +26,7 @@
    "type": "封面",
    "fields": {
     "標題": "Sigma plus\n墨水測試報告",
-    "副標題": "Cartridge 305SLV1｜Ink batch 2025.11.24\nTesting Date 2025.11.26–12.9｜Technician：Benson"
+    "副標題": "Cartridge 305SLV1｜Ink batch 2025.11.24\nTesting Date 2025.11.26–12.29｜Technician：Benson"
    }
   },
   {
@@ -148,6 +148,41 @@
        ],
        [
         {
+         "text": "Shelf Life"
+        },
+        {
+         "text": "室溫｜4m–12m",
+         "tone": "sub"
+        },
+        {
+         "text": [
+          {
+           "text": "未變差",
+           "tone": "key",
+           "font_size": 14
+          },
+          {
+           "text": "Decap Time 120 MIN",
+           "font_size": 11
+          }
+         ]
+        },
+        {
+         "text": [
+          {
+           "text": "未變差",
+           "tone": "key",
+           "font_size": 14
+          },
+          {
+           "text": "Decap Time 30–120 MIN",
+           "font_size": 11
+          }
+         ]
+        }
+       ],
+       [
+        {
          "text": "Working Frequency"
         },
         {
@@ -219,7 +254,8 @@
       "hrules": [
        4,
        7,
-       8
+       8,
+       9
       ]
      }
     }
@@ -1910,6 +1946,3916 @@
       "row_height": "0.95cm",
       "vrules": [
        1
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "Shelf Life｜Decap Time 比較"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "29.2cm",
+      "11cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        {
+         "text": "老化",
+         "rowspan": 2
+        },
+        {
+         "text": "X1（8.47 V／1.9 μs）",
+         "colspan": 2
+        },
+        {
+         "text": "U2 ProS（12, 0, 84, 0, 15, 4）",
+         "colspan": 2
+        }
+       ],
+       [
+        "shelf life 1",
+        "shelf life 2",
+        "shelf life 1",
+        "shelf life 2"
+       ],
+       [
+        {
+         "text": [
+          "原有",
+          "室溫 20.5°C／62%"
+         ],
+         "tone": "sub"
+        },
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 16,
+         "colspan": 2
+        },
+        {
+         "text": "30 MIN",
+         "tone": "key",
+         "font_size": 16,
+         "colspan": 2
+        }
+       ],
+       [
+        "4m",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 16
+        },
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 16
+        },
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 16
+        },
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 16
+        }
+       ],
+       [
+        "6m",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 16
+        },
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 16
+        },
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 16
+        },
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 16
+        }
+       ],
+       [
+        "7m",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 16
+        },
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 16
+        },
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 16
+        },
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 16
+        }
+       ],
+       [
+        "9m",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 16
+        },
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 16
+        },
+        {
+         "text": "60 MIN",
+         "tone": "key",
+         "font_size": 16
+        },
+        {
+         "text": "60 MIN",
+         "tone": "key",
+         "font_size": 16
+        }
+       ],
+       [
+        "12m",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 16
+        },
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 16
+        },
+        {
+         "text": "30 MIN",
+         "tone": "key",
+         "font_size": 16
+        },
+        {
+         "text": "60 MIN",
+         "tone": "key",
+         "font_size": 16
+        }
+       ],
+       [
+        {
+         "text": "與原有比較",
+         "tone": "sub"
+        },
+        {
+         "text": "未變差",
+         "tone": "ok"
+        },
+        {
+         "text": "未變差",
+         "tone": "ok"
+        },
+        {
+         "text": "未變差",
+         "tone": "ok"
+        },
+        {
+         "text": "未變差",
+         "tone": "ok"
+        }
+       ]
+      ],
+      "header": 2,
+      "col_widths": [
+       6.8,
+       5.6,
+       5.6,
+       5.6,
+       5.6
+      ],
+      "font_size": 14,
+      "header_font_size": 12,
+      "header_height": "0.75cm",
+      "row_height": "1.05cm",
+      "vrules": [
+       1,
+       3
+      ],
+      "hrules": [
+       3,
+       8
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "Shelf Life｜X1｜4m"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "17.7cm",
+      "13.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        {
+         "text": "Testing Time",
+         "rowspan": 2
+        },
+        {
+         "text": "shelf life 1",
+         "colspan": 2
+        },
+        {
+         "text": "shelf life 2",
+         "colspan": 2
+        }
+       ],
+       [
+        "噴印（前段）",
+        "Conclusion",
+        "噴印（前段）",
+        "Conclusion"
+       ],
+       [
+        "BASELINE",
+        {
+         "page": 129,
+         "strip": 1,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 130,
+         "strip": 1,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "1 MIN",
+        {
+         "page": 129,
+         "strip": 2,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 130,
+         "strip": 2,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "5 MIN",
+        {
+         "page": 129,
+         "strip": 3,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 130,
+         "strip": 3,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "10 MIN",
+        {
+         "page": 129,
+         "strip": 4,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 130,
+         "strip": 4,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "15 MIN",
+        {
+         "page": 129,
+         "strip": 5,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 130,
+         "strip": 5,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "20 MIN",
+        {
+         "page": 129,
+         "strip": 6,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 130,
+         "strip": 6,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "30 MIN",
+        {
+         "page": 129,
+         "strip": 7,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 130,
+         "strip": 7,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "60 MIN",
+        {
+         "page": 129,
+         "strip": 8,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 130,
+         "strip": 8,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "120 MIN",
+        {
+         "page": 129,
+         "strip": 9,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 130,
+         "strip": 9,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ]
+      ],
+      "header": 2,
+      "col_widths": [
+       3.3,
+       4.3,
+       2.9,
+       4.3,
+       2.9
+      ],
+      "font_size": 13,
+      "header_font_size": 11,
+      "header_height": "0.68cm",
+      "row_height": "1.38cm",
+      "tones": {
+       "OK": "ok",
+       "NG": "ng"
+      },
+      "vrules": [
+       1,
+       3
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "3.9cm",
+      "11.01cm",
+      "4.2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "Sigma plus"
+       ],
+       [
+        "機型",
+        "X1"
+       ],
+       [
+        "Fire Parameter",
+        "8.47 V／1.9 μs"
+       ],
+       [
+        "Cartridge",
+        "305SLV1"
+       ],
+       [
+        "Ink batch",
+        "2025.11.24"
+       ],
+       [
+        "Technician",
+        "Benson"
+       ]
+      ],
+      "header": 0,
+      "variant": "info",
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 11,
+      "row_height": "0.66cm",
+      "align": [
+       "left",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "8.21cm",
+      "11.01cm",
+      "2.2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "卡匣",
+        "Testing Date",
+        "Temp.／Humidity"
+       ],
+       [
+        "shelf life 1",
+        "2025.12.2",
+        "21.2°C／70%"
+       ],
+       [
+        "shelf life 2",
+        "2025.12.3",
+        "21.4°C／64%"
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       3.6,
+       4.01
+      ],
+      "font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "0.7cm",
+      "vrules": [
+       1,
+       2
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "10.66cm",
+      "11.01cm",
+      "3.4cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "",
+        "Decap Time",
+        "與原有比較"
+       ],
+       [
+        "原有（室溫）",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        }
+       ],
+       [
+        "shelf life 1",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "未變差",
+         "tone": "ok"
+        }
+       ],
+       [
+        "shelf life 2",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "未變差",
+         "tone": "ok"
+        }
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       3.8,
+       3.81
+      ],
+      "font_size": 12,
+      "header_height": "0.7cm",
+      "row_height": "0.85cm",
+      "vrules": [
+       1,
+       2
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "Shelf Life｜U2 ProS｜4m"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "17.7cm",
+      "13.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        {
+         "text": "Testing Time",
+         "rowspan": 2
+        },
+        {
+         "text": "shelf life 1",
+         "colspan": 2
+        },
+        {
+         "text": "shelf life 2",
+         "colspan": 2
+        }
+       ],
+       [
+        "噴印（前段）",
+        "Conclusion",
+        "噴印（前段）",
+        "Conclusion"
+       ],
+       [
+        "BASELINE",
+        {
+         "page": 131,
+         "strip": 1,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 132,
+         "strip": 1,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "1 MIN",
+        {
+         "page": 131,
+         "strip": 2,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 132,
+         "strip": 2,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "5 MIN",
+        {
+         "page": 131,
+         "strip": 3,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 132,
+         "strip": 3,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "10 MIN",
+        {
+         "page": 131,
+         "strip": 4,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 132,
+         "strip": 4,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "15 MIN",
+        {
+         "page": 131,
+         "strip": 5,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 132,
+         "strip": 5,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "20 MIN",
+        {
+         "page": 131,
+         "strip": 6,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 132,
+         "strip": 6,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "30 MIN",
+        {
+         "page": 131,
+         "strip": 7,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 132,
+         "strip": 7,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "60 MIN",
+        {
+         "page": 131,
+         "strip": 8,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 132,
+         "strip": 8,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "120 MIN",
+        {
+         "page": 131,
+         "strip": 9,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 132,
+         "strip": 9,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ]
+      ],
+      "header": 2,
+      "col_widths": [
+       3.3,
+       4.3,
+       2.9,
+       4.3,
+       2.9
+      ],
+      "font_size": 13,
+      "header_font_size": 11,
+      "header_height": "0.68cm",
+      "row_height": "1.38cm",
+      "tones": {
+       "OK": "ok",
+       "NG": "ng"
+      },
+      "vrules": [
+       1,
+       3
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "3.9cm",
+      "11.01cm",
+      "4.2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "Sigma plus"
+       ],
+       [
+        "機型",
+        "U2 ProS"
+       ],
+       [
+        "Fire Parameter",
+        "12, 0, 84, 0, 15, 4"
+       ],
+       [
+        "Cartridge",
+        "305SLV1"
+       ],
+       [
+        "Ink batch",
+        "2025.11.24"
+       ],
+       [
+        "Technician",
+        "Benson"
+       ]
+      ],
+      "header": 0,
+      "variant": "info",
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 11,
+      "row_height": "0.66cm",
+      "align": [
+       "left",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "8.21cm",
+      "11.01cm",
+      "2.2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "卡匣",
+        "Testing Date",
+        "Temp.／Humidity"
+       ],
+       [
+        "shelf life 1",
+        "2025.12.3",
+        "21.4°C／64%"
+       ],
+       [
+        "shelf life 2",
+        "2025.12.2",
+        "21.2°C／70%"
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       3.6,
+       4.01
+      ],
+      "font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "0.7cm",
+      "vrules": [
+       1,
+       2
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "10.66cm",
+      "11.01cm",
+      "3.4cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "",
+        "Decap Time",
+        "與原有比較"
+       ],
+       [
+        "原有（室溫）",
+        {
+         "text": "30 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        }
+       ],
+       [
+        "shelf life 1",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "未變差",
+         "tone": "ok"
+        }
+       ],
+       [
+        "shelf life 2",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "未變差",
+         "tone": "ok"
+        }
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       3.8,
+       3.81
+      ],
+      "font_size": 12,
+      "header_height": "0.7cm",
+      "row_height": "0.85cm",
+      "vrules": [
+       1,
+       2
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "Shelf Life｜X1｜6m"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "17.7cm",
+      "13.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        {
+         "text": "Testing Time",
+         "rowspan": 2
+        },
+        {
+         "text": "shelf life 1",
+         "colspan": 2
+        },
+        {
+         "text": "shelf life 2",
+         "colspan": 2
+        }
+       ],
+       [
+        "噴印（前段）",
+        "Conclusion",
+        "噴印（前段）",
+        "Conclusion"
+       ],
+       [
+        "BASELINE",
+        {
+         "page": 133,
+         "strip": 1,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 134,
+         "strip": 1,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "1 MIN",
+        {
+         "page": 133,
+         "strip": 2,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 134,
+         "strip": 2,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "5 MIN",
+        {
+         "page": 133,
+         "strip": 3,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 134,
+         "strip": 3,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "10 MIN",
+        {
+         "page": 133,
+         "strip": 4,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 134,
+         "strip": 4,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "15 MIN",
+        {
+         "page": 133,
+         "strip": 5,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 134,
+         "strip": 5,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "20 MIN",
+        {
+         "page": 133,
+         "strip": 6,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 134,
+         "strip": 6,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "30 MIN",
+        {
+         "page": 133,
+         "strip": 7,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 134,
+         "strip": 7,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "60 MIN",
+        {
+         "page": 133,
+         "strip": 8,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 134,
+         "strip": 8,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "120 MIN",
+        {
+         "page": 133,
+         "strip": 9,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 134,
+         "strip": 9,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ]
+      ],
+      "header": 2,
+      "col_widths": [
+       3.3,
+       4.3,
+       2.9,
+       4.3,
+       2.9
+      ],
+      "font_size": 13,
+      "header_font_size": 11,
+      "header_height": "0.68cm",
+      "row_height": "1.38cm",
+      "tones": {
+       "OK": "ok",
+       "NG": "ng"
+      },
+      "vrules": [
+       1,
+       3
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "3.9cm",
+      "11.01cm",
+      "4.2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "Sigma plus"
+       ],
+       [
+        "機型",
+        "X1"
+       ],
+       [
+        "Fire Parameter",
+        "8.47 V／1.9 μs"
+       ],
+       [
+        "Cartridge",
+        "305SLV1"
+       ],
+       [
+        "Ink batch",
+        "2025.11.24"
+       ],
+       [
+        "Technician",
+        "Benson"
+       ]
+      ],
+      "header": 0,
+      "variant": "info",
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 11,
+      "row_height": "0.66cm",
+      "align": [
+       "left",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "8.21cm",
+      "11.01cm",
+      "2.2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "卡匣",
+        "Testing Date",
+        "Temp.／Humidity"
+       ],
+       [
+        "shelf life 1",
+        "2025.12.8",
+        "20.2°C／70%"
+       ],
+       [
+        "shelf life 2",
+        "2025.12.9",
+        "20.4°C／70%"
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       3.6,
+       4.01
+      ],
+      "font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "0.7cm",
+      "vrules": [
+       1,
+       2
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "10.66cm",
+      "11.01cm",
+      "3.4cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "",
+        "Decap Time",
+        "與原有比較"
+       ],
+       [
+        "原有（室溫）",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        }
+       ],
+       [
+        "shelf life 1",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "未變差",
+         "tone": "ok"
+        }
+       ],
+       [
+        "shelf life 2",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "未變差",
+         "tone": "ok"
+        }
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       3.8,
+       3.81
+      ],
+      "font_size": 12,
+      "header_height": "0.7cm",
+      "row_height": "0.85cm",
+      "vrules": [
+       1,
+       2
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "Shelf Life｜U2 ProS｜6m"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "17.7cm",
+      "13.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        {
+         "text": "Testing Time",
+         "rowspan": 2
+        },
+        {
+         "text": "shelf life 1",
+         "colspan": 2
+        },
+        {
+         "text": "shelf life 2",
+         "colspan": 2
+        }
+       ],
+       [
+        "噴印（前段）",
+        "Conclusion",
+        "噴印（前段）",
+        "Conclusion"
+       ],
+       [
+        "BASELINE",
+        {
+         "page": 135,
+         "strip": 1,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 136,
+         "strip": 1,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "1 MIN",
+        {
+         "page": 135,
+         "strip": 2,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 136,
+         "strip": 2,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "5 MIN",
+        {
+         "page": 135,
+         "strip": 3,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 136,
+         "strip": 3,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "10 MIN",
+        {
+         "page": 135,
+         "strip": 4,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 136,
+         "strip": 4,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "15 MIN",
+        {
+         "page": 135,
+         "strip": 5,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 136,
+         "strip": 5,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "20 MIN",
+        {
+         "page": 135,
+         "strip": 6,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 136,
+         "strip": 6,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "30 MIN",
+        {
+         "page": 135,
+         "strip": 7,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 136,
+         "strip": 7,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "60 MIN",
+        {
+         "page": 135,
+         "strip": 8,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 136,
+         "strip": 8,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "120 MIN",
+        {
+         "page": 135,
+         "strip": 9,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 136,
+         "strip": 9,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ]
+      ],
+      "header": 2,
+      "col_widths": [
+       3.3,
+       4.3,
+       2.9,
+       4.3,
+       2.9
+      ],
+      "font_size": 13,
+      "header_font_size": 11,
+      "header_height": "0.68cm",
+      "row_height": "1.38cm",
+      "tones": {
+       "OK": "ok",
+       "NG": "ng"
+      },
+      "vrules": [
+       1,
+       3
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "3.9cm",
+      "11.01cm",
+      "4.2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "Sigma plus"
+       ],
+       [
+        "機型",
+        "U2 ProS"
+       ],
+       [
+        "Fire Parameter",
+        "12, 0, 84, 0, 15, 4"
+       ],
+       [
+        "Cartridge",
+        "305SLV1"
+       ],
+       [
+        "Ink batch",
+        "2025.11.24"
+       ],
+       [
+        "Technician",
+        "Benson"
+       ]
+      ],
+      "header": 0,
+      "variant": "info",
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 11,
+      "row_height": "0.66cm",
+      "align": [
+       "left",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "8.21cm",
+      "11.01cm",
+      "2.2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "卡匣",
+        "Testing Date",
+        "Temp.／Humidity"
+       ],
+       [
+        "shelf life 1",
+        "2025.12.9",
+        "20.4°C／70%"
+       ],
+       [
+        "shelf life 2",
+        "2025.12.8",
+        "20.2°C／70%"
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       3.6,
+       4.01
+      ],
+      "font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "0.7cm",
+      "vrules": [
+       1,
+       2
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "10.66cm",
+      "11.01cm",
+      "3.4cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "",
+        "Decap Time",
+        "與原有比較"
+       ],
+       [
+        "原有（室溫）",
+        {
+         "text": "30 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        }
+       ],
+       [
+        "shelf life 1",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "未變差",
+         "tone": "ok"
+        }
+       ],
+       [
+        "shelf life 2",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "未變差",
+         "tone": "ok"
+        }
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       3.8,
+       3.81
+      ],
+      "font_size": 12,
+      "header_height": "0.7cm",
+      "row_height": "0.85cm",
+      "vrules": [
+       1,
+       2
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "Shelf Life｜X1｜7m"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "17.7cm",
+      "13.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        {
+         "text": "Testing Time",
+         "rowspan": 2
+        },
+        {
+         "text": "shelf life 1",
+         "colspan": 2
+        },
+        {
+         "text": "shelf life 2",
+         "colspan": 2
+        }
+       ],
+       [
+        "噴印（前段）",
+        "Conclusion",
+        "噴印（前段）",
+        "Conclusion"
+       ],
+       [
+        "BASELINE",
+        {
+         "page": 137,
+         "strip": 1,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 138,
+         "strip": 1,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "1 MIN",
+        {
+         "page": 137,
+         "strip": 2,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 138,
+         "strip": 2,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "5 MIN",
+        {
+         "page": 137,
+         "strip": 3,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 138,
+         "strip": 3,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "10 MIN",
+        {
+         "page": 137,
+         "strip": 4,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 138,
+         "strip": 4,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "15 MIN",
+        {
+         "page": 137,
+         "strip": 5,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 138,
+         "strip": 5,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "20 MIN",
+        {
+         "page": 137,
+         "strip": 6,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 138,
+         "strip": 6,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "30 MIN",
+        {
+         "page": 137,
+         "strip": 7,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 138,
+         "strip": 7,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "60 MIN",
+        {
+         "page": 137,
+         "strip": 8,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 138,
+         "strip": 8,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "120 MIN",
+        {
+         "page": 137,
+         "strip": 9,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 138,
+         "strip": 9,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ]
+      ],
+      "header": 2,
+      "col_widths": [
+       3.3,
+       4.3,
+       2.9,
+       4.3,
+       2.9
+      ],
+      "font_size": 13,
+      "header_font_size": 11,
+      "header_height": "0.68cm",
+      "row_height": "1.38cm",
+      "tones": {
+       "OK": "ok",
+       "NG": "ng"
+      },
+      "vrules": [
+       1,
+       3
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "3.9cm",
+      "11.01cm",
+      "4.2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "Sigma plus"
+       ],
+       [
+        "機型",
+        "X1"
+       ],
+       [
+        "Fire Parameter",
+        "8.47 V／1.9 μs"
+       ],
+       [
+        "Cartridge",
+        "305SLV1"
+       ],
+       [
+        "Ink batch",
+        "2025.11.24"
+       ],
+       [
+        "Technician",
+        "Benson"
+       ]
+      ],
+      "header": 0,
+      "variant": "info",
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 11,
+      "row_height": "0.66cm",
+      "align": [
+       "left",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "8.21cm",
+      "11.01cm",
+      "2.2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "卡匣",
+        "Testing Date",
+        "Temp.／Humidity"
+       ],
+       [
+        "shelf life 1",
+        "2025.12.11",
+        "21.5°C／68%"
+       ],
+       [
+        "shelf life 2",
+        "2025.12.12",
+        "21.2°C／70%"
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       3.6,
+       4.01
+      ],
+      "font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "0.7cm",
+      "vrules": [
+       1,
+       2
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "10.66cm",
+      "11.01cm",
+      "3.4cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "",
+        "Decap Time",
+        "與原有比較"
+       ],
+       [
+        "原有（室溫）",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        }
+       ],
+       [
+        "shelf life 1",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "未變差",
+         "tone": "ok"
+        }
+       ],
+       [
+        "shelf life 2",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "未變差",
+         "tone": "ok"
+        }
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       3.8,
+       3.81
+      ],
+      "font_size": 12,
+      "header_height": "0.7cm",
+      "row_height": "0.85cm",
+      "vrules": [
+       1,
+       2
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "Shelf Life｜U2 ProS｜7m"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "17.7cm",
+      "13.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        {
+         "text": "Testing Time",
+         "rowspan": 2
+        },
+        {
+         "text": "shelf life 1",
+         "colspan": 2
+        },
+        {
+         "text": "shelf life 2",
+         "colspan": 2
+        }
+       ],
+       [
+        "噴印（前段）",
+        "Conclusion",
+        "噴印（前段）",
+        "Conclusion"
+       ],
+       [
+        "BASELINE",
+        {
+         "page": 139,
+         "strip": 1,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 140,
+         "strip": 1,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "1 MIN",
+        {
+         "page": 139,
+         "strip": 2,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 140,
+         "strip": 2,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "5 MIN",
+        {
+         "page": 139,
+         "strip": 3,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 140,
+         "strip": 3,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "10 MIN",
+        {
+         "page": 139,
+         "strip": 4,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 140,
+         "strip": 4,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "15 MIN",
+        {
+         "page": 139,
+         "strip": 5,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 140,
+         "strip": 5,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "20 MIN",
+        {
+         "page": 139,
+         "strip": 6,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 140,
+         "strip": 6,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "30 MIN",
+        {
+         "page": 139,
+         "strip": 7,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 140,
+         "strip": 7,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "60 MIN",
+        {
+         "page": 139,
+         "strip": 8,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 140,
+         "strip": 8,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "120 MIN",
+        {
+         "page": 139,
+         "strip": 9,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 140,
+         "strip": 9,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ]
+      ],
+      "header": 2,
+      "col_widths": [
+       3.3,
+       4.3,
+       2.9,
+       4.3,
+       2.9
+      ],
+      "font_size": 13,
+      "header_font_size": 11,
+      "header_height": "0.68cm",
+      "row_height": "1.38cm",
+      "tones": {
+       "OK": "ok",
+       "NG": "ng"
+      },
+      "vrules": [
+       1,
+       3
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "3.9cm",
+      "11.01cm",
+      "4.2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "Sigma plus"
+       ],
+       [
+        "機型",
+        "U2 ProS"
+       ],
+       [
+        "Fire Parameter",
+        "12, 0, 84, 0, 15, 4"
+       ],
+       [
+        "Cartridge",
+        "305SLV1"
+       ],
+       [
+        "Ink batch",
+        "2025.11.24"
+       ],
+       [
+        "Technician",
+        "Benson"
+       ]
+      ],
+      "header": 0,
+      "variant": "info",
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 11,
+      "row_height": "0.66cm",
+      "align": [
+       "left",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "8.21cm",
+      "11.01cm",
+      "2.2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "卡匣",
+        "Testing Date",
+        "Temp.／Humidity"
+       ],
+       [
+        "shelf life 1",
+        "2025.12.12",
+        "21.2°C／70%"
+       ],
+       [
+        "shelf life 2",
+        "2025.12.11",
+        "21.5°C／68%"
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       3.6,
+       4.01
+      ],
+      "font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "0.7cm",
+      "vrules": [
+       1,
+       2
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "10.66cm",
+      "11.01cm",
+      "3.4cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "",
+        "Decap Time",
+        "與原有比較"
+       ],
+       [
+        "原有（室溫）",
+        {
+         "text": "30 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        }
+       ],
+       [
+        "shelf life 1",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "未變差",
+         "tone": "ok"
+        }
+       ],
+       [
+        "shelf life 2",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "未變差",
+         "tone": "ok"
+        }
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       3.8,
+       3.81
+      ],
+      "font_size": 12,
+      "header_height": "0.7cm",
+      "row_height": "0.85cm",
+      "vrules": [
+       1,
+       2
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "Shelf Life｜X1｜9m"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "17.7cm",
+      "13.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        {
+         "text": "Testing Time",
+         "rowspan": 2
+        },
+        {
+         "text": "shelf life 1",
+         "colspan": 2
+        },
+        {
+         "text": "shelf life 2",
+         "colspan": 2
+        }
+       ],
+       [
+        "噴印（前段）",
+        "Conclusion",
+        "噴印（前段）",
+        "Conclusion"
+       ],
+       [
+        "BASELINE",
+        {
+         "page": 141,
+         "strip": 1,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 142,
+         "strip": 1,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "1 MIN",
+        {
+         "page": 141,
+         "strip": 2,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 142,
+         "strip": 2,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "5 MIN",
+        {
+         "page": 141,
+         "strip": 3,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 142,
+         "strip": 3,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "10 MIN",
+        {
+         "page": 141,
+         "strip": 4,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 142,
+         "strip": 5,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "15 MIN",
+        {
+         "page": 141,
+         "strip": 5,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 142,
+         "strip": 6,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "20 MIN",
+        {
+         "page": 141,
+         "strip": 6,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 142,
+         "strip": 7,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "30 MIN",
+        {
+         "page": 141,
+         "strip": 7,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 142,
+         "strip": 8,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "60 MIN",
+        {
+         "page": 141,
+         "strip": 8,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 142,
+         "strip": 9,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "120 MIN",
+        {
+         "page": 141,
+         "strip": 9,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 142,
+         "strip": 10,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ]
+      ],
+      "header": 2,
+      "col_widths": [
+       3.3,
+       4.3,
+       2.9,
+       4.3,
+       2.9
+      ],
+      "font_size": 13,
+      "header_font_size": 11,
+      "header_height": "0.68cm",
+      "row_height": "1.38cm",
+      "tones": {
+       "OK": "ok",
+       "NG": "ng"
+      },
+      "vrules": [
+       1,
+       3
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "3.9cm",
+      "11.01cm",
+      "4.2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "Sigma plus"
+       ],
+       [
+        "機型",
+        "X1"
+       ],
+       [
+        "Fire Parameter",
+        "8.47 V／1.9 μs"
+       ],
+       [
+        "Cartridge",
+        "305SLV1"
+       ],
+       [
+        "Ink batch",
+        "2025.11.24"
+       ],
+       [
+        "Technician",
+        "Benson"
+       ]
+      ],
+      "header": 0,
+      "variant": "info",
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 11,
+      "row_height": "0.66cm",
+      "align": [
+       "left",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "8.21cm",
+      "11.01cm",
+      "2.2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "卡匣",
+        "Testing Date",
+        "Temp.／Humidity"
+       ],
+       [
+        "shelf life 1",
+        "2025.12.15",
+        "20.6°C／65%"
+       ],
+       [
+        "shelf life 2",
+        "2025.12.16",
+        "20.3°C／66%"
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       3.6,
+       4.01
+      ],
+      "font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "0.7cm",
+      "vrules": [
+       1,
+       2
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "10.66cm",
+      "11.01cm",
+      "3.4cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "",
+        "Decap Time",
+        "與原有比較"
+       ],
+       [
+        "原有（室溫）",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        }
+       ],
+       [
+        "shelf life 1",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "未變差",
+         "tone": "ok"
+        }
+       ],
+       [
+        "shelf life 2",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "未變差",
+         "tone": "ok"
+        }
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       3.8,
+       3.81
+      ],
+      "font_size": 12,
+      "header_height": "0.7cm",
+      "row_height": "0.85cm",
+      "vrules": [
+       1,
+       2
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "14.26cm",
+      "11.01cm",
+      "4cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "卡匣",
+        "位置",
+        "補充噴印（前段）",
+        "直線判定"
+       ],
+       [
+        "shelf life 2",
+        "5 MIN 右側",
+        {
+         "page": 142,
+         "strip": 4,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ]
+      ],
+      "col_widths": [
+       2.4,
+       2.0,
+       4.3,
+       2.31
+      ],
+      "font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "1.38cm",
+      "tones": {
+       "OK": "ok",
+       "NG": "ng"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "Shelf Life｜U2 ProS｜9m"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "17.7cm",
+      "13.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        {
+         "text": "Testing Time",
+         "rowspan": 2
+        },
+        {
+         "text": "shelf life 1",
+         "colspan": 2
+        },
+        {
+         "text": "shelf life 2",
+         "colspan": 2
+        }
+       ],
+       [
+        "噴印（前段）",
+        "Conclusion",
+        "噴印（前段）",
+        "Conclusion"
+       ],
+       [
+        "BASELINE",
+        {
+         "page": 143,
+         "strip": 1,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 144,
+         "strip": 1,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "1 MIN",
+        {
+         "page": 143,
+         "strip": 2,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 144,
+         "strip": 2,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "5 MIN",
+        {
+         "page": 143,
+         "strip": 3,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 144,
+         "strip": 3,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "10 MIN",
+        {
+         "page": 143,
+         "strip": 4,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 144,
+         "strip": 4,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "15 MIN",
+        {
+         "page": 143,
+         "strip": 5,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 144,
+         "strip": 5,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "20 MIN",
+        {
+         "page": 143,
+         "strip": 6,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 144,
+         "strip": 6,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "30 MIN",
+        {
+         "page": 143,
+         "strip": 7,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 144,
+         "strip": 7,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "60 MIN",
+        {
+         "page": 143,
+         "strip": 8,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 144,
+         "strip": 8,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "120 MIN",
+        {
+         "page": 143,
+         "strip": 9,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "NG",
+        {
+         "page": 144,
+         "strip": 9,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "NG"
+       ]
+      ],
+      "header": 2,
+      "col_widths": [
+       3.3,
+       4.3,
+       2.9,
+       4.3,
+       2.9
+      ],
+      "font_size": 13,
+      "header_font_size": 11,
+      "header_height": "0.68cm",
+      "row_height": "1.38cm",
+      "tones": {
+       "OK": "ok",
+       "NG": "ng"
+      },
+      "vrules": [
+       1,
+       3
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "3.9cm",
+      "11.01cm",
+      "4.2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "Sigma plus"
+       ],
+       [
+        "機型",
+        "U2 ProS"
+       ],
+       [
+        "Fire Parameter",
+        "12, 0, 84, 0, 15, 4"
+       ],
+       [
+        "Cartridge",
+        "305SLV1"
+       ],
+       [
+        "Ink batch",
+        "2025.11.24"
+       ],
+       [
+        "Technician",
+        "Benson"
+       ]
+      ],
+      "header": 0,
+      "variant": "info",
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 11,
+      "row_height": "0.66cm",
+      "align": [
+       "left",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "8.21cm",
+      "11.01cm",
+      "2.2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "卡匣",
+        "Testing Date",
+        "Temp.／Humidity"
+       ],
+       [
+        "shelf life 1",
+        "2025.12.16",
+        "20.3°C／66%"
+       ],
+       [
+        "shelf life 2",
+        "2025.12.15",
+        "20.6°C／65%"
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       3.6,
+       4.01
+      ],
+      "font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "0.7cm",
+      "vrules": [
+       1,
+       2
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "10.66cm",
+      "11.01cm",
+      "3.4cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "",
+        "Decap Time",
+        "與原有比較"
+       ],
+       [
+        "原有（室溫）",
+        {
+         "text": "30 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        }
+       ],
+       [
+        "shelf life 1",
+        {
+         "text": "60 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "未變差",
+         "tone": "ok"
+        }
+       ],
+       [
+        "shelf life 2",
+        {
+         "text": "60 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "未變差",
+         "tone": "ok"
+        }
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       3.8,
+       3.81
+      ],
+      "font_size": 12,
+      "header_height": "0.7cm",
+      "row_height": "0.85cm",
+      "vrules": [
+       1,
+       2
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "Shelf Life｜X1｜12m"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "17.7cm",
+      "13.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        {
+         "text": "Testing Time",
+         "rowspan": 2
+        },
+        {
+         "text": "shelf life 1",
+         "colspan": 2
+        },
+        {
+         "text": "shelf life 2",
+         "colspan": 2
+        }
+       ],
+       [
+        "噴印（前段）",
+        "Conclusion",
+        "噴印（前段）",
+        "Conclusion"
+       ],
+       [
+        "BASELINE",
+        {
+         "page": 145,
+         "strip": 1,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 146,
+         "strip": 1,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "1 MIN",
+        {
+         "page": 145,
+         "strip": 2,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 146,
+         "strip": 2,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "5 MIN",
+        {
+         "page": 145,
+         "strip": 3,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 146,
+         "strip": 3,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "10 MIN",
+        {
+         "page": 145,
+         "strip": 4,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 146,
+         "strip": 4,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "15 MIN",
+        {
+         "page": 145,
+         "strip": 5,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 146,
+         "strip": 5,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "20 MIN",
+        {
+         "page": 145,
+         "strip": 6,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 146,
+         "strip": 6,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "30 MIN",
+        {
+         "page": 145,
+         "strip": 7,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 146,
+         "strip": 7,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "60 MIN",
+        {
+         "page": 145,
+         "strip": 8,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 146,
+         "strip": 8,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "120 MIN",
+        {
+         "page": 145,
+         "strip": 9,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 146,
+         "strip": 9,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ]
+      ],
+      "header": 2,
+      "col_widths": [
+       3.3,
+       4.3,
+       2.9,
+       4.3,
+       2.9
+      ],
+      "font_size": 13,
+      "header_font_size": 11,
+      "header_height": "0.68cm",
+      "row_height": "1.38cm",
+      "tones": {
+       "OK": "ok",
+       "NG": "ng"
+      },
+      "vrules": [
+       1,
+       3
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "3.9cm",
+      "11.01cm",
+      "4.2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "Sigma plus"
+       ],
+       [
+        "機型",
+        "X1"
+       ],
+       [
+        "Fire Parameter",
+        "8.47 V／1.9 μs"
+       ],
+       [
+        "Cartridge",
+        "305SLV1"
+       ],
+       [
+        "Ink batch",
+        "2025.11.24"
+       ],
+       [
+        "Technician",
+        "Benson"
+       ]
+      ],
+      "header": 0,
+      "variant": "info",
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 11,
+      "row_height": "0.66cm",
+      "align": [
+       "left",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "8.21cm",
+      "11.01cm",
+      "2.2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "卡匣",
+        "Testing Date",
+        "Temp.／Humidity"
+       ],
+       [
+        "shelf life 1",
+        "2025.12.29",
+        "20.4°C／73%"
+       ],
+       [
+        "shelf life 2",
+        "2025.12.23",
+        "20.4°C／69%"
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       3.6,
+       4.01
+      ],
+      "font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "0.7cm",
+      "vrules": [
+       1,
+       2
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "10.66cm",
+      "11.01cm",
+      "3.4cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "",
+        "Decap Time",
+        "與原有比較"
+       ],
+       [
+        "原有（室溫）",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        }
+       ],
+       [
+        "shelf life 1",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "未變差",
+         "tone": "ok"
+        }
+       ],
+       [
+        "shelf life 2",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "未變差",
+         "tone": "ok"
+        }
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       3.8,
+       3.81
+      ],
+      "font_size": 12,
+      "header_height": "0.7cm",
+      "row_height": "0.85cm",
+      "vrules": [
+       1,
+       2
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "Shelf Life｜U2 ProS｜12m"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "17.7cm",
+      "13.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        {
+         "text": "Testing Time",
+         "rowspan": 2
+        },
+        {
+         "text": "shelf life 1",
+         "colspan": 2
+        },
+        {
+         "text": "shelf life 2",
+         "colspan": 2
+        }
+       ],
+       [
+        "噴印（前段）",
+        "Conclusion",
+        "噴印（前段）",
+        "Conclusion"
+       ],
+       [
+        "BASELINE",
+        {
+         "page": 147,
+         "strip": 1,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 148,
+         "strip": 1,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "1 MIN",
+        {
+         "page": 147,
+         "strip": 2,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 148,
+         "strip": 2,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "5 MIN",
+        {
+         "page": 147,
+         "strip": 3,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 148,
+         "strip": 3,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "10 MIN",
+        {
+         "page": 147,
+         "strip": 4,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 148,
+         "strip": 4,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "15 MIN",
+        {
+         "page": 147,
+         "strip": 5,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 148,
+         "strip": 5,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "20 MIN",
+        {
+         "page": 147,
+         "strip": 6,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 148,
+         "strip": 6,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "30 MIN",
+        {
+         "page": 147,
+         "strip": 7,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK",
+        {
+         "page": 148,
+         "strip": 7,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "60 MIN",
+        {
+         "page": 147,
+         "strip": 8,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "NG",
+        {
+         "page": 148,
+         "strip": 8,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "OK"
+       ],
+       [
+        "120 MIN",
+        {
+         "page": 147,
+         "strip": 9,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "NG",
+        {
+         "page": 148,
+         "strip": 9,
+         "part": "front",
+         "size": "decap_front"
+        },
+        "NG"
+       ]
+      ],
+      "header": 2,
+      "col_widths": [
+       3.3,
+       4.3,
+       2.9,
+       4.3,
+       2.9
+      ],
+      "font_size": 13,
+      "header_font_size": 11,
+      "header_height": "0.68cm",
+      "row_height": "1.38cm",
+      "tones": {
+       "OK": "ok",
+       "NG": "ng"
+      },
+      "vrules": [
+       1,
+       3
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "3.9cm",
+      "11.01cm",
+      "4.2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "Sigma plus"
+       ],
+       [
+        "機型",
+        "U2 ProS"
+       ],
+       [
+        "Fire Parameter",
+        "12, 0, 84, 0, 15, 4"
+       ],
+       [
+        "Cartridge",
+        "305SLV1"
+       ],
+       [
+        "Ink batch",
+        "2025.11.24"
+       ],
+       [
+        "Technician",
+        "Benson"
+       ]
+      ],
+      "header": 0,
+      "variant": "info",
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 11,
+      "row_height": "0.66cm",
+      "align": [
+       "left",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "8.21cm",
+      "11.01cm",
+      "2.2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "卡匣",
+        "Testing Date",
+        "Temp.／Humidity"
+       ],
+       [
+        "shelf life 1",
+        "2025.12.26",
+        "18.5°C／70%"
+       ],
+       [
+        "shelf life 2",
+        "2025.12.22",
+        "19.8°C／69%"
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       3.6,
+       4.01
+      ],
+      "font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "0.7cm",
+      "vrules": [
+       1,
+       2
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "10.66cm",
+      "11.01cm",
+      "3.4cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "",
+        "Decap Time",
+        "與原有比較"
+       ],
+       [
+        "原有（室溫）",
+        {
+         "text": "30 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        }
+       ],
+       [
+        "shelf life 1",
+        {
+         "text": "30 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "未變差",
+         "tone": "ok"
+        }
+       ],
+       [
+        "shelf life 2",
+        {
+         "text": "60 MIN",
+         "tone": "key",
+         "font_size": 15
+        },
+        {
+         "text": "未變差",
+         "tone": "ok"
+        }
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       3.8,
+       3.81
+      ],
+      "font_size": 12,
+      "header_height": "0.7cm",
+      "row_height": "0.85cm",
+      "vrules": [
+       1,
+       2
       ]
      }
     }
@@ -5543,7 +9489,7 @@
   {
    "type": "表格頁",
    "fields": {
-    "標題": "測試總覽 (1/2)"
+    "標題": "測試總覽 (1/3)"
    },
    "extras": [
     {
@@ -5683,6 +9629,158 @@
         "30%",
         "2025.11.27",
         "9"
+       ]
+      ],
+      "col_widths": [
+       6.7,
+       3.6,
+       2.7,
+       4.7,
+       3.2,
+       2.5,
+       3.3,
+       2.5
+      ],
+      "font_size": 12,
+      "row_height": "0.84cm",
+      "vrules": [
+       2
+      ],
+      "hrules": [
+       2
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "測試總覽 (2/3)"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "29.2cm",
+      "13.6cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "測試項目",
+        "條件",
+        "機型",
+        "Fire Parameter",
+        "Temperature",
+        "Humidity",
+        "Testing Date",
+        "掃描頁"
+       ],
+       [
+        {
+         "text": "Shelf Life",
+         "rowspan": 10
+        },
+        {
+         "text": "4m",
+         "rowspan": 2
+        },
+        "X1",
+        "8.47 V／1.9 μs",
+        "21.2°C／21.4°C",
+        "70%／64%",
+        "2025.12.2／12.3",
+        "129、130"
+       ],
+       [
+        "U2 ProS",
+        "12, 0, 84, 0, 15, 4",
+        "21.4°C／21.2°C",
+        "64%／70%",
+        "2025.12.3／12.2",
+        "131、132"
+       ],
+       [
+        {
+         "text": "6m",
+         "rowspan": 2
+        },
+        "X1",
+        "8.47 V／1.9 μs",
+        "20.2°C／20.4°C",
+        "70%／70%",
+        "2025.12.8／12.9",
+        "133、134"
+       ],
+       [
+        "U2 ProS",
+        "12, 0, 84, 0, 15, 4",
+        "20.4°C／20.2°C",
+        "70%／70%",
+        "2025.12.9／12.8",
+        "135、136"
+       ],
+       [
+        {
+         "text": "7m",
+         "rowspan": 2
+        },
+        "X1",
+        "8.47 V／1.9 μs",
+        "21.5°C／21.2°C",
+        "68%／70%",
+        "2025.12.11／12.12",
+        "137、138"
+       ],
+       [
+        "U2 ProS",
+        "12, 0, 84, 0, 15, 4",
+        "21.2°C／21.5°C",
+        "70%／68%",
+        "2025.12.12／12.11",
+        "139、140"
+       ],
+       [
+        {
+         "text": "9m",
+         "rowspan": 2
+        },
+        "X1",
+        "8.47 V／1.9 μs",
+        "20.6°C／20.3°C",
+        "65%／66%",
+        "2025.12.15／12.16",
+        "141、142"
+       ],
+       [
+        "U2 ProS",
+        "12, 0, 84, 0, 15, 4",
+        "20.3°C／20.6°C",
+        "66%／65%",
+        "2025.12.16／12.15",
+        "143、144"
+       ],
+       [
+        {
+         "text": "12m",
+         "rowspan": 2
+        },
+        "X1",
+        "8.47 V／1.9 μs",
+        "20.4°C／20.4°C",
+        "73%／69%",
+        "2025.12.29／12.23",
+        "145、146"
+       ],
+       [
+        "U2 ProS",
+        "12, 0, 84, 0, 15, 4",
+        "18.5°C／19.8°C",
+        "70%／69%",
+        "2025.12.26／12.22",
+        "147、148"
        ],
        [
         {
@@ -5738,14 +9836,14 @@
        ]
       ],
       "col_widths": [
-       6.7,
-       3.6,
-       2.7,
-       4.7,
-       3.2,
+       4.4,
+       3.5,
        2.5,
-       3.3,
-       2.5
+       4.2,
+       4.0,
+       3.0,
+       4.5,
+       3.1
       ],
       "font_size": 12,
       "row_height": "0.84cm",
@@ -5753,9 +9851,8 @@
        2
       ],
       "hrules": [
-       2,
-       8,
-       10
+       11,
+       13
       ]
      }
     }
@@ -5764,7 +9861,7 @@
   {
    "type": "表格頁",
    "fields": {
-    "標題": "測試總覽 (2/2)"
+    "標題": "測試總覽 (3/3)"
    },
    "extras": [
     {
