@@ -3,7 +3,7 @@
 把**掃描檔**自動變成**固定格式的投影片報告**，並在 git 留下每份報告的**檔案資訊**。
 
 ```
-掃描檔（PDF／影像）
+掃描檔（PDF／影像）＋ 測試類型（哪一種墨匣的測試）
    │  讀入、校正歪斜、偵測噴印圖形
    ▼
 判定每一頁是哪種測試項目（條件表：表格線、印刷字、噴印圖形、手寫字的位置）
@@ -19,7 +19,18 @@
 ```
 
 每一步都有關卡（`anser-report flow`）：前一步沒完成，後一步做不了。紙本讀到的內容（每份報告不同）和
-報告的做法（每份報告相同）分開存放，所以**同一份紙本讀數永遠得到同一份報告**。
+報告的做法（同一個測試類型的報告都相同）分開存放，所以**同一份紙本讀數永遠得到同一份報告**。
+
+**測試類型**決定做哪些測試項目、用什麼判斷標準、報告放什麼（[`docs/testtypes.md`](docs/testtypes.md)，`anser-report types`）：
+
+| 測試類型 | 和溶劑半吋的差異 | 狀態 |
+|---|---|---|
+| 溶劑半吋墨匣測試 | （基準）OD、Decap、Working Frequency、Substrate、連續噴印（小字）、Shelf Life | 已確認，做過一份報告 |
+| 溶劑一吋墨匣測試 | 連續噴印是大字噴印 | 已定義，等紙本試做（大字待確認） |
+| 水性半吋墨匣測試 | 不測附著力（Substrate），改測乾燥時間（銅板紙、牛皮紙，擦拭） | 已定義，等紙本試做（乾燥時間待確認） |
+| 水性一吋墨匣測試 | 同水性半吋，連續噴印是大字噴印 | 已定義，等紙本試做 |
+
+沒有預設的類型：每份報告都要指定；還沒有收到過紙本的部分（大字的連續噴印、乾燥時間）做到那裡會停下來，先向使用者確認。
 
 ## 這個 repo 的目的
 
@@ -89,9 +100,12 @@ D:\備份資料\Eric\Coretech\Ink                （電腦 TPE-D120 的 D 槽）
   有哪種噴印圖形各幾條、手寫字寫在哪裡——對照條件表判定它是 Resolution／OD、Decap Time、Shelf Life、Substrate、
   Working Frequency、Continuous Printing、補充噴印還是空白頁。條件表寫在 [`docs/classify.md`](docs/classify.md)，
   每個項目都列出自動量的條件、要目視確認的重點與容易混淆的項目。**認不得或模稜兩可的頁標「?」交給人確認，不硬判。**
-- **工作流**（`anser-report flow`）：讀入 → 偵測噴印 → 判定 → 紙本讀數檔 → 規格 → 產生 → 目視檢查 → 歸檔，
+- **工作流**（`anser-report flow`）：讀入、指定測試類型 → 偵測噴印 → 判定 → 紙本讀數檔 → 規格 → 產生 → 目視檢查 → 歸檔，
   逐步核對並顯示下一步。報告的排法與結論的算法集中在一個地方（`anser_report/compose.py`），
   由紙本讀數檔（[`docs/readings.md`](docs/readings.md)）產生報告規格；已交付的報告有自動測試核對「重算仍然一模一樣」。
+- **測試類型**（`anser-report types`）：溶劑／水性、半吋／一吋的墨匣測試分開定義（`anser_report/testtypes.py`）——
+  各有自己的測試項目、判斷標準的數值與邏輯版本；判定條件表、讀數檔能寫的項目、報告的排法都跟著類型走，
+  類型記在檔案資訊與報告總索引裡。
 - **直線判定**：紙本沒有圈選 OK／NG 的噴印，依使用者定的規則看最左邊的 10 條直線——從左數來第 1 條有缺失或斷線
   判 NG（第 2–10 條有缺失也算 NG），10 條都完整判 OK；掃描圖上分不出來的標「?」，交給人判定
   （有紙本紀錄的一律以紀錄為準）。
@@ -132,6 +146,7 @@ ANSER_AUTO_REPORT/
 ├── CLAUDE.md            機器人作業守則（Claude Code 每次開工都會讀）
 ├── anser.yaml           專案設定（解析度、切圖、套版、哪些檔案進 git）
 ├── anser_report/        機器人的工具程式（Python 套件，指令為 anser-report）
+├── docs/testtypes.md    測試類型（哪一種墨匣的測試）：測試項目、判斷標準、報告內容（由程式產生）
 ├── docs/classify.md     測試項目的判定條件表（由程式產生）
 ├── docs/readings.md     紙本讀數檔 (readings.yaml) 的寫法與工作流
 ├── docs/spec.md         報告規格 (spec.json) 的寫法
@@ -151,7 +166,8 @@ anser-report selftest                             # 用合成掃描檔跑完整�
 anser-report template import 母片.pptx --name 標準報告   # 匯入母片（一次性）
 anser-report probe                                # 列出來源資料夾
 anser-report probe "子資料夾/檔名.pdf" --thumbs    # 看某個檔案的頁數、尺寸與各頁縮圖
-anser-report new "子資料夾/檔名.pdf" --pages 1-10 --title "報告標題"   # 讀入掃描檔，產生標記圖
+anser-report types                                # 有哪些測試類型（溶劑／水性、半吋／一吋的墨匣測試）與各自的定義
+anser-report new "子資料夾/檔名.pdf" --pages 1-10 --title "報告標題" --type 溶劑半吋墨匣測試   # 讀入掃描檔、指定測試類型
 anser-report zoom -p 1 --region T1                # 放大檢視某個區塊（或 --box x0,y0,x1,y1）
 anser-report strips --part front                  # 找出噴印條並輸出總覽（--part full＝整條，front＝前段）
 anser-report strips --lines                       # 另外輸出直線區放大圖，核對「直線判定 OK／NG／?」

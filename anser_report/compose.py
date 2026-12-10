@@ -4,6 +4,11 @@
 同一份讀數永遠得到同一份規格；規則改了就改這個檔案（並更新 ``templates/ANSER公司範本/format.yaml`` 的 ``rules``），
 不要在個別報告裡另外寫程式。
 
+**測試類型**（:mod:`anser_report.testtypes`：溶劑半吋墨匣測試…）決定用哪一套：判斷標準的數值從類型的
+``criteria`` 拿（這裡不另外寫死），排法用 ``COMPOSERS`` 登記給這個類型的 Composer，邏輯版本是類型的 ``logic``。
+下面的頁序與核對是**溶劑半吋墨匣測試**的（:class:`Composer`）；別的類型不一樣的地方，寫成它自己的 Composer
+（繼承、只改不一樣的頁），不要改動已定義的類型。
+
 頁序（使用者確認）：封面 → 結論 → Resolution｜Optical Density → Decap Time｜結果總表 → Decap Time｜各溫度
 → Working Frequency｜各機型 → Substrate → Continuous Printing｜各噴印條件 → Shelf Life → 測試總覽 → 結束。
 沒有做的測試項目，對應的頁與結論表的列都不出現。
@@ -22,22 +27,16 @@ from __future__ import annotations
 
 import re
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Any, Callable
+from typing import Any, Callable, Sequence
 
+from . import testtypes
 from .classify import page_ranges
-from .counts import WIPE_GAP
 from .job import JobError
+from .readings import TEST_KEYS
 
-LOGIC = "2026-12-10.17"     # 排法的版本（日期.報告第幾版確認的排法）：寫進檔案資訊，之後查得到是用哪一版邏輯做的
-TIMES = ["BASELINE", "1 MIN", "5 MIN", "10 MIN", "15 MIN", "20 MIN", "30 MIN", "60 MIN", "120 MIN"]
-# 結論頁的欄：兄弟機種合併在同一欄（使用者 2026-12-10：U2 ProS 與 U2 Smart）
-SIBLINGS = (("U2 ProS", "U2 Smart"),)
+# 判斷標準的數值（Testing Time、達標的等級、幾分算附著、濕度、擦拭前後的差距、兄弟機種…）在測試類型的 criteria；
+# 邏輯版本在測試類型的 logic。這裡只留排版用的常數。
 PANEL_X, PANEL_W = "20.25cm", "11.01cm"
-GRADE_TEXT = [("A", "清楚且可辨識", "ok"), ("B", "較模糊但仍可辨識", "warn"), ("C", "模糊且不可辨識", "ng")]
-ADHERE = 3                  # 附著分數 3 分以上才算附著
-# 連續噴印的濕度（使用者 2026-12-10）：紙本沒寫濕度時依溫度寫；紙本有寫的要和這個一致
-CP_HUMIDITY = {"35°C": "50%", "25°C": "70%", "15°C": "30%"}
-CP_PER_SLIDE, CP_LIMIT = 8, 16
 PENDING = "待確認"
 SUMMARY_ROWS = 13           # 結論表一頁最多放幾列
 IMAGE_SIZES = {"decap_front": ["3.9cm", "1.18cm"], "od_full": ["14.4cm", "1.35cm"],
@@ -58,8 +57,9 @@ def u2_params(paper: str) -> str:
     return ", ".join(re.findall(r"\d+", paper))
 
 
-def fire_text(model: str, paper: str) -> str:
-    return u2_params(paper) if model.startswith("U2") else paper
+def fire_text(model: str, paper: str, comma: Sequence[str]) -> str:
+    """報告上的噴印參數：機型名稱以 ``comma`` 裡的字開頭的（U2 系列）寫成「數字＋逗點＋空格」，其餘照紙本寫。"""
+    return u2_params(paper) if model.startswith(tuple(comma)) else paper
 
 
 def speed(paper: str) -> str:
@@ -70,10 +70,18 @@ def speed(paper: str) -> str:
     return f"{prints}P/{seconds}s"
 
 
-def decap_time(result: list[str]) -> str:
-    """Decap Time＝這個測試判定為 OK 的最高時間（使用者 2026-12-09 的定義）。"""
-    ok = [TIMES[i] for i, r in enumerate(result) if r == "OK"]
+def decap_time(result: list[str], times: Sequence[str]) -> str:
+    """Decap Time＝這個測試判定為 OK 的最高時間（使用者 2026-12-09 的定義）。``times``＝表單上的 Testing Time。"""
+    ok = [times[i] for i, r in enumerate(result) if r == "OK"]
     return ok[-1] if ok else "—"
+
+
+def two_lines(text: str) -> str | list[str]:
+    """表頭放不下一行的欄名拆成兩行：「QR code＋一維碼」→ QR code／＋一維碼、「2 行 ABC」→ 2 行／ABC。"""
+    if "＋" in text:
+        head, tail = text.split("＋", 1)
+        return [head, "＋" + tail]
+    return text.rsplit(" ", 1) if " " in text else text
 
 
 def key(text: str, size: int) -> dict[str, Any]:
@@ -92,13 +100,23 @@ def _date_key(day: str) -> tuple[int, ...]:
 
 
 class Composer:
-    """一份讀數 → 一份規格。每個測試項目一個方法；沒有做的項目回傳空的清單。"""
+    """一份讀數 → 一份規格。每個測試項目一個方法；沒有做的項目回傳空的清單。
 
-    def __init__(self, readings: dict[str, Any]):
+    這是**溶劑半吋墨匣測試**的排法；判斷標準的數值從 ``self.c``（測試類型的 criteria）拿。
+    """
+
+    def __init__(self, readings: dict[str, Any], test_type: testtypes.TestType | None = None):
         self.r = r = readings
+        self.t = test_type or testtypes.get(r.get("test_type"))
+        self.c = self.t.criteria
+        foreign = [key for key in TEST_KEYS if r.get(key) and key not in self.t.keys]
+        _require(not foreign, f"{self.t.name}沒有這個測試項目：{'、'.join(foreign)}（先問使用者）")
+        for item in self.t.items:           # 還沒有收到過紙本的項目（大字噴印、乾燥時間…）：排法還沒有定，不硬排
+            _require(not (item.pending and r.get(item.key)),
+                     f"{testtypes.pending_item(self.t, item.key)}\n（補上定義的做法見 docs/testtypes.md）")
         self.ink = r["ink"]
         self.cartridge, self.batch, self.tech = r.get("cartridge"), r.get("ink_batch"), r.get("technician")
-        self.fire = {model: fire_text(model, paper) for model, paper in r["models"].items()}
+        self.fire = {model: fire_text(model, paper, self.c.comma_params) for model, paper in r["models"].items()}
         self.od = r.get("od")
         self.decap = (r.get("decap") or {}).get("conditions", [])
         self.wf = r.get("wf")
@@ -116,12 +134,16 @@ class Composer:
         # 結論頁的欄：一個機型一欄，兄弟機種合併
         self.columns: list[tuple[str, list[str]]] = []
         for model in r["models"]:
-            group = next((list(g) for g in SIBLINGS if model in g), [model])
+            group = next((list(g) for g in self.c.siblings if model in g), [model])
             members = [m for m in group if m in r["models"]]
             if not any(members == existing for _, existing in self.columns):
                 self.columns.append(("／".join(members), members))
         self._check_cp()
         self._check_shelf()
+
+    def dt(self, result: list[str]) -> str:
+        """Decap Time（這個測試類型的 Testing Time）。"""
+        return decap_time(result, self.c.decap_times)
 
     # ---------------------------------------------------------- 共用
     def values(self, found: dict[str, Any]) -> list[dict[str, Any]]:
@@ -159,9 +181,12 @@ class Composer:
 
     # ---------------------------------------------------------- Working Frequency
     def working_frequency(self, test: dict[str, Any]) -> str:
-        """Working Frequency＝QR code＋一維碼（第四個等級）達 B 以上的最高頻率（使用者 2026-12-09 確認）。"""
+        """Working Frequency＝QR code＋一維碼（第四個等級）達 B 以上的最高頻率（使用者 2026-12-09 確認）。
+
+        用第幾個等級、哪些等級算達標，是測試類型的判斷標準（``wf_judge``、``wf_pass``）。
+        """
         freqs = self.wf["freqs"]
-        passed = [i for i, grades in enumerate(test["grades"]) if grades[3] in "AB"]
+        passed = [i for i, grades in enumerate(test["grades"]) if grades[self.c.wf_judge] in self.c.wf_pass]
         _require(passed == list(range(len(passed))),
                  f"Working Frequency｜{test['model']}：有頻率沒達標、更高的頻率又達標"
                  f"（達標：{'、'.join(freqs[i] for i in passed)}）——怎麼寫先問使用者")
@@ -170,9 +195,9 @@ class Composer:
     # ---------------------------------------------------------- Substrate
     def adhesion(self, column: str) -> str:
         """附著的材質數／測試的材質數；和紙本手寫的合計對不上就停下來。"""
-        field = "fast" if column == "3 sec" else "slow"
+        field = ("fast", "slow")[self.c.substrate_columns.index(column)]
         rows = self.sub["rows"]
-        text = f"{sum(1 for row in rows if row[field] >= ADHERE)}/{len(rows)}"
+        text = f"{sum(1 for row in rows if row[field] >= self.c.adhere)}/{len(rows)}"
         paper = self.sub["paper_total"][column]
         _require(text == paper, f"Substrate｜{column}：自己數的附著材質數是 {text}，紙本手寫的合計是 {paper}——"
                                 "不一致，停下來向使用者回報（不要自行改任何一邊）")
@@ -180,18 +205,19 @@ class Composer:
 
     # ---------------------------------------------------------- 連續噴印
     def _check_cp(self) -> None:
+        humidity, per_slide, limit, gap = self.c.cp_humidity, self.c.cp_per_slide, self.c.cp_limit, self.c.wipe_gap
         for test in self.cp:
             where = f"連續噴印｜第 {page_ranges(test['pages'])} 頁"
-            _require(test["temp"] in CP_HUMIDITY,
-                     f"{where}：溫度 {test['temp']} 的濕度使用者還沒有說明（已知 {CP_HUMIDITY}）：先問使用者")
-            _require(test["hum"] in (None, CP_HUMIDITY[test["temp"]]),
-                     f"{where}：紙本寫的濕度 {test['hum']} 和 {test['temp']} 應有的 {CP_HUMIDITY[test['temp']]} 不一致：先問使用者")
-            test["hum"] = test["hum"] or CP_HUMIDITY[test["temp"]]
+            _require(test["temp"] in humidity,
+                     f"{where}：溫度 {test['temp']} 的濕度使用者還沒有說明（已知 {humidity}）：先問使用者")
+            _require(test["hum"] in (None, humidity[test["temp"]]),
+                     f"{where}：紙本寫的濕度 {test['hum']} 和 {test['temp']} 應有的 {humidity[test['temp']]} 不一致：先問使用者")
+            test["hum"] = test["hum"] or humidity[test["temp"]]
             speed(test["rate"])
             numbers = [pick["number"] for pick in test["picks"]]
-            _require(len(numbers) <= CP_LIMIT, f"{where}：取樣超過 {CP_LIMIT} 個（先問使用者）")
+            _require(len(numbers) <= limit, f"{where}：取樣超過 {limit} 個（先問使用者）")
             required = 2 + len(test["marks"]) + len(test["before"])     # 最小、最大、標註與它前一個
-            full = min(CP_LIMIT, max(CP_PER_SLIDE, -(-required // CP_PER_SLIDE) * CP_PER_SLIDE))
+            full = min(limit, max(per_slide, -(-required // per_slide) * per_slide))
             # 可取的圖不夠時只取可取的數量（使用者 2026-12-10），其餘都要剛好補滿
             _require(len(numbers) == full or (test["short"] and required <= len(numbers) < full),
                      f"{where}：取樣應該有 {full} 個（一定要取的 {required} 個），讀數檔寫了 {len(numbers)} 個；"
@@ -201,8 +227,8 @@ class Composer:
                      f"{where}：marks／before 裡的號碼要出現在 picks")
             for mark in test["marks"]:          # 擦拭前與擦拭後相差超過 200 視為異常（使用者 2026-12-10）
                 before = max((int(n) for n in test["before"] if int(n) < int(mark)), default=None)
-                _require(before is not None and int(mark) - before <= WIPE_GAP,
-                         f"{where}：{mark} 和擦拭前 {before} 相差超過 {WIPE_GAP}——可能少掃了取樣紙，先向使用者回報")
+                _require(before is not None and int(mark) - before <= gap,
+                         f"{where}：{mark} 和擦拭前 {before} 相差超過 {gap}——可能少掃了取樣紙，先向使用者回報")
             weight = test["weight"]
             if weight and PENDING not in weight.values():   # 消耗重量自己算一次，和紙本寫的核對
                 used = f"{float(weight['start']) - float(weight['end']):.2f}"
@@ -254,6 +280,8 @@ class Composer:
         shelf = self.shelf
         if not shelf:
             return
+        _require(shelf["base"] == self.c.shelf_base,
+                 f"Shelf life 的比較基準：{self.t.name}定的是 Decap｜{self.c.shelf_base}，讀數檔寫 {shelf['base']}——先問使用者")
         self.sl_base = next((cond for cond in self.decap if cond["label"] == shelf["base"]), None)
         _require(self.sl_base, f"Shelf life 要和原有的 Decap｜{shelf['base']} 比較，但讀數檔沒有這個溫度的 Decap：先問使用者")
         seen = {test["model"] for test in shelf["tests"]}
@@ -270,18 +298,17 @@ class Composer:
     def sl_test(self, age: str, model: str, cart: str) -> dict[str, Any]:
         return next(t for t in self.shelf["tests"] if (t["age"], t["model"], t["cart"]) == (age, model, cart))
 
-    @staticmethod
-    def sl_time(test: dict[str, Any]) -> str:
-        return decap_time(test["result"])
+    def sl_time(self, test: dict[str, Any]) -> str:
+        return self.dt(test["result"])
 
     def sl_base_time(self, model: str) -> str:
-        return decap_time(self.sl_base["tests"][model]["result"])
+        return self.dt(self.sl_base["tests"][model]["result"])
 
     def sl_worse(self, test: dict[str, Any]) -> bool:
         """老化後的 Decap Time 比原有的（同一個機型、室溫）短＝變差（使用者 2026-12-10 確認）。"""
         aged, base = self.sl_time(test), self.sl_base_time(test["model"])
         _require(aged != "—" and base != "—", "Shelf life：連 BASELINE 都 NG——怎麼比較先問使用者")
-        return TIMES.index(aged) < TIMES.index(base)
+        return self.c.decap_times.index(aged) < self.c.decap_times.index(base)
 
     def sl_months(self, model: str) -> int:
         """一個機型的 shelf life（月）＝從最短的老化時間連續算起，每隻卡匣的 Decap 都沒有變差的最長老化時間。"""
@@ -322,12 +349,12 @@ class Composer:
                 out[f"Optical Density｜{label}"] = self.od_value(names)
         for cond in self.decap:
             for model in self.models:
-                out[f"Decap Time｜{cond['label']}｜{model}"] = decap_time(cond["tests"][model]["result"])
+                out[f"Decap Time｜{cond['label']}｜{model}"] = self.dt(cond["tests"][model]["result"])
         if self.wf:
             for test in self.wf["tests"]:
                 out[f"Working Frequency｜{test['model']}"] = self.working_frequency(test)
         if self.sub:
-            for column in ("3 sec", "60 sec"):
+            for column in self.c.substrate_columns:
                 out[f"Substrate｜{column}"] = self.adhesion(column)
         if self.cp:
             low = self.cp_lowest(self.cp)
@@ -372,7 +399,7 @@ class Composer:
             for i, cond in enumerate(self.decap):
                 row = [{"text": "Decap Time", "rowspan": len(self.decap)}] if i == 0 else []
                 row.append({"text": f"{cond['label']} {cond['temp']}／{cond['hum']}", "tone": "sub"})
-                rows.append(row + self.values({m: decap_time(cond["tests"][m]["result"]) for m in self.models}))
+                rows.append(row + self.values({m: self.dt(cond["tests"][m]["result"]) for m in self.models}))
             groups.append(rows)
         if self.wf:
             freqs = self.wf["freqs"]
@@ -380,9 +407,9 @@ class Composer:
                            + self.values({test["model"]: self.working_frequency(test) for test in self.wf["tests"]})])
         if self.sub:
             groups.append([
-                ([{"text": "Substrate", "rowspan": 2}] if i == 0 else [])
+                ([{"text": "Substrate", "rowspan": len(self.c.substrate_columns)}] if i == 0 else [])
                 + [{"text": column, "tone": "sub"}] + self.values({self.sub["model"]: self.adhesion(column)})
-                for i, column in enumerate(("3 sec", "60 sec"))])
+                for i, column in enumerate(self.c.substrate_columns)])
         if self.cp:
             # 所有噴印條件合併成幾列，不要一個條件一列；一個機型一格（兄弟機種在同一欄）
             models = dict.fromkeys(test["model"] for test in self.cp)
@@ -485,7 +512,7 @@ class Composer:
             head1.append({"text": [f"{cond['label']} {cond['temp']}／{cond['hum']}", cond["date"]], "colspan": 2})
             head2 += models
         matrix = [head1, head2]
-        for t, time in enumerate(TIMES):
+        for t, time in enumerate(self.c.decap_times):
             row: list[Any] = [time]
             for cond in self.decap:
                 row += [cond["tests"][m]["result"][t] for m in models]
@@ -493,7 +520,7 @@ class Composer:
         times = [[{"text": "條件", "rowspan": 2}, {"text": "Decap Time", "colspan": 2}], models]
         for cond in self.decap:
             times.append([f"{cond['label']} {cond['temp']}"]
-                         + [key(decap_time(cond["tests"][m]["result"]), 15) for m in models])
+                         + [key(self.dt(cond["tests"][m]["result"]), 15) for m in models])
         slides = [{"type": "表格頁", "fields": {"標題": "Decap Time｜結果總表"}, "extras": [
             {"box": ["2.05cm", "3.95cm", "18.2cm", "12.6cm"],
              "table": {"rows": matrix, "header": 2, "col_widths": [3.8] + [round(14.4 / (2 * n), 2)] * (2 * n),
@@ -511,7 +538,7 @@ class Composer:
                 head1.append({"text": f"{model}（{self.fire[model]}）", "colspan": 2})
                 head2 += ["噴印（前段）", "Conclusion"]
             rows = [head1, head2]
-            for t, time in enumerate(TIMES):
+            for t, time in enumerate(self.c.decap_times):
                 row = [time]
                 for model in models:
                     row.append({"page": cond["tests"][model]["page"], "strip": t + 1, "part": "front",
@@ -531,7 +558,7 @@ class Composer:
                            "row_height": "0.66cm", "align": ["left", "left"]}},
             ]
             y = 3.9 + 7 * 0.66 + 0.35
-            dt = [[model, key(decap_time(cond["tests"][model]["result"]), 17)] for model in models]
+            dt = [[model, key(self.dt(cond["tests"][model]["result"]), 17)] for model in models]
             extras.append({"box": [PANEL_X, f"{y:.2f}cm", PANEL_W, "3cm"],
                            "table": {"rows": [["機型", "Decap Time"]] + dt, "col_widths": [3.4, 7.61],
                                      "font_size": 12, "header_height": "0.7cm", "row_height": "0.95cm",
@@ -594,10 +621,10 @@ class Composer:
                 tests = [self.sl_test(age, model, cart) for cart in carts]
                 head1 = [{"text": "Testing Time", "rowspan": 2}] + [{"text": t["cart"], "colspan": 2} for t in tests]
                 rows = [head1, ["噴印（前段）", "Conclusion"] * len(tests)]
-                for i, time in enumerate(TIMES):
+                for i, time in enumerate(self.c.decap_times):
                     row = [time]
                     for test in tests:
-                        strip = shelf["strips"].get(test["page"], range(1, 10))[i]
+                        strip = shelf["strips"].get(test["page"], range(1, len(self.c.decap_times) + 1))[i]
                         row.append({"page": test["page"], "strip": strip, "part": "front", "size": "decap_front"})
                         row.append(test["result"][i])
                     rows.append(row)
@@ -649,12 +676,16 @@ class Composer:
         if not self.wf:
             return []
         freqs = self.wf["freqs"]
+        columns, grade_text = self.c.wf_columns, self.c.wf_grades
+        _require(len(columns) == 4, f"Working Frequency 的版面目前只定義了 4 個等級欄（這個類型有 {len(columns)} 個）："
+                                    "先向使用者提案版面")
         slides = []
         for test in self.wf["tests"]:
             # 只寫出最高頻率，不寫各頻率的判定欄（使用者 2026-12-09）
             rows: list[Any] = [
-                [{"text": "Frequency", "rowspan": 2}, {"text": "噴印", "rowspan": 2}, {"text": "等級", "colspan": 4}],
-                ["ABC", ["2 行", "ABC"], ["4 行", "ABC"], ["QR code", "＋一維碼"]],
+                [{"text": "Frequency", "rowspan": 2}, {"text": "噴印", "rowspan": 2},
+                 {"text": "等級", "colspan": len(columns)}],
+                [two_lines(column) for column in columns],
             ]
             for n, (freq, grades) in enumerate(zip(freqs, test["grades"]), start=1):
                 rows.append([freq, {"page": test["page"], "strip": n, "part": "full", "size": "wf_full"}] + list(grades))
@@ -664,7 +695,7 @@ class Composer:
                 {"box": ["2.05cm", "3.9cm", "17.7cm", "13.8cm"],
                  "table": {"rows": rows, "header": 2, "col_widths": [2.5, 7.5, 1.75, 1.75, 1.75, 2.45],
                            "font_size": 13, "header_font_size": 11, "header_height": "0.6cm", "row_height": "1.2cm",
-                           "tones": {"A": "ok", "B": "warn", "C": "ng"}, "vrules": [2]}},
+                           "tones": {grade: tone for grade, _, tone in grade_text}, "vrules": [2]}},
                 {"box": [PANEL_X, "3.9cm", PANEL_W, "3cm"],
                  "table": {"rows": info, "header": 0, "variant": "info", "col_widths": [3.4, 7.61], "font_size": 11,
                            "row_height": "0.66cm", "align": ["left", "left"]}},
@@ -676,7 +707,7 @@ class Composer:
                                      "col_widths": [3.4, 7.61], "font_size": 12, "header_height": "0.7cm",
                                      "row_height": "0.95cm", "vrules": [1]}})
             y += 0.7 + 0.95 + 0.35
-            legend = [["等級", "說明"]] + [[{"text": grade, "tone": tone}, text] for grade, text, tone in GRADE_TEXT]
+            legend = [["等級", "說明"]] + [[{"text": grade, "tone": tone}, text] for grade, text, tone in grade_text]
             extras.append({"box": [PANEL_X, f"{y:.2f}cm", PANEL_W, "3cm"],
                            "table": {"rows": legend, "col_widths": [3.4, 7.61], "font_size": 11,
                                      "header_height": "0.66cm", "row_height": "0.66cm", "first_col": False,
@@ -691,12 +722,14 @@ class Composer:
         if not sub:
             return []
 
+        adhere, (fast, slow) = self.c.adhere, self.c.substrate_columns
+
         def score(value: int) -> dict[str, Any]:
-            return {"text": str(value), "tone": "ok" if value >= ADHERE else "ng"}
+            return {"text": str(value), "tone": "ok" if value >= adhere else "ng"}
 
         items = sub["rows"]
         half = (len(items) + 1) // 2
-        rows: list[Any] = [["No", "Substrates", "3 sec", "60 sec", "No", "Substrates", "3 sec", "60 sec"]]
+        rows: list[Any] = [["No", "Substrates", fast, slow] * 2]
         for i in range(half):
             row: list[Any] = []
             for index in (i, i + half):
@@ -719,8 +752,8 @@ class Composer:
              "table": {"rows": info, "header": 0, "variant": "info", "col_widths": [3.4, 7.61], "font_size": 11,
                        "row_height": "0.62cm", "align": ["left", "left"]}},
             {"box": [PANEL_X, f"{y:.2f}cm", PANEL_W, "3cm"],
-             "table": {"rows": [["時間", "附著的材質數（3 分以上）"],
-                                ["3 sec", key(self.adhesion("3 sec"), 17)], ["60 sec", key(self.adhesion("60 sec"), 17)]],
+             "table": {"rows": [["時間", f"附著的材質數（{adhere} 分以上）"],
+                                [fast, key(self.adhesion(fast), 17)], [slow, key(self.adhesion(slow), 17)]],
                        "col_widths": [3.4, 7.61], "font_size": 12, "header_height": "0.7cm", "row_height": "0.95cm",
                        "vrules": [1]}},
         ]}]
@@ -746,7 +779,10 @@ class Composer:
         slides = []
         for test in self.cp:
             picks = test["picks"]
-            chunks = [picks[i:i + CP_PER_SLIDE] for i in range(0, len(picks), CP_PER_SLIDE)]
+            per_slide = self.c.cp_per_slide
+            _require(per_slide == 8, f"連續噴印的版面目前只定義了一頁 8 個（兩欄各 4 列；這個類型一頁 {per_slide} 個）："
+                                     "先向使用者提案版面")
+            chunks = [picks[i:i + per_slide] for i in range(0, len(picks), per_slide)]
             for n, chunk in enumerate(chunks, start=1):
                 half = (len(chunk) + 1) // 2
                 rows: list[Any] = [["計數", "噴印", "計數", "噴印"]]
@@ -828,7 +864,7 @@ class Composer:
                 for n, test in enumerate(tests)])
         if self.sub:
             sub = self.sub
-            groups.append([["Substrate", "3 sec／60 sec", sub["model"], self.fire[sub["model"]], sub["temp"] or none,
+            groups.append([["Substrate", "／".join(self.c.substrate_columns), sub["model"], self.fire[sub["model"]], sub["temp"] or none,
                             sub["hum"] or none, sub["date"] or none, str(sub["page"])]])
         cols = {"col_widths": [6.7, 3.6, 2.7, 4.7, 3.2, 2.5, 3.3, 2.5], "font_size": 12, "row_height": "0.84cm"}
         docs = [(name, doc) for name, doc in (("Resolution", (self.od or {}).get("doc")),
@@ -894,9 +930,33 @@ class Composer:
                 "slides": slides}
 
 
+# 每個測試類型用哪一個 Composer。新的類型要明確登記在這裡（報告內容和別的類型一樣時登記同一個）——
+# 沒有登記的類型不會默默套用別的類型的排法。
+# 另外三種類型（使用者 2026-12-10 的說明）和溶劑半吋只差在還沒有定義完的項目（大字的連續噴印、乾燥時間）：
+# 其餘的頁用同一個 Composer；讀數裡出現還沒有定義完的項目時，Composer 會停下來（見 ``Item.pending``）。
+# 收到紙本、使用者確認版面之後，再把不一樣的頁寫成它自己的 Composer。
+COMPOSERS: dict[str, type[Composer]] = {
+    testtypes.SOLVENT_HALF: Composer,
+    testtypes.SOLVENT_ONE: Composer,
+    testtypes.WATER_HALF: Composer,
+    testtypes.WATER_ONE: Composer,
+}
+
+
+def logic(readings: dict[str, Any]) -> str:
+    """這份讀數用的邏輯版本（＝它的測試類型的 ``logic``）。"""
+    return testtypes.get(readings.get("test_type")).logic
+
+
 def compose(readings: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
     """讀數 → (規格, 結論數值)。讀數檔的 ``expect`` 和算出來的結論數值不一樣時停下來。"""
-    composer = Composer(readings)
+    try:
+        test_type = testtypes.get(readings.get("test_type"))
+    except testtypes.TestTypeError as exc:
+        raise ComposeError(str(exc)) from exc
+    _require(test_type.name in COMPOSERS,
+             f"{test_type.name}還沒有指定報告的排法（compose.COMPOSERS）：報告內容先向使用者確認")
+    composer = COMPOSERS[test_type.name](readings, test_type)
     found = composer.conclusions()
     problems = []
     for name, value in (readings.get("expect") or {}).items():
@@ -916,5 +976,5 @@ def spec_text(spec: dict[str, Any]) -> str:
     return json.dumps(spec, ensure_ascii=False, indent=1)
 
 
-__all__ = ["LOGIC", "TIMES", "ComposeError", "Composer", "compose", "spec_text", "decap_time", "speed", "u2_params",
-           "fire_text", "short_dates"]
+__all__ = ["COMPOSERS", "ComposeError", "Composer", "compose", "logic", "spec_text", "decap_time", "speed",
+           "u2_params", "fire_text", "short_dates", "two_lines"]

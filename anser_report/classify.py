@@ -310,7 +310,11 @@ class Check:
 
 
 @dataclass(frozen=True)
-class TestType:
+class TestItem:
+    """一個測試項目的判定條件（「測試類型」＝溶劑半吋墨匣測試…在 :mod:`anser_report.testtypes`）。"""
+
+    __test__ = False
+
     key: str
     name: str                   # 測試項目
     paper: str                  # 紙本長什麼樣子
@@ -365,8 +369,8 @@ _DECAP_FORM = (
     ONLY_NOZZLE, STRIP_ROWS,
 )
 
-TESTS: tuple[TestType, ...] = (
-    TestType(
+TESTS: tuple[TestItem, ...] = (
+    TestItem(
         "od", "Resolution／Optical Density",
         "橫式表單，標題 Resolution（文件編號 01180506）：每種解析度兩列（1st／Recovery），"
         "每列一條完整的噴嘴測試圖形，右邊手寫 C／M／Y／K 四個讀值",
@@ -386,7 +390,7 @@ TESTS: tuple[TestType, ...] = (
         "「Resolution｜Optical Density」一頁：整條噴印＋每個讀值＋各解析度的最高值；結論表的 Optical Density 列",
         "anser-report strips（整條）→ 放大讀表頭與 C／M／Y／K",
     ),
-    TestType(
+    TestItem(
         "decap", "Decap Time",
         "橫式表單，標題 Decap Time（文件編號 01180505）：BASELINE、1–120 MIN 共 9 列，"
         "每列一條噴嘴測試圖形，右邊圈選 OK／NG；Ink name 欄只寫墨水名稱",
@@ -403,7 +407,7 @@ TESTS: tuple[TestType, ...] = (
         "「Decap Time｜結果總表」＋一個溫度一頁（前段噴印＋Conclusion＋各機型的 Decap Time）；結論表的 Decap Time 列",
         "anser-report strips --lines → 放大讀表頭與每列的 OK／NG",
     ),
-    TestType(
+    TestItem(
         "shelf_life", "Shelf Life（老化卡匣的 Decap）",
         "和 Decap Time 同一張表單（文件編號 01180505）；Ink name 欄寫三行：墨水名稱／shelf life N（卡匣）／老化時間（4m…）",
         _DECAP_FORM + (
@@ -417,7 +421,7 @@ TESTS: tuple[TestType, ...] = (
         "「Shelf Life｜Decap Time 比較」＋一個老化時間、一個機型一頁；結論表最後一列（幾個月）；放在測試項目的最後面",
         "anser-report strips --lines → 整理每張是哪個老化時間、機型、卡匣",
     ),
-    TestType(
+    TestItem(
         "substrate", "Substrate（材質附著）",
         "直式表單，標題 Substrate（文件編號 01180507）：一列一種材質（左右兩欄共 40 列），"
         "每種材質手寫 3 sec、60 sec 兩個分數，右下角手寫合計；沒有噴印圖形",
@@ -437,7 +441,7 @@ TESTS: tuple[TestType, ...] = (
         "「Substrate｜材質附著」一頁：分數表（3 分以上／未達 3 分標色）＋附著的材質數；結論表的 Substrate 兩列",
         "放大逐格讀分數 → 數附著的材質數並和紙本的合計核對",
     ),
-    TestType(
+    TestItem(
         "wf", "Working Frequency（工作頻率）",
         "空白紙（沒有表格）：左上角手寫墨水名稱、參數、機型；一個頻率一條「圖文噴印」"
         "（ABC 大字 → 2 行 ABC → 4 行 ABC → QR code → 實心區塊 → 一維條碼），左邊手寫頻率、右邊手寫四個等級",
@@ -462,7 +466,7 @@ TESTS: tuple[TestType, ...] = (
         "「Working Frequency｜<機型>」一個機型一頁：每個頻率的噴印＋四個等級＋最高頻率；結論表的 Working Frequency 列",
         "anser-report strips（圖文噴印只有整條）→ 放大讀頻率與等級",
     ),
-    TestType(
+    TestItem(
         "cp", "Continuous Printing（連續噴印）",
         "空白紙（沒有表格）的取樣紙：散落著「計數噴印」（同一個 8 位數號碼重複 4 行），有正有倒、常疊在一起；"
         "每個噴印條件有一張藍筆寫的表頭（墨水、參數、卡匣、溫濕度、xSyP、機型、三個重量），有些號碼旁邊手寫「擦拭」「抽墨」",
@@ -486,7 +490,7 @@ TESTS: tuple[TestType, ...] = (
         "「Continuous Printing｜<溫度>｜<速度>」一個噴印條件一頁（8 個取樣）；結論表合併成 4 列",
         "anser-report split（分出噴印條件）→ 放大讀表頭 → anser-report pick（依取樣規則挑圖）",
     ),
-    TestType(
+    TestItem(
         "extra", "補充噴印（附在表單後面的空白紙）",
         "空白紙上只有幾條噴嘴測試圖形，旁邊手寫標註（機型、時間、re…）——附在 Decap／Shelf life／Resolution 表單後面",
         (
@@ -503,7 +507,7 @@ TESTS: tuple[TestType, ...] = (
         "放在所屬那一頁的右下（補充噴印表，表頭寫「直線判定」）",
         "anser-report strips --lines → 看直線判定與放大圖",
     ),
-    TestType(
+    TestItem(
         "blank", "空白頁",
         "幾乎沒有內容的頁（掃到背面、隔頁紙）",
         (
@@ -526,6 +530,17 @@ CONFIRMABLE = ("od", "decap", "shelf_life", "substrate", "wf", "cp", "skip")
 COMPATIBLE = {"extra": ("od", "decap", "shelf_life"), "blank": ("skip",)}
 
 
+def tests_for(test_type: Any = None) -> tuple[TestItem, ...]:
+    """某個測試類型的條件表：這個類型有的測試項目，加上補充噴印與空白頁。
+
+    ``test_type`` 是 :mod:`anser_report.testtypes` 的類型；None＝整張表。目前已定義的類型（溶劑半吋墨匣測試）
+    用的就是這一張表；之後的類型紙本不一樣時（別的表單、別的噴印圖形），在這裡回傳它自己的條件表。
+    """
+    if test_type is None:
+        return TESTS
+    return tuple(test for test in TESTS if test.key in test_type.keys or test.key in COMPATIBLE)
+
+
 def test_name(key: str | None) -> str:
     if key == "skip":
         return "不放進報告"
@@ -533,7 +548,7 @@ def test_name(key: str | None) -> str:
 
 
 # ---------------------------------------------------------------- 判定
-def evaluate(test: TestType, features: dict[str, Any]) -> dict[str, Any]:
+def evaluate(test: TestItem, features: dict[str, Any]) -> dict[str, Any]:
     """一個測試項目的條件逐條核對。回傳 ``{"key", "eligible", "score", "passed", "total", "checks"}``。"""
     got = total = 0
     eligible = True
@@ -556,12 +571,13 @@ def evaluate(test: TestType, features: dict[str, Any]) -> dict[str, Any]:
             "passed": passed, "total": counted, "checks": rows}
 
 
-def classify(features: dict[str, Any]) -> dict[str, Any]:
+def classify(features: dict[str, Any], tests: Sequence[TestItem] = TESTS) -> dict[str, Any]:
     """依條件表判定。回傳 ``{"test": 項目｜None, "sure", "score", "passed", "total", "checks", "candidates", "why"}``。
 
     ``test`` 為 None＝判不出來（標「?」）：``candidates`` 列出最接近的項目，``why`` 說明原因。
+    ``tests`` 是這個測試類型的條件表（:func:`tests_for`）。
     """
-    results = sorted((evaluate(test, features) for test in TESTS), key=lambda r: (-r["eligible"], -r["score"]))
+    results = sorted((evaluate(test, features) for test in tests), key=lambda r: (-r["eligible"], -r["score"]))
     eligible = [r for r in results if r["eligible"]]
     candidates = [[r["key"], r["score"]] for r in (eligible or results)[:3]]
     out = {"test": None, "sure": False, "score": 0.0, "passed": 0, "total": 0, "checks": [],
@@ -591,10 +607,15 @@ def classify(features: dict[str, Any]) -> dict[str, Any]:
 
 
 def classify_page(img: np.ndarray, dpi: float = 300.0, records: Sequence[dict[str, Any]] | None = None,
-                  count_other: dict[str, int] | None = None) -> dict[str, Any]:
-    """量特徵並判定一頁。回傳 ``{"version", "features", "result"}``（存進 job.json 的頁面紀錄）。"""
+                  count_other: dict[str, int] | None = None, test_type: Any = None) -> dict[str, Any]:
+    """量特徵並判定一頁。回傳 ``{"version", "type", "features", "result"}``（存進 job.json 的頁面紀錄）。
+
+    ``test_type``（:mod:`anser_report.testtypes` 的類型）決定用哪一張條件表；紀錄裡記著類型的名稱，
+    報告的測試類型改了，舊的判定就要重算。
+    """
     features = page_features(img, dpi, records, count_other)
-    return {"version": VERSION, "features": features, "result": classify(features)}
+    return {"version": VERSION, "type": test_type.name if test_type else None, "features": features,
+            "result": classify(features, tests_for(test_type))}
 
 
 def consistent(auto: str | None, confirmed: str) -> bool | None:
@@ -632,11 +653,20 @@ def describe(result: dict[str, Any]) -> str:
 
 def rules_markdown() -> str:
     """條件表寫成 Markdown（``docs/classify.md`` 就是這個函式的輸出）。"""
+    from .testtypes import DEFINED
+
     lines = [
         "# 測試項目的判定條件",
         "",
         "這份文件由 `anser-report classify --rules` 產生（條件定義在 `anser_report/classify.py` 的 `TESTS`），"
         "不要手改：改條件請改程式，再重新產生。",
+        "",
+        f"適用的測試類型：**{'、'.join(DEFINED)}**（各類型的測試項目、判斷標準與報告內容見 `docs/testtypes.md`）。"
+        "每個類型只用它有的測試項目的條件（水性不測 Substrate）。",
+        "",
+        "這張表是用溶劑半吋墨匣測試的紙本建立的。**還沒有收到過紙本的項目——水性的乾燥時間、一吋的大字連續噴印——"
+        "還沒有判定條件**：那些頁工具多半標「?」，也可能誤判成別的項目，一定要目視確認；"
+        "收到紙本後再把條件補進來。",
         "",
         "## 怎麼判定",
         "",
@@ -710,7 +740,7 @@ def render_sheets(items: Sequence[tuple[int, np.ndarray, dict[str, Any]]], out_d
 
 
 __all__ = [
-    "VERSION", "TESTS", "BY_KEY", "CONFIRMABLE", "COMPATIBLE", "Check", "TestType", "form_words", "learn_word",
+    "VERSION", "TESTS", "BY_KEY", "CONFIRMABLE", "COMPATIBLE", "Check", "TestItem", "tests_for", "form_words", "learn_word",
     "black_mask", "find_rules", "match_words", "ink_name_lines", "page_features", "evaluate", "classify",
     "classify_page", "consistent", "page_ranges", "describe", "rules_markdown", "render_sheets", "test_name",
 ]

@@ -2,7 +2,8 @@
 
 ``anser-report flow`` 由上到下核對，停在第一個還沒完成的步驟並說明要做什麼：
 
-1. **讀入**　掃描檔 → 頁面（``new``／``add``）
+1. **讀入**　掃描檔 → 頁面（``new``／``add``），並指定測試類型（``new --type``／``types --set``；
+   :mod:`anser_report.testtypes`：類型決定測試項目、判斷標準與報告內容，沒有預設值）
 2. **偵測噴印**　每一頁的噴印圖形（``strips``）
 3. **判定**　每一頁是哪種測試（``classify``；條件表見 ``docs/classify.md``）
 4. **讀數**　目視確認分類、放大讀紙本，寫成 ``readings.yaml``；工具的判定和確認的分類要對得上
@@ -22,8 +23,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from . import testtypes
 from .classify import BY_KEY, VERSION, consistent, page_ranges, test_name
-from .compose import LOGIC, ComposeError, compose, spec_text
+from .compose import ComposeError, compose, spec_text
 from .config import Config
 from .imgio import sha256_file
 from .job import Job, JobError
@@ -43,7 +45,7 @@ class Step:
 
 
 STEPS = (
-    ("ingest", "讀入掃描檔"),
+    ("ingest", "讀入掃描檔、指定測試類型"),
     ("strips", "偵測噴印圖形"),
     ("classify", "判定每一頁的測試項目"),
     ("readings", "確認分類、讀紙本（readings.yaml）"),
@@ -66,12 +68,27 @@ def has_readings(job: Job) -> bool:
     return readings_path(job).is_file()
 
 
+def job_type(job: Job) -> testtypes.TestType:
+    """這份報告的測試類型（沒有指定、或還沒有定義時丟出 :class:`testtypes.TestTypeError`）。"""
+    return testtypes.get(job.data.get("test_type"))
+
+
+def set_type(job: Job, name: str) -> testtypes.TestType:
+    """指定這份報告的測試類型（要是已定義的類型）。類型換了，舊的判定會重算。"""
+    test_type = testtypes.get(name)
+    job.data["test_type"] = test_type.name
+    job.save()
+    return test_type
+
+
 def auto_results(job: Job) -> dict[int, dict[str, Any] | None]:
-    """各頁目前有效的自動判定（``{頁碼: result｜None}``；None＝還沒判定或條件表改版了）。"""
+    """各頁目前有效的自動判定（``{頁碼: result｜None}``；None＝還沒判定、條件表改版了、或是用別的測試類型判的）。"""
+    name = job.data.get("test_type")
     out: dict[int, dict[str, Any] | None] = {}
     for page in job.pages:
         record = page.get("classify") or {}
-        out[page["index"]] = record.get("result") if record.get("version") == VERSION else None
+        current = record.get("version") == VERSION and record.get("type") == name
+        out[page["index"]] = record.get("result") if current else None
     return out
 
 
@@ -103,8 +120,13 @@ def compare_pages(job: Job, readings: dict[str, Any]) -> tuple[list[str], list[s
 
 def _ingest(job: Job, ctx: dict[str, Any]) -> str:
     if not job.pages:
-        raise NotDone("anser-report new <掃描檔> --title \"…\"")
-    return f"{len(job.pages)} 頁（{len(job.data.get('sources', []))} 份掃描檔）"
+        raise NotDone("anser-report new <掃描檔> --title \"…\" --type <測試類型>")
+    try:
+        ctx["type"] = job_type(job)
+    except testtypes.TestTypeError as exc:
+        raise NotDone(f"anser-report types --set <測試類型>\n  {exc}") from exc
+    note = "" if ctx["type"].tried else "（這個類型還沒有試做過）"
+    return f"{len(job.pages)} 頁（{len(job.data.get('sources', []))} 份掃描檔）・{ctx['type'].name}{note}"
 
 
 def _strips(job: Job, ctx: dict[str, Any]) -> str:
@@ -142,6 +164,9 @@ def _readings(job: Job, ctx: dict[str, Any]) -> str:
         check_pages(readings, len(job.pages))
     except ReadingsError as exc:
         raise NotDone(str(exc)) from exc
+    if readings["test_type"] != ctx["type"].name:
+        raise NotDone(f"readings.yaml 的 test_type 寫 {readings['test_type']}，這份報告指定的測試類型是 {ctx['type'].name}"
+                      "——確認是哪一種墨匣的測試（不同類型的判斷標準與報告內容不同），兩邊要一致")
     wrong, notes = compare_pages(job, readings)
     if wrong:
         raise NotDone("\n".join(wrong))
@@ -163,7 +188,7 @@ def _compose(job: Job, ctx: dict[str, Any]) -> str:
     text = spec_text(spec)
     if not job.spec_path.is_file() or job.spec_path.read_text(encoding="utf-8") != text:
         raise NotDone("anser-report compose（spec.json 和 readings.yaml 算出來的不一樣；spec.json 不手改）")
-    return f"{len(spec['slides'])} 張投影片・邏輯版本 {LOGIC}"
+    return f"{len(spec['slides'])} 張投影片・{ctx['type'].name}・邏輯版本 {ctx['type'].logic}"
 
 
 def _build(job: Job, ctx: dict[str, Any]) -> str:
@@ -195,7 +220,8 @@ def _finalize(job: Job, ctx: dict[str, Any]) -> str:
     manifest = json.loads(path.read_text(encoding="utf-8"))
     workflow = manifest.get("workflow") or {}
     if (manifest.get("output", {}).get("sha256") != sha256_file(ctx["output"])
-            or workflow.get("readings", {}).get("sha256") != sha256_file(readings_path(job))):
+            or workflow.get("readings", {}).get("sha256") != sha256_file(readings_path(job))
+            or workflow.get("test_type") != ctx["type"].name or workflow.get("logic") != ctx["type"].logic):
         raise NotDone(todo + "（檔案資訊記的不是目前這一份）")
     return f"manifest.json（{manifest.get('finalized_at', '')}）"
 
@@ -251,8 +277,9 @@ def manifest_block(job: Job, ctx: dict[str, Any]) -> dict[str, Any]:
     for page, reason in readings["unused"].items():
         unused.setdefault(reason, []).append(page)
     return {
+        "test_type": ctx["type"].name,
         "readings": {"file": READINGS, "sha256": sha256_file(readings_path(job))},
-        "logic": LOGIC,
+        "logic": ctx["type"].logic,
         "classify_version": VERSION,
         "pages_by_test": {kind: page_ranges(pages) for kind, pages in by_test.items()},
         "unused": {page_ranges(pages): reason for reason, pages in unused.items()},
@@ -264,4 +291,4 @@ def manifest_block(job: Job, ctx: dict[str, Any]) -> dict[str, Any]:
 
 
 __all__ = ["Step", "STEPS", "DONE", "TODO", "WAIT", "MARKS", "check", "require", "mark_reviewed", "manifest_block",
-           "has_readings", "readings_path", "auto_results", "compare_pages"]
+           "has_readings", "readings_path", "auto_results", "compare_pages", "job_type", "set_type"]

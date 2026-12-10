@@ -1,6 +1,9 @@
 schema: anser-report/readings@1
+# 測試類型（使用者 2026-12-10：這套工作流定義成「溶劑半吋墨匣測試」）：決定測試項目、判斷標準與報告內容
+# （定義在 anser_report/testtypes.py，說明在 docs/testtypes.md）。沒有預設值——使用者沒有說是哪一種墨匣的測試時先問。
+test_type: 溶劑半吋墨匣測試
 # Sigma plus 墨水測試報告：從紙本讀到的內容（逐格放大核對過）。
-# 這個檔案只寫紙本上有的東西；報告的排法、結論的算法與核對都在 anser_report/compose.py（每份報告共用同一套邏輯）。
+# 這個檔案只寫紙本上有的東西；報告的排法、結論的算法與核對都在 anser_report/compose.py（同一個測試類型的報告共用同一套邏輯）。
 #   anser-report compose -r 20261209-001      由這個檔案產生 spec.json（同一份讀數永遠得到同一份規格）
 #   anser-report build -r 20261209-001
 # 紙本上的數字一律加引號（讀值、重量、日期、計數號碼、文件編號），YAML 才不會把 0.90 改成 0.9。

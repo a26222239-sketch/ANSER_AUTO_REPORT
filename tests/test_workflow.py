@@ -10,9 +10,9 @@ from pathlib import Path
 import pytest
 import yaml
 
-from anser_report import flow
+from anser_report import flow, testtypes
 from anser_report.cli import main
-from anser_report.compose import (LOGIC, ComposeError, compose, decap_time, fire_text, short_dates, spec_text, speed,
+from anser_report.compose import (ComposeError, compose, decap_time, fire_text, logic, short_dates, spec_text, speed,
                                   u2_params)
 from anser_report.config import CONFIG_NAME, Config
 from anser_report.job import Job
@@ -21,12 +21,15 @@ from anser_report.readings import READINGS, ReadingsError, check_pages, load_rea
 REPO = Path(__file__).resolve().parents[1]
 COMMITTED = sorted((REPO / "reports").glob(f"*/{READINGS}"))
 OK, NG = "OK", "NG"
+TYPE = testtypes.SOLVENT_HALF                      # 溶劑半吋墨匣測試
+CRIT = testtypes.get(TYPE).criteria
 
 
 def small() -> dict:
     """一份小的讀數：OD（1 頁）＋ Decap 室溫兩個機型（2 頁）＋ Substrate（1 頁）。"""
     return {
         "schema": "anser-report/readings@1",
+        "test_type": TYPE,
         "ink": "Test ink",
         "cartridge": "305SLV1",
         "models": {"X1": "8.47 V／1.9 μs", "U2 ProS": "12.0 . 84 . 0.15 . 4"},
@@ -87,13 +90,15 @@ def test_every_scanned_page_must_be_classified():
 
 # ---------------------------------------------------------------- 固定的邏輯
 def test_small_rules():
-    assert decap_time([OK, OK, OK, NG, NG, NG, NG, NG, NG]) == "5 MIN"
-    assert decap_time([OK, NG, OK, OK, OK, OK, NG, NG, NG]) == "20 MIN"            # 短時間 NG、長時間又 OK：取 OK 的最高
-    assert decap_time([OK] * 9) == "120 MIN"
+    times = CRIT.decap_times
+    assert decap_time([OK, OK, OK, NG, NG, NG, NG, NG, NG], times) == "5 MIN"
+    assert decap_time([OK, NG, OK, OK, OK, OK, NG, NG, NG], times) == "20 MIN"     # 短時間 NG、長時間又 OK：取 OK 的最高
+    assert decap_time([OK] * 9, times) == "120 MIN"
     assert u2_params("12.0 . 84 . 0.15 . 4") == "12, 0, 84, 0, 15, 4"
     assert u2_params("10 . 0 . 84 . 0 . 15 . 4") == "10, 0, 84, 0, 15, 4"
-    assert fire_text("X1", "8.47 V／1.9 μs") == "8.47 V／1.9 μs"                    # X1 照紙本寫
-    assert fire_text("U2 Smart", "10.0 . 84 . 0.15 . 4") == "10, 0, 84, 0, 15, 4"
+    comma = CRIT.comma_params
+    assert fire_text("X1", "8.47 V／1.9 μs", comma) == "8.47 V／1.9 μs"             # X1 照紙本寫
+    assert fire_text("U2 Smart", "10.0 . 84 . 0.15 . 4", comma) == "10, 0, 84, 0, 15, 4"
     assert speed("1S3P") == "3P/1s" and speed("3S1P") == "1P/3s"
     assert short_dates(["2025.11.26", "2025.11.28", "2025.12.9"]) != ""
 
@@ -141,16 +146,21 @@ def test_committed_reports_are_reproducible(path):
     """已經交付的報告：同一份讀數檔、同一版邏輯，要得到一模一樣的規格。
 
     這個測試失敗＝改動會讓已交付的報告變樣。不是使用者要的改動就改回去；是使用者確認的新規則，
-    就把 ``compose.LOGIC`` 改成新的版本——檔案資訊記著舊版本的報告會被略過（它們維持交付時的樣子），
-    要套用新規則的報告再用 ``anser-report compose`` → ``build`` → ``flow --reviewed`` → ``finalize`` 重新產生。
+    就把這個測試類型的 ``logic``（``anser_report/testtypes.py``）改成新的版本——檔案資訊記著舊版本的報告會被略過
+    （它們維持交付時的樣子），要套用新規則的報告再用 ``anser-report compose`` → ``build`` → ``flow --reviewed``
+    → ``finalize`` 重新產生。新增或修改別的測試類型，不可以讓這個測試失敗。
     """
+    readings = load_readings(path)
+    current = logic(readings)
     manifest = path.parent / "manifest.json"
     made_with = None
     if manifest.is_file():
-        made_with = (json.loads(manifest.read_text(encoding="utf-8")).get("workflow") or {}).get("logic")
-    if made_with not in (None, LOGIC):
-        pytest.skip(f"這份報告是用邏輯版本 {made_with} 做的（目前 {LOGIC}）")
-    spec, _ = compose(load_readings(path))
+        workflow = json.loads(manifest.read_text(encoding="utf-8")).get("workflow") or {}
+        made_with = workflow.get("logic")
+        assert workflow.get("test_type") == readings["test_type"]          # 檔案資訊記的類型和讀數檔一致
+    if made_with not in (None, current):
+        pytest.skip(f"這份報告是用邏輯版本 {made_with} 做的（{readings['test_type']} 目前 {current}）")
+    spec, _ = compose(readings)
     committed = (path.parent / "spec.json").read_text(encoding="utf-8")
     assert spec_text(spec) == committed
 
@@ -178,8 +188,16 @@ def _next(capsys) -> str:
 def test_flow_from_scans_to_manifest(real_format, samples, capsys):
     cfg = real_format
     forms = samples["forms"]
+    assert main(["new", str(forms["od"]), "--title", "流程", "--id", "F000", "--type", "油性半吋墨匣測試"]) == 2
+    assert "不認得的測試類型" in capsys.readouterr().err             # 不認得的類型：連報告都不建立
+    assert not (cfg.reports_dir / "F000").exists()
     assert main(["new", str(forms["od"]), str(forms["substrate"]), "--title", "流程", "--id", "F001"]) == 0
     job_dir = cfg.reports_dir / "F001"
+    assert _next(capsys) == "讀入掃描檔、指定測試類型"               # 沒有指定類型：不能往下做（沒有預設值）
+    assert main(["classify"]) == 2
+    assert "先問使用者" in capsys.readouterr().err
+    assert main(["types", "--set", "溶劑半寸卡匣"]) == 0             # 寫法略有不同也認得（寸／吋、卡匣／墨匣）
+    assert TYPE in capsys.readouterr().out
     assert _next(capsys) == "偵測噴印圖形"
     assert main(["finalize"]) == 2                                   # 沒有讀數檔：不能歸檔
     assert "readings.yaml" in capsys.readouterr().err
@@ -188,7 +206,7 @@ def test_flow_from_scans_to_manifest(real_format, samples, capsys):
     assert main(["classify"]) == 0
     out = capsys.readouterr().out
     assert "第 1 頁｜Resolution／Optical Density" in out and "第 2 頁｜Substrate" in out
-    assert "pages:\n  1: od\n  2: substrate" in out                  # 還沒有讀數檔：印出 pages 的草稿
+    assert f"test_type: {TYPE}\npages:\n  1: od\n  2: substrate" in out      # 還沒有讀數檔：印出草稿
     assert _next(capsys).startswith("確認分類")
 
     raw = small()
@@ -247,7 +265,10 @@ def test_flow_from_scans_to_manifest(real_format, samples, capsys):
 
     manifest = json.loads((job_dir / "manifest.json").read_text(encoding="utf-8"))
     workflow = manifest["workflow"]
-    assert workflow["logic"] == LOGIC and workflow["pages_by_test"] == {"od": "1", "substrate": "2"}
+    assert workflow["test_type"] == TYPE and workflow["logic"] == testtypes.get(TYPE).logic
+    assert workflow["pages_by_test"] == {"od": "1", "substrate": "2"}
+    index = (cfg.reports_dir / "INDEX.md").read_text(encoding="utf-8")
+    assert f"| {TYPE} |" in index                                    # 報告總索引也記著測試類型
     assert workflow["conclusions"]["Substrate｜60 sec"] == "2/3" and workflow["reviewed_at"]
     assert [page["test"] for page in manifest["pages"]] == ["od", "substrate"]
     assert [page["auto"] for page in manifest["pages"]] == ["od", "substrate"]
@@ -266,7 +287,7 @@ def test_flow_from_scans_to_manifest(real_format, samples, capsys):
 def test_flow_blocks_unclassified_pages(real_format, samples, capsys):
     """有一頁沒有寫進 pages：不能往下做。"""
     forms = samples["forms"]
-    assert main(["new", str(forms["od"]), str(forms["extra"]), "--title", "流程", "--id", "F002"]) == 0
+    assert main(["new", str(forms["od"]), str(forms["extra"]), "--title", "流程", "--id", "F002", "--type", TYPE]) == 0
     assert main(["classify"]) == 0
     out = capsys.readouterr().out
     assert "1-2: od" in out and "補充噴印" in out                    # 草稿：補充噴印先歸給前一張表單

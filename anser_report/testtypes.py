@@ -1,0 +1,383 @@
+"""測試類型（墨匣測試）：一種類型＝一套固定的工作流定義——做哪些測試項目、判斷標準是什麼、報告放什麼。
+
+使用者 2026-12-10：目前這套工作流（Resolution／Optical Density、Decap Time、Working Frequency、Substrate、
+Continuous Printing、Shelf Life）定義成**溶劑半吋墨匣測試**。其他類型的卡匣大同小異，但測試項目、判斷標準與
+報告內容有些許差異，所以分開定義、不混用。使用者說明的差異（2026-12-10）：
+
+* **溶劑一吋墨匣測試**——和溶劑半吋幾乎相同，只有連續噴印噴印的是大字噴印，其餘都相同；
+* **水性半吋墨匣測試**——和溶劑半吋的差異只有：不測附著力，改測乾燥時間（水性墨水噴印在銅板紙與牛皮紙上，
+  然後擦拭，測試乾燥時間）；
+* **水性一吋墨匣測試**——和水性半吋的差別只有連續噴印使用大字噴印。
+
+每份報告都要指定測試類型（``anser-report new --type``、``readings.yaml`` 的 ``test_type``）：
+
+* **沒有預設值**——使用者沒有說是哪一種墨匣的測試時先問，不要自己選；
+* 不認得的類型會停下來——新的類型先請使用者說明它和已定義的類型差在哪裡，不要直接套用別的類型的規則；
+* 類型裡**還沒有定義完的項目**（``Item.pending``：還沒有收到過紙本，例如大字噴印、乾燥時間）做到那裡會停下來，
+  訊息說明要先看紙本、向使用者確認什麼。其餘的項目照定義做。
+
+一個類型的內容：
+
+* ``items``——測試項目（依報告上的順序）與各項目的判斷標準（文字是給人看的，寫進 ``docs/testtypes.md``）；
+* ``criteria``——判斷標準裡會用到的數值（:mod:`anser_report.compose` 與 :mod:`anser_report.readings` 只從這裡拿，
+  不另外寫死）；
+* ``logic``——這個類型的排法與算法的版本（寫進檔案資訊）；排法本身在 :mod:`anser_report.compose`
+  （``COMPOSERS``：每個類型用哪一個 Composer），判定條件在 :mod:`anser_report.classify`。
+
+新增一個類型的做法見 ``docs/testtypes.md`` 最後一節（由 :func:`markdown` 產生）。
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from dataclasses import dataclass, field, replace
+from typing import Any
+
+from .job import JobError
+
+
+class TestTypeError(JobError):
+    """沒有指定測試類型、或不認得這個類型（訊息會直接印給操作的人看）。"""
+
+    __test__ = False          # 名稱是 Test 開頭，但不是 pytest 的測試類別
+
+
+@dataclass(frozen=True)
+class Criteria:
+    """判斷標準裡的數值。每個類型各有一份；改了＝這個類型的判斷標準改了（要使用者確認，並更新 ``logic``）。"""
+
+    # ---- Decap Time／Shelf Life ----
+    decap_times: tuple[str, ...]                    # 表單上的 Testing Time，由上到下
+    shelf_base: str                                 # Shelf life 和哪個條件的 Decap 比（同一個機型）
+    # ---- Working Frequency ----
+    wf_columns: tuple[str, ...]                     # 每個頻率手寫的等級，依序是什麼
+    wf_grades: tuple[tuple[str, str, str], ...]     # (等級, 說明, 標色)，由高到低
+    wf_judge: int                                   # 用第幾個等級判定（0 起算）
+    wf_pass: str                                    # 達標的等級
+    # ---- Substrate ----
+    score_max: int                                  # 分數 0–score_max
+    adhere: int                                     # 幾分以上算附著
+    substrate_columns: tuple[str, ...]              # 每種材質的兩個分數是什麼
+    # ---- Continuous Printing ----
+    cp_text: str                                    # 計數噴印的字：small＝4 行的小字，large＝單行的大字
+    cp_per_slide: int                               # 一張投影片幾個圖形
+    cp_limit: int                                   # 一個噴印條件最多幾個
+    wipe_gap: int                                   # 擦拭前後的計數相差超過這個數＝異常
+    cp_humidity: dict[str, str] = field(default_factory=dict)       # 溫度 → 濕度（紙本沒寫時依溫度寫）
+    # ---- 乾燥時間（水性） ----
+    dry_papers: tuple[str, ...] = ()                # 噴印在哪些紙上
+    # ---- 機型 ----
+    siblings: tuple[tuple[str, ...], ...] = ()      # 結論表合併成一欄的兄弟機種
+    comma_params: tuple[str, ...] = ()              # 機型名稱以這些字開頭的：噴印參數寫成「數字＋逗點＋空格」
+
+
+@dataclass(frozen=True)
+class Item:
+    """一個測試項目在這個類型裡的定義。"""
+
+    key: str                        # readings.yaml 與 classify 用的名稱
+    name: str                       # 報告上的名稱
+    standards: tuple[str, ...]      # 判斷標準（給人看的；數值由 Criteria 帶入）
+    pending: str = ""               # 還沒有定義完的部分（還沒有收到過紙本）：做到這裡要先看紙本、問使用者
+    paper: str = ""                 # 紙本長什麼樣子（空白＝見判定條件表 classify.TESTS）
+    report: str = ""                # 報告內容（空白＝見判定條件表）
+
+
+@dataclass(frozen=True)
+class TestType:
+    """一種墨匣測試。"""
+
+    __test__ = False
+
+    name: str                       # 例：溶劑半吋墨匣測試
+    ink: str                        # 溶劑／水性
+    size: str                       # 半吋／一吋
+    logic: str                      # 排法與算法的版本（日期.報告第幾版確認的排法；.0＝還沒有試做過）
+    criteria: Criteria
+    items: tuple[Item, ...]         # 測試項目，依報告上的順序
+    pages: tuple[str, ...]          # 報告的頁序（給人看的）
+    defined: str                    # 什麼時候、依什麼定義的
+    differs: str = ""               # 和哪個類型差在哪裡（使用者的說明）
+    tried: str = ""                 # 做過的案例（空白＝還沒有用實際的紙本試做過）
+
+    @property
+    def keys(self) -> tuple[str, ...]:
+        return tuple(item.key for item in self.items)
+
+    def item(self, key: str) -> Item:
+        return next(item for item in self.items if item.key == key)
+
+    @property
+    def pending(self) -> list[str]:
+        """還沒有定義完的部分（``項目：說明``）。"""
+        return [f"{item.name}：{item.pending}" for item in self.items if item.pending]
+
+    @property
+    def status(self) -> str:
+        if self.tried:
+            return f"已確認（{self.tried}）"
+        return "已定義，還沒有試做" + (f"；{len(self.pending)} 個項目要等收到紙本後確認" if self.pending else "")
+
+
+# ---------------------------------------------------------------- 測試項目的判斷標準（文字由 Criteria 帶入數值）
+CP_TEXT = {"small": "小字（同一個 8 位數號碼重複 4 行）", "large": "大字（單行、字體明顯較大）"}
+
+
+def _items(c: Criteria) -> dict[str, Item]:
+    grades = "、".join(f"{grade}＝{text}" for grade, text, _ in c.wf_grades)
+    humidity = "、".join(f"{temp}＝{hum}" for temp, hum in c.cp_humidity.items())
+    items = [
+        Item("od", "Resolution／Optical Density", (
+            "一種解析度一個值＝該解析度所有讀值的最高值（C／M／Y／K 四個讀值、1st 與 Recovery 都算，不分第幾次）；"
+            "300 x 400 的 Single left／right 合併成一個值",
+            "只列數值，不判定合格與否（沒有合格標準）",
+            "噴印截整個測試圖形",
+        )),
+        Item("decap", "Decap Time", (
+            f"Testing Time：{'、'.join(c.decap_times)}",
+            "OK／NG 先看紙本圈選的紀錄；沒有紀錄時看噴印最左邊的 10 條直線——第 1 條有缺失或斷線判 NG，"
+            "10 條都完整判 OK，第 1 條完整、但第 2–10 條有缺失也判 NG",
+            "手寫標「re」的是重噴，不看；沒有標 re 的補充噴印放進報告，依直線判定",
+            "Decap Time＝判定為 OK 的最高 Testing Time（較短的時間 NG、較長的時間又 OK 時，仍寫 OK 的最高時間；"
+            "全部 OK 寫測到的最長時間，不寫「≥」）",
+            "高溫／室溫／低溫依紙本記載的溫度判定，一個溫度一頁",
+            "噴印只截前段（不含後面的噴嘴編號格線）",
+        )),
+        Item("wf", "Working Frequency", (
+            f"每個頻率手寫 {len(c.wf_columns)} 個等級，依序是：{'｜'.join(c.wf_columns)}",
+            f"等級：{grades}（照紙本寫，不自己看圖評等級）",
+            f"Working Frequency＝{c.wf_columns[c.wf_judge]}達 {c.wf_pass[-1]} 以上的最高頻率；不寫各頻率的判定欄",
+        )),
+        Item("substrate", "Substrate（材質附著）", (
+            f"每種材質有 {'、'.join(c.substrate_columns)} 兩個分數，0–{c.score_max} 分（{c.score_max} 分最高）",
+            f"附著的材質數＝分數 {c.adhere} 分以上的材質數；分母＝有測試的材質數",
+            "自己數的結果要和紙本手寫的合計一致，不一致就停下來向使用者回報",
+        )),
+        Item("dry", "乾燥時間", (
+            f"水性墨水噴印在{'與'.join(c.dry_papers)}上，然後擦拭，測試乾燥時間（使用者 2026-12-10 的說明）",
+        ), pending="還沒有收到過紙本——紙本怎麼記錄、乾燥時間怎麼判定、報告怎麼呈現，收到紙本後先向使用者確認",
+            paper="還沒有收到過紙本", report="收到紙本後向使用者提案"),
+        Item("cp", "Continuous Printing（連續噴印）", (
+            f"計數噴印是{CP_TEXT[c.cp_text]}",
+            "取樣：最小的號碼是第一個圖、最大的是最後一個圖；寫了「擦拭」「抽墨」的與它前面一個一定要取；"
+            "其餘在中間平均分配；模糊或疊圖的最小（最大）值改取同一頁次小（次大）的",
+            f"一張投影片 {c.cp_per_slide} 個、一個噴印條件最多 {c.cp_limit} 個（以 {c.cp_per_slide} 個為原則；"
+            f"一定要取的超過 {c.cp_per_slide} 個才用第 2 張並補滿；可取的圖不夠時只取可取的數量）",
+            f"擦拭前與擦拭後的計數相差超過 {c.wipe_gap} 視為異常（可能少掃了取樣紙）：停下來請使用者補掃",
+            "消耗重量＝墨匣初始重量 − 噴印結束後的重量，要和紙本寫的一致",
+            f"濕度依溫度：{humidity}（紙本沒寫時依溫度寫；紙本有寫的要一致）",
+            "噴印速度寫成「噴印次數P/秒數s」（紙本 1S3P → 3P/1s）",
+            "結論合併成 4 列：平均噴印重量、最低噴印重量、最低噴印重量的筆數、擦拭次數（合計）"
+            "〔名詞的算法是提案第 53 項，使用者還沒有逐項確認〕",
+        ), pending="" if c.cp_text == "small" else
+            "大字噴印還沒有收到過紙本——工具目前只認得 4 行的小字（偵測與讀號碼要用實際的紙本補上），"
+            f"一頁 {c.cp_per_slide} 個的版面與圖形的固定尺寸收到紙本後先向使用者提案"),
+        Item("shelf_life", "Shelf Life（老化卡匣的 Decap）", (
+            f"比較的基準＝同一個機型的 Decap {c.shelf_base}",
+            "老化卡匣的 Decap Time 比原有短＝變差；一樣或較長＝未變差；每隻卡匣各自比",
+            "這個產品的 shelf life（月）＝從最短的老化時間連續算起、每隻卡匣都沒有變差的最長老化時間；"
+            "只寫一個值，各機型不同時取較短的〔連續算起的算法是提案第 51 項〕",
+        )),
+    ]
+    return {item.key: item for item in items}
+
+
+PAGES = {
+    "od": ("Resolution｜Optical Density",),
+    "decap": ("Decap Time｜結果總表", "Decap Time｜<高溫／室溫／低溫>（一個溫度一頁）"),
+    "wf": ("Working Frequency｜<機型>（一個機型一頁）",),
+    "substrate": ("Substrate｜材質附著",),
+    "dry": ("乾燥時間（版面收到紙本後提案）",),
+    "cp": ("Continuous Printing｜<溫度>｜<速度>（一個噴印條件原則上一頁）",),
+    "shelf_life": ("Shelf Life｜Decap Time 比較", "Shelf Life｜<機型>｜<老化時間>（一頁兩隻卡匣）"),
+}
+
+
+def _make(name: str, c: Criteria, keys: tuple[str, ...], **more: Any) -> TestType:
+    items = _items(c)
+    pages = ("封面（不列測試項目）", "結論（整份報告的總結：一張合併的表格，表頭是墨水名稱，一個測試項目一組列）")
+    for key in keys:
+        pages += PAGES[key]
+    return TestType(name=name, ink=name[:2], size=name[2:4], criteria=c, items=tuple(items[key] for key in keys),
+                    pages=pages + ("測試總覽", "結束"), **more)
+
+
+# ---------------------------------------------------------------- 四種類型
+SOLVENT_HALF, SOLVENT_ONE = "溶劑半吋墨匣測試", "溶劑一吋墨匣測試"
+WATER_HALF, WATER_ONE = "水性半吋墨匣測試", "水性一吋墨匣測試"
+SOLVENT_ITEMS = ("od", "decap", "wf", "substrate", "cp", "shelf_life")
+WATER_ITEMS = ("od", "decap", "wf", "dry", "cp", "shelf_life")       # 不測附著力（Substrate），改測乾燥時間
+UNTRIED = "2026-12-10.0"                                             # 還沒有試做過的類型的邏輯版本
+
+
+def _define() -> dict[str, TestType]:
+    half = Criteria(
+        decap_times=("BASELINE", "1 MIN", "5 MIN", "10 MIN", "15 MIN", "20 MIN", "30 MIN", "60 MIN", "120 MIN"),
+        shelf_base="室溫",
+        wf_columns=("ABC", "2 行 ABC", "4 行 ABC", "QR code＋一維碼"),
+        wf_grades=(("A", "清楚且可辨識", "ok"), ("B", "較模糊但仍可辨識", "warn"), ("C", "模糊且不可辨識", "ng")),
+        wf_judge=3,
+        wf_pass="AB",
+        score_max=5,
+        adhere=3,
+        substrate_columns=("3 sec", "60 sec"),
+        cp_text="small",
+        cp_per_slide=8,
+        cp_limit=16,
+        wipe_gap=200,
+        cp_humidity={"35°C": "50%", "25°C": "70%", "15°C": "30%"},
+        dry_papers=("銅板紙", "牛皮紙"),
+        siblings=(("U2 ProS", "U2 Smart"),),
+        comma_params=("U2",),
+    )
+    # 大字噴印：每張投影片最多 6 個、一個噴印條件最多 12 個（使用者 2026-12-10 看過第十版後的指示）
+    one = replace(half, cp_text="large", cp_per_slide=6, cp_limit=12)
+    said = "使用者 2026-12-10 的說明"
+    types = [
+        _make(SOLVENT_HALF, half, SOLVENT_ITEMS, logic="2026-12-10.17",
+              defined="使用者 2026-12-10：把到第十七版為止確認的工作流定義成這個類型",
+              tried="第一個案例 Sigma plus，卡匣 305SLV1：報告 20261209-001"),
+        _make(SOLVENT_ONE, one, SOLVENT_ITEMS, logic=UNTRIED, defined=said,
+              differs=f"和{SOLVENT_HALF}幾乎相同，只有連續噴印噴印的是大字噴印，其餘都相同"),
+        _make(WATER_HALF, half, WATER_ITEMS, logic=UNTRIED, defined=said,
+              differs=f"和{SOLVENT_HALF}的差異只有：不測附著力（Substrate），改測乾燥時間——"
+                      "水性墨水噴印在銅板紙與牛皮紙上，然後擦拭，測試乾燥時間"),
+        _make(WATER_ONE, one, WATER_ITEMS, logic=UNTRIED, defined=said,
+              differs=f"和{WATER_HALF}的差別只有：連續噴印使用大字噴印"),
+    ]
+    return {t.name: t for t in types}
+
+
+DEFINED: dict[str, TestType] = _define()
+SUFFIX = "墨匣測試"
+
+
+def canonical(name: Any) -> str:
+    """把使用者的寫法整理成固定的名稱：「寸」→「吋」、「卡匣」→「墨匣」、「1」→「一」，可以省略後面的「墨匣測試」。"""
+    text = unicodedata.normalize("NFKC", str(name or "")).strip()
+    text = re.sub(r"\s+", "", text)
+    text = text.replace("寸", "吋").replace("卡匣", "墨匣").replace("1吋", "一吋").replace("英吋", "吋")
+    if not text:
+        return ""
+    for tail in (SUFFIX, "墨匣", "測試"):
+        if text.endswith(tail):
+            text = text[: -len(tail)]
+            break
+    return text + SUFFIX
+
+
+def names() -> list[str]:
+    return list(DEFINED)
+
+
+def get(name: Any) -> TestType:
+    """找出測試類型；沒有指定、不認得的都停下來（訊息說明要向使用者確認什麼）。"""
+    defined = "、".join(DEFINED)
+    if not canonical(name):
+        raise TestTypeError(
+            f"還沒有指定測試類型（已定義的類型：{defined}）。\n"
+            "使用者沒有說這是哪一種墨匣的測試時，先問使用者，不要自己選。")
+    key = canonical(name)
+    if key in DEFINED:
+        return DEFINED[key]
+    raise TestTypeError(
+        f"不認得的測試類型：{name!r}（已定義：{defined}）。\n"
+        "新的類型先問使用者：測試項目、判斷標準、報告內容和已定義的類型差在哪裡，確認後再定義"
+        "（做法見 docs/testtypes.md）——不要直接套用別的類型的規則。")
+
+
+def pending_item(test_type: TestType, key: str) -> str | None:
+    """這個類型的某個項目還沒有定義完時，回傳要先確認什麼（給錯誤訊息用）；定義完了回傳 None。"""
+    item = next((item for item in test_type.items if item.key == key), None)
+    if item is None or not item.pending:
+        return None
+    return f"{test_type.name}的「{item.name}」還沒有定義完：{item.pending}"
+
+
+def markdown() -> str:
+    """類型的定義寫成 Markdown（``docs/testtypes.md`` 就是這個函式的輸出）。"""
+    from .classify import BY_KEY
+
+    lines = [
+        "# 測試類型（墨匣測試）",
+        "",
+        "這份文件由 `anser-report types --doc` 產生（定義在 `anser_report/testtypes.py`），不要手改：改定義請改程式，再重新產生。",
+        "",
+        "一種測試類型＝一套固定的工作流定義：**做哪些測試項目、判斷標準是什麼、報告放什麼**。",
+        "不同類型的卡匣（溶劑／水性、半吋／一吋）大同小異，但測試項目、判斷標準與報告內容有些許差異，"
+        "所以分開定義、不混用（使用者 2026-12-10）。",
+        "",
+        "- 每份報告都要指定類型：`anser-report new … --type <類型>`（或 `anser-report types --set <類型>`），"
+        "`readings.yaml` 的 `test_type` 也要寫同一個類型；檔案資訊與報告總索引會記下來。",
+        "- **沒有預設值**：使用者沒有說是哪一種墨匣的測試時先問，不要自己選。",
+        "- 不認得的類型不能做報告：先請使用者說明差異，確認後再定義。",
+        "- 標著「待確認」的項目還沒有收到過紙本：做到那裡工作流會停下來，先看紙本、向使用者確認，再補上定義。",
+        "",
+        "| 類型 | 墨水 | 墨匣 | 和別的類型的差異 | 狀態 |",
+        "|---|---|---|---|---|",
+    ]
+    for t in DEFINED.values():
+        lines.append(f"| {t.name} | {t.ink} | {t.size} | {t.differs or '（基準：其他類型都和它比）'} | {t.status} |")
+    lines += ["", "| 測試項目 | " + " | ".join(DEFINED) + " |", "|---|" + "---|" * len(DEFINED)]
+    names: dict[str, str] = {}
+    for t in DEFINED.values():
+        for item in t.items:
+            names.setdefault(item.key, item.name)
+    for key, name in names.items():
+        cells = []
+        for t in DEFINED.values():
+            if key not in t.keys:
+                cells.append("—")
+            elif key == "cp":
+                cells.append(("大字" if t.criteria.cp_text == "large" else "小字") + ("（待確認）" if t.item(key).pending else ""))
+            else:
+                cells.append("待確認" if t.item(key).pending else "✓")
+        lines.append(f"| {name} | " + " | ".join(cells) + " |")
+    lines.append("")
+    for t in DEFINED.values():
+        lines += [f"## {t.name}", "", f"- 墨水：{t.ink}；墨匣：{t.size}", f"- 定義的依據：{t.defined}"]
+        if t.differs:
+            lines.append(f"- 差異：{t.differs}")
+        lines += [f"- 狀態：{t.status}",
+                  f"- 邏輯版本：{t.logic}（排法與算法在 `anser_report/compose.py`；改了就換版本）",
+                  "- 判定條件（怎麼分辨每一頁是哪個測試項目）：`docs/classify.md`",
+                  "- 紙本讀數檔的寫法：`docs/readings.md`", ""]
+        if t.pending:
+            lines += ["**待確認（還沒有收到過紙本）**", ""] + [f"- {text}" for text in t.pending] + [""]
+        lines += ["### 測試項目與判斷標準", ""]
+        for item in t.items:
+            table = BY_KEY.get(item.key)
+            paper = item.paper or (table.paper if table else "")
+            report = item.report or (table.report if table else "")
+            lines += [f"#### {item.name}（`{item.key}`）" + ("——待確認" if item.pending else ""), "",
+                      f"**紙本**：{paper}", "", "**判斷標準**", ""]
+            lines += [f"- {text}" for text in item.standards]
+            if item.pending:
+                lines += ["", f"**待確認**：{item.pending}"]
+            lines += ["", f"**報告內容**：{report}", ""]
+        lines += ["### 報告的頁序", ""]
+        lines += [f"{n}. {page}" for n, page in enumerate(t.pages, start=1)]
+        lines += ["", "沒有做的測試項目，對應的頁與結論表的列都不出現。", ""]
+    lines += [
+        "## 新增或修改一個類型",
+        "",
+        "1. **先問使用者**它和已定義的類型差在哪裡：測試項目（多了、少了、紙本不一樣）、判斷標準（數值、算法）、"
+        "報告內容（頁序、表格、結論的寫法）。沒有說明的部分是不是照已定義的類型做，也要確認。",
+        "2. 在 `anser_report/testtypes.py` 定義：從最接近的類型出發，只改確認過的差異（`Criteria` 的數值、"
+        "項目的判斷標準），給它自己的 `logic` 版本。還沒有收到紙本的項目寫 `pending`（要先確認什麼）。",
+        "3. 收到紙本後補上待確認的項目——紙本不一樣（新的表單、新的噴印圖形）：在 `anser_report/classify.py` "
+        "補判定條件（必要時加印刷字樣板）、在 `anser_report/readings.py` 加讀數的寫法；"
+        "報告內容不一樣：在 `anser_report/compose.py` 寫這個類型的 Composer（繼承共用的、只改不一樣的頁），"
+        "登記在 `COMPOSERS`。判斷標準只差數值時不必寫新的 Composer。補完把 `pending` 拿掉、`logic` 換成新的版本。",
+        "4. 加測試（`tests/test_testtypes.py`、`tests/test_workflow.py`），重新產生這份文件與 `docs/classify.md`，"
+        "把使用者確認的內容寫進 `templates/ANSER公司範本/format.yaml` 的 `rules` 與 `CLAUDE.md`。",
+        "5. 改動不可以影響別的類型：`tests/test_workflow.py` 的 `test_committed_reports_are_reproducible` "
+        "會拿已交付的報告重算核對。",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+__all__ = ["Criteria", "Item", "TestType", "TestTypeError", "SOLVENT_HALF", "SOLVENT_ONE", "WATER_HALF", "WATER_ONE",
+           "DEFINED", "canonical", "names", "get", "pending_item", "markdown"]

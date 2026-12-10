@@ -6,6 +6,7 @@
 * 每一頁的尺寸、解析度、旋轉與歪斜校正
 * 每張切圖來自哪個檔案的哪一頁、哪個位置（千分座標），用在哪幾張投影片
 * 使用的母片與報告格式、產出的 PPTX（大小、SHA-256、投影片數）
+* 測試報告：測試類型（溶劑半吋墨匣測試…）、每一頁的測試項目、讀數檔的雜湊、邏輯版本與結論數值（``workflow``）
 
 ``reports/INDEX.md`` 與 ``reports/index.json`` 則是所有報告的總表，由各 manifest 重建。
 """
@@ -227,6 +228,7 @@ def rebuild_index(cfg: Config) -> Path:
             "created_at": m.get("created_at"),
             "finalized_at": m.get("finalized_at"),
             "format": m.get("format"),
+            "test_type": (m.get("workflow") or {}).get("test_type"),
             "sources": [s["name"] for s in m.get("sources", [])],
             "pages": len(m.get("pages", [])),
             "crops": len(m.get("crops", [])),
@@ -242,13 +244,13 @@ def rebuild_index(cfg: Config) -> Path:
              "> 本檔由 `anser-report finalize` 自動產生，請勿手動編輯。每份報告的完整檔案資訊在各資料夾的 `manifest.json`。",
              ""]
     if entries:
-        lines += ["| 報告編號 | 標題 | 完成時間 | 來源掃描檔 | 掃描頁數 | 切圖 | 投影片 | 報告檔 |",
-                  "|---|---|---|---|---:|---:|---:|---|"]
+        lines += ["| 報告編號 | 測試類型 | 標題 | 完成時間 | 來源掃描檔 | 掃描頁數 | 切圖 | 投影片 | 報告檔 |",
+                  "|---|---|---|---|---|---:|---:|---:|---|"]
         for e in entries:
             sources = "、".join(e["sources"]) or "—"
             finished = (e["finalized_at"] or "")[:16].replace("T", " ")
             title = (e["title"] or "—").replace("|", "\\|")
-            lines.append(f"| [{e['report_id']}]({e['manifest']}) | {title} | {finished} | "
+            lines.append(f"| [{e['report_id']}]({e['manifest']}) | {e['test_type'] or '—'} | {title} | {finished} | "
                          f"{sources.replace('|', chr(92) + '|')} | {e['pages']} | {e['crops']} | "
                          f"{e['slides']} | [下載]({e['output']}) |")
     else:

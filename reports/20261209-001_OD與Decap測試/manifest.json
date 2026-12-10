@@ -3,7 +3,7 @@
  "report_id": "20261209-001_OD與Decap測試",
  "title": "Sigma plus 墨水測試報告",
  "created_at": "2026-12-09T10:02:30+08:00",
- "finalized_at": "2026-12-10T16:41:44+08:00",
+ "finalized_at": "2026-12-10T17:14:20+08:00",
  "generator": {
   "name": "anser-report",
   "version": "0.1.0"
@@ -12154,9 +12154,10 @@
   "slides": 35
  },
  "workflow": {
+  "test_type": "溶劑半吋墨匣測試",
   "readings": {
    "file": "readings.yaml",
-   "sha256": "7bbd0fb576d7a4246fccc1d6319de1256c6a63b478b8afd59b433453f01afe9a"
+   "sha256": "4caf4b466b805fcfa2b17f019be8ac80c9a559554b7a27f0f5fe37a95387606f"
   },
   "logic": "2026-12-10.17",
   "classify_version": 1,

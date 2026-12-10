@@ -97,11 +97,18 @@ def cmd_new(cfg: Config, args: argparse.Namespace) -> int:
     from .ingest import collect_inputs, ingest
     from .pipeline import analyze_page, render_overview
 
+    from . import testtypes
+
+    test_type = testtypes.get(args.type) if args.type else None      # 還沒有定義的類型：建立報告之前就擋下來
     inputs = collect_inputs(args.files, cfg)
     label = args.title or inputs[0].stem
     job = Job.create(cfg, title=args.title, report_id=args.id, label=label)
+    if test_type:
+        job.data["test_type"] = test_type.name
     print(f"報告編號：{job.report_id}")
     print(f"報告資料夾：{job.root}")
+    print(f"測試類型：{test_type.name if test_type else '（還沒有指定）'}")
+    _print_type_notes(test_type)
     try:
         added = ingest(job, cfg, inputs, dpi=args.dpi, pages=args.pages, password=args.password,
                        deskew=False if args.no_deskew else None, all_pages=args.all_pages)
@@ -117,7 +124,12 @@ def cmd_new(cfg: Config, args: argparse.Namespace) -> int:
     print()
     _print_pages(job)
     print(f"\n頁面總覽：{render_overview(job)}")
-    print("下一步：檢視總覽與各頁標記圖 → 撰寫 spec.json → anser-report build")
+    if test_type:
+        print("下一步：檢視總覽（方向不對就 rotate）→ anser-report flow 會顯示工作流的下一步")
+    else:
+        print("下一步：測試報告先指定測試類型——anser-report types --set <類型>（anser-report types 列出已定義的類型；"
+              "使用者沒有說是哪一種墨匣的測試時先問）→ anser-report flow。\n"
+              "　　　　不是測試表單的文件：檢視總覽與各頁標記圖 → 撰寫 spec.json → anser-report build")
     return 0
 
 
@@ -168,6 +180,7 @@ def cmd_status(cfg: Config, args: argparse.Namespace) -> int:
     job = Job.resolve(cfg, args.report)
     print(f"報告編號：{job.report_id}｜標題：{job.data.get('title') or '（未設定）'}")
     print(f"報告資料夾：{job.root}")
+    print(f"測試類型：{job.data.get('test_type') or '（還沒有指定）'}")
     for source in job.data["sources"]:
         print(f"來源：{source['name']}（{source['kind']}，{source['pages']} 頁，"
               f"{source['bytes'] / 1024:.0f} KB，sha256 {source['sha256'][:12]}…）")
@@ -197,8 +210,8 @@ def cmd_list(cfg: Config, args: argparse.Namespace) -> int:
                 continue
             if directory.name in done:
                 m = done[directory.name]
-                rows.append(f"{directory.name}｜已完成｜{m.get('title') or '—'}｜"
-                            f"{m.get('output', {}).get('slides', '?')} 張投影片")
+                rows.append(f"{directory.name}｜已完成｜{(m.get('workflow') or {}).get('test_type') or '—'}｜"
+                            f"{m.get('title') or '—'}｜{m.get('output', {}).get('slides', '?')} 張投影片")
             elif (directory / "work" / "job.json").is_file():
                 rows.append(f"{directory.name}｜進行中")
     print("\n".join(rows) if rows else "目前沒有任何報告。")
@@ -423,6 +436,11 @@ def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
     if not prints:
         raise JobError("這些頁面沒有讀得到號碼的計數噴印。先執行 `anser-report strips`，"
                        "讀不出來的用 --set 頁碼:編號=號碼 補上")
+    if args.text is None:                # 沒有指定：依這份報告的測試類型（半吋＝小字、一吋＝大字）
+        from . import testtypes
+
+        name = job.data.get("test_type")
+        args.text = testtypes.get(name).criteria.cp_text if name else "small"
     per_slide_default, limit_default = PICK_SIZES[args.text]
     if args.per_slide is None:
         args.per_slide = per_slide_default
@@ -626,7 +644,10 @@ def cmd_classify(cfg: Config, args: argparse.Namespace) -> int:
         print(C.rules_markdown())
         return 0
     job = Job.resolve(cfg, args.report)
+    test_type = flow.job_type(job)                   # 條件表是跟著測試類型的：沒有指定、還沒有定義的類型不判定
+    tests = C.tests_for(test_type)
     pages = _pages_arg(job, args.page)
+    print(f"測試類型：{test_type.name}")
     if any("strips" not in page for page in job.pages):
         print("先偵測噴印圖形（判定要看每一頁有哪種噴印、各幾條）…")
         detect_job_strips(job)
@@ -639,7 +660,10 @@ def cmd_classify(cfg: Config, args: argparse.Namespace) -> int:
         img = job.load_page(index)
         if args.redo or record.get("version") != C.VERSION:
             record = C.classify_page(img, float(page.get("dpi") or 300.0), page.get("strips"),
-                                     page.get("count_other"))
+                                     page.get("count_other"), test_type)
+            page["classify"] = record
+        elif record.get("type") != test_type.name:       # 特徵量過了，只是測試類型不同：用這個類型的條件表重判
+            record = {**record, "type": test_type.name, "result": C.classify(record["features"], tests)}
             page["classify"] = record
         results[index] = record["result"]
         items.append((index, img, record["result"]))
@@ -650,7 +674,7 @@ def cmd_classify(cfg: Config, args: argparse.Namespace) -> int:
     for index, result in results.items():
         groups.setdefault(result["test"], []).append(index)
     print("\n判定結果（工具依 docs/classify.md 的條件表量出來的；每一頁都要目視確認）")
-    for test in C.TESTS:
+    for test in tests:
         if test.key not in groups:
             continue
         found = groups[test.key]
@@ -674,6 +698,7 @@ def cmd_classify(cfg: Config, args: argparse.Namespace) -> int:
     if not flow.has_readings(job):
         print("\n確認後把分類寫進 readings.yaml 的 pages（草稿如下；「?」要改成確定的項目，"
               "不放進報告的頁寫 skip 並在 unused 註明原因）：")
+        print(f"test_type: {test_type.name}")
         print("\n".join(_pages_draft({i: flow.auto_results(job)[i] or results.get(i, {"test": None, "why": "還沒有判定"})
                                       for i in [p["index"] for p in job.pages]})))
         return 0
@@ -696,7 +721,7 @@ def cmd_classify(cfg: Config, args: argparse.Namespace) -> int:
 
 def cmd_compose(cfg: Config, args: argparse.Namespace) -> int:
     from . import flow
-    from .compose import LOGIC, compose, spec_text
+    from .compose import compose, logic, spec_text
     from .readings import READINGS, check_pages, load_readings
 
     root = _report_root(cfg, args.report)
@@ -709,7 +734,7 @@ def cmd_compose(cfg: Config, args: argparse.Namespace) -> int:
         check_pages(readings)
         print("（這個資料夾沒有工作區：只核對讀數檔本身，沒有和掃描頁的判定比對）")
     spec, found = compose(readings)
-    print(f"結論數值（邏輯版本 {LOGIC}；由 readings.yaml 算出來的）")
+    print(f"結論數值（{readings['test_type']}・邏輯版本 {logic(readings)}；由 readings.yaml 算出來的）")
     for name, value in found.items():
         mark = "＝" if name in readings["expect"] else "　"
         print(f"  {mark} {name}：{value}")
@@ -758,6 +783,66 @@ def cmd_flow(cfg: Config, args: argparse.Namespace) -> int:
             print(f"下一步（{step.name}）：\n  {step.todo}")
             return 1
     print("全部完成。")
+    return 0
+
+
+def _print_type_notes(test_type: Any) -> None:
+    """還沒有試做過的類型：提醒哪些部分要等看到紙本才能定。"""
+    if test_type is None or test_type.tried:
+        return
+    print(f"  這個類型還沒有用實際的紙本試做過（{test_type.differs}）。")
+    for text in test_type.pending:
+        print(f"  待確認｜{text}")
+    print("  其餘的測試項目照定義做；判定與成品要特別仔細目視確認，和定義不合的地方向使用者回報。")
+
+
+def cmd_types(cfg: Config, args: argparse.Namespace) -> int:
+    """測試類型（墨匣測試）：列出、顯示定義、指定這份報告的類型。"""
+    from . import flow, testtypes
+
+    if args.doc:
+        print(testtypes.markdown())
+        return 0
+    if args.set:
+        job = Job.resolve(cfg, args.report)
+        old = job.data.get("test_type")
+        test_type = flow.set_type(job, args.set)
+        print(f"{job.report_id}｜測試類型：{test_type.name}" + (f"（原本是 {old}）" if old and old != test_type.name else ""))
+        _print_type_notes(test_type)
+        if old and old != test_type.name:
+            print("類型換了：判定、讀數檔的 test_type、規格都要照新的類型重做（anser-report flow）")
+        return 0
+    if args.name:
+        test_type = testtypes.get(args.name)
+        c = test_type.criteria
+        print(f"{test_type.name}（墨水：{test_type.ink}；墨匣：{test_type.size}；邏輯版本 {test_type.logic}）")
+        print(f"定義的依據：{test_type.defined}")
+        if test_type.differs:
+            print(f"差異：{test_type.differs}")
+        print(f"狀態：{test_type.status}")
+        for item in test_type.items:
+            print(f"■ {item.name}（{item.key}）" + ("——待確認" if item.pending else ""))
+            for line in item.standards:
+                print(f"    ・{line}")
+            if item.pending:
+                print(f"    待確認：{item.pending}")
+        print("報告的頁序：" + " → ".join(test_type.pages))
+        print(f"機型：兄弟機種合併一欄 {'、'.join('／'.join(group) for group in c.siblings) or '—'}；"
+              f"參數寫成「數字＋逗點＋空格」的機型：{'、'.join(c.comma_params) or '—'} 系列")
+        print("完整的定義：docs/testtypes.md；判定條件：docs/classify.md")
+        return 0
+    print("測試類型（一種類型＝一套固定的工作流：測試項目、判斷標準、報告內容）")
+    for test_type in testtypes.DEFINED.values():
+        print(f"  {'✓' if test_type.tried else '・'} {test_type.name}｜{test_type.status}")
+        print(f"      測試項目：{'、'.join(item.name.split('（')[0] + ('（待確認）' if item.pending else '') for item in test_type.items)}")
+        if test_type.differs:
+            print(f"      差異：{test_type.differs}")
+    try:
+        job = Job.resolve(cfg, args.report)
+        print(f"目前的報告 {job.report_id}：{job.data.get('test_type') or '還沒有指定（anser-report types --set <類型>）'}")
+    except JobError:
+        pass
+    print("顯示定義：anser-report types <類型>；指定這份報告的類型：anser-report types --set <類型>")
     return 0
 
 
@@ -931,7 +1016,7 @@ def cmd_finalize(cfg: Config, args: argparse.Namespace) -> int:
         print(f"  已清除 {len(pruned)} 張未使用的切圖")
     if data.get("workflow"):
         flowinfo = data["workflow"]
-        print(f"  工作流：邏輯版本 {flowinfo['logic']}・讀數檔 {flowinfo['readings']['sha256'][:12]}…・"
+        print(f"  工作流：{flowinfo['test_type']}・邏輯版本 {flowinfo['logic']}・讀數檔 {flowinfo['readings']['sha256'][:12]}…・"
               + "・".join(f"{kind} 第 {pages} 頁" for kind, pages in flowinfo["pages_by_test"].items()))
     if data.get("delivered_to"):
         print(f"  已複製報告到：{data['delivered_to']}")
@@ -985,6 +1070,11 @@ def cmd_doctor(cfg: Config, args: argparse.Namespace) -> int:
         reachable = is_reachable(root)
         print(f"  {'✓' if reachable else '⚠'} 來源資料夾：{root}"
               + ("" if reachable else "\n      這台電腦目前讀不到（需在能開啟它的電腦上執行）"))
+    from . import testtypes
+
+    tried = [t.name for t in testtypes.DEFINED.values() if t.tried]
+    untried = [t.name for t in testtypes.DEFINED.values() if not t.tried]
+    print(f"  ✓ 測試類型：{'、'.join(tried)}" + (f"（已定義、還沒有試做：{'、'.join(untried)}）" if untried else ""))
     formats = list_formats(cfg)
     print(f"  {'✓' if formats else '⚠'} 報告格式：{'、'.join(formats) if formats else '尚未匯入母片'}"
           + (f"（預設：{cfg.get('default_format')}）" if cfg.get("default_format") else ""))
@@ -1026,6 +1116,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = add("new", cmd_new, "建立新報告：讀入掃描檔、偵測區塊、產生標記圖")
     ingest_opts(p)
     p.add_argument("--title", help="報告標題")
+    p.add_argument("--type", help="測試類型，例如 溶劑半吋墨匣測試（anser-report types 列出已定義的類型；"
+                                  "測試報告一定要指定，沒有預設值）")
     p.add_argument("--id", help="自訂報告編號（預設：日期-流水號_標題）")
     p.add_argument("--debug", action="store_true", help="輸出區塊偵測的除錯遮罩")
 
@@ -1124,9 +1216,10 @@ def build_parser() -> argparse.ArgumentParser:
     p = add("pick", cmd_pick, "連續噴印：依取樣規則從計數噴印裡挑圖（最小值、最大值、有擦拭／抽墨標註的與它前一個、其餘平均分配）")
     report_opt(p)
     p.add_argument("-p", "--page", help="同一個噴印條件的取樣紙頁碼，例如 13-27（預設全部）")
-    p.add_argument("--text", choices=["small", "large"], default="small",
-                   help="small＝小字（4 行的計數噴印，每頁 8 個、最多 16 個；預設）；"
-                        "large＝大字（單行、字體較大，每頁 6 個、最多 12 個）")
+    p.add_argument("--text", choices=["small", "large"],
+                   help="small＝小字（4 行的計數噴印，每頁 8 個、最多 16 個）；"
+                        "large＝大字（單行、字體較大，每頁 6 個、最多 12 個）。"
+                        "預設依報告的測試類型：半吋＝小字、一吋＝大字")
     p.add_argument("--limit", type=int, help="一個噴印條件最多取幾個（預設：小字 16、大字 12＝2 張投影片）")
     p.add_argument("--per-slide", type=int,
                    help="每張投影片放幾個（預設：小字 8、大字 6）：以 1 張為原則，一定要取的超過這個數目才用第 2 張並補滿")
@@ -1152,6 +1245,12 @@ def build_parser() -> argparse.ArgumentParser:
     p = add("compose", cmd_compose, "由紙本讀數檔（readings.yaml）算出結論數值、產生 spec.json：同一份讀數永遠得到同一份規格")
     report_opt(p)
     p.add_argument("--check", action="store_true", help="只核對 spec.json 是不是 readings.yaml 算出來的，不寫入")
+
+    p = add("types", cmd_types, "測試類型（墨匣測試）：列出已定義的類型、顯示定義、指定這份報告的類型")
+    report_opt(p)
+    p.add_argument("name", nargs="?", help="要顯示定義的類型，例如 溶劑半吋墨匣測試（省略＝列出所有類型）")
+    p.add_argument("--set", metavar="類型", help="指定目前這份報告的測試類型")
+    p.add_argument("--doc", action="store_true", help="印出 docs/testtypes.md 的內容（類型的完整定義）")
 
     p = add("flow", cmd_flow, "工作流：逐步核對（讀入→偵測噴印→判定→讀數→規格→產生→目視檢查→歸檔），顯示下一步要做什麼")
     report_opt(p)

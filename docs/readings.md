@@ -5,12 +5,17 @@
 | | 誰做 | 放在哪裡 | 每份報告 |
 |---|---|---|---|
 | **讀紙本**：每一頁是哪種測試、表頭、OK／NG、讀值、分數、取樣的號碼 | Claude 看掃描頁 | `reports/<報告編號>/readings.yaml` | 都不同 |
-| **做報告**：結論怎麼算、頁序、每一頁放什麼、表格樣式、核對 | 程式 `anser_report/compose.py` | `anser-report compose` → `spec.json` | 都相同 |
+| **做報告**：結論怎麼算、頁序、每一頁放什麼、表格樣式、核對 | 程式 `anser_report/compose.py` | `anser-report compose` → `spec.json` | 同一個測試類型都相同 |
 
-同一份讀數檔、同一版邏輯（`compose.LOGIC`），永遠得到同一份 `spec.json`。**`spec.json` 不手改**——
+同一份讀數檔、同一版邏輯（測試類型的 `logic`），永遠得到同一份 `spec.json`。**`spec.json` 不手改**——
 要改內容就改 `readings.yaml`，要改排法或算法就改 `compose.py`（使用者確認後），再 `anser-report compose`。
 
+**測試類型**（`test_type`）決定這份報告做哪些測試項目、用什麼判斷標準、報告放什麼：溶劑半吋墨匣測試、溶劑一吋墨匣測試、
+水性半吋墨匣測試、水性一吋墨匣測試（定義與差異見 `docs/testtypes.md`，`anser-report types`）。**沒有預設值**——
+使用者沒有說是哪一種墨匣的測試時先問。
+
 ```
+anser-report types           # 有哪些測試類型；types --set <類型> 指定這份報告的類型（或 new … --type <類型>）
 anser-report flow            # 現在做到哪一步、下一步是什麼
 anser-report classify        # 判定每一頁的測試項目（條件表：docs/classify.md）
 anser-report compose         # readings.yaml → spec.json（並印出結論數值）
@@ -32,6 +37,7 @@ anser-report finalize
 
 ```yaml
 schema: anser-report/readings@1
+test_type: 溶劑半吋墨匣測試      # 測試類型（必填）：要和這份報告指定的類型一致
 ink: Sigma plus                 # Ink name（封面、結論表的表頭）
 cartridge: 305SLV1              # 沒寫就省略
 ink_batch: "2025.11.24"
@@ -171,7 +177,12 @@ shelf_life:
 沒看過的機型數目或組合、Shelf life 沒有對應的 Decap 室溫、中間頻率不達標而更高的頻率又達標、
 重量相減對不上、兩個條件的最低重量一樣、必取的取樣超過 16 個……。
 **不要為了讓它通過去改讀數或手改 `spec.json`**：向使用者說明，確認後把新的規則寫進 `compose.py`
-（並把 `LOGIC` 改成新的版本、補上測試），再寫進 `format.yaml` 的 `rules`。
+（並把這個測試類型的 `logic` 改成新的版本、補上測試），再寫進 `format.yaml` 的 `rules`。
+
+**各測試類型能寫的項目不同**：`pages` 的分類與各項目的區段只能用這個類型有的項目
+（水性沒有 `substrate`；乾燥時間 `dry` 只有水性有）。標著「待確認」的項目還沒有讀數的寫法——
+乾燥時間（`dry`）一寫就會停下來，一吋的連續噴印（大字）在 `compose` 會停下來：
+先看紙本、向使用者確認怎麼判讀與呈現，再補上定義（做法見 `docs/testtypes.md` 的「新增或修改一個類型」）。
 
 新的測試項目（`classify` 標「?」、不是已知的六種）也一樣：先請使用者說明怎麼判讀與呈現，
 再在 `classify.TESTS` 加條件、在 `readings.py`／`compose.py` 加這個項目。

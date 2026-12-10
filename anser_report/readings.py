@@ -2,8 +2,8 @@
 
 工作流把「讀紙本」和「做報告」分開：
 
-* **readings.yaml**——人（Claude）看掃描頁後寫下來的內容：每一頁是哪種測試（``pages``）、表頭、
-  每一列的 OK／NG、讀值、分數、取樣的號碼…。只寫紙本上有的東西，不寫排版。
+* **readings.yaml**——人（Claude）看掃描頁後寫下來的內容：這是哪一種墨匣的測試（``test_type``）、
+  每一頁是哪個測試項目（``pages``）、表頭、每一列的 OK／NG、讀值、分數、取樣的號碼…。只寫紙本上有的東西，不寫排版。
 * **compose**（:mod:`anser_report.compose`）——固定的邏輯：由讀數檔算出結論數值、排出每一張投影片
   （``spec.json``）。同一份讀數檔永遠得到同一份規格。
 
@@ -22,13 +22,15 @@ from typing import Any, Iterable
 
 import yaml
 
+from . import testtypes
 from .ingest import parse_page_ranges
 from .job import JobError
 
 READINGS = "readings.yaml"
 SCHEMA = "anser-report/readings@1"
-TEST_KEYS = ("od", "decap", "wf", "substrate", "cp", "shelf_life")       # 讀數檔裡的測試項目（依報告上的順序之外，見 compose）
-PAGE_KINDS = TEST_KEYS + ("skip",)                                       # pages 可以寫的值
+TEST_KEYS = ("od", "decap", "wf", "substrate", "dry", "cp", "shelf_life")    # 測試項目（每個測試類型用其中幾個）
+NO_SCHEMA = ("dry",)                 # 還沒有定義讀數寫法的項目（還沒有收到過紙本）：寫了會停下來，先問使用者
+PAGE_KINDS = TEST_KEYS + ("skip",)   # pages 可以寫的值（還要是這個測試類型有的項目）
 
 
 class ReadingsError(JobError):
@@ -95,13 +97,29 @@ def normalize(raw: Any) -> dict[str, Any]:
         raise ReadingsError("readings.yaml 是空的或寫法不對")
     if raw.get("schema") != SCHEMA:
         _fail("schema", f"要寫 {SCHEMA}")
-    known = {"schema", "ink", "cartridge", "ink_batch", "technician", "models", "pages", "unused", "overrides",
-             "expect", *TEST_KEYS}
+    known = {"schema", "test_type", "ink", "cartridge", "ink_batch", "technician", "models", "pages", "unused",
+             "overrides", "expect", *TEST_KEYS}
     extra = sorted(set(raw) - known)
     if extra:
         _fail("最上層", f"不認得的欄位 {'、'.join(extra)}（可以寫的：{'、'.join(sorted(known))}）")
+    # ---- 測試類型：決定有哪些測試項目、判斷標準與報告內容（沒有預設值，一定要寫）----
+    try:
+        ttype = testtypes.get(raw.get("test_type"))
+    except testtypes.TestTypeError as exc:
+        _fail("test_type", str(exc))
+    crit = ttype.criteria
+    times = len(crit.decap_times)
+    foreign = [key for key in TEST_KEYS if raw.get(key) and key not in ttype.keys]
+    if foreign:
+        _fail("、".join(foreign), f"{ttype.name}沒有這個測試項目（它的項目：{'、'.join(ttype.keys)}）——"
+                                  "這個類型要不要加這個項目、怎麼判定與呈現，先問使用者")
     _need(raw, "最上層", "ink", "models", "pages")
+    paged = set(raw["pages"].values()) if isinstance(raw["pages"], dict) else set()
+    for key in NO_SCHEMA:                # 這個項目怎麼讀、怎麼判定、怎麼呈現都還沒有定：不能照別的項目的寫法硬套
+        if key in ttype.keys and (raw.get(key) or key in paged):
+            _fail(key, testtypes.pending_item(ttype, key) or f"{key} 的讀數寫法還沒有定義：先問使用者")
     out: dict[str, Any] = {
+        "test_type": ttype.name,
         "ink": text(raw["ink"], "ink"),
         "cartridge": text(raw["cartridge"], "cartridge") if raw.get("cartridge") else None,
         "ink_batch": date(raw["ink_batch"], "ink_batch") if raw.get("ink_batch") else None,
@@ -122,8 +140,8 @@ def normalize(raw: Any) -> dict[str, Any]:
         _fail("pages", "要寫每一頁是哪種測試，例如 2-9: decap")
     page_map: dict[int, str] = {}
     for key, kind in raw["pages"].items():
-        if kind not in PAGE_KINDS:
-            _fail(f"pages｜{key}", f"{kind!r} 不是可以寫的項目（{'、'.join(PAGE_KINDS)}）")
+        if kind not in ttype.keys + ("skip",):
+            _fail(f"pages｜{key}", f"{kind!r} 不是可以寫的項目（{ttype.name}：{'、'.join(ttype.keys + ('skip',))}）")
         for page in pages_of(key, f"pages｜{key}"):
             if page in page_map:
                 _fail(f"pages｜{key}", f"第 {page} 頁寫了兩次")
@@ -174,7 +192,7 @@ def normalize(raw: Any) -> dict[str, Any]:
             for name, test in cond["tests"].items():
                 _need(test, f"{where}｜{name}", "page", "result")
                 tests[model(name, where)] = {"page": int(test["page"]),
-                                             "result": _results(test["result"], f"{where}｜{name}", 9)}
+                                             "result": _results(test["result"], f"{where}｜{name}", times)}
             extras = []
             for item in cond.get("extra") or []:
                 _need(item, f"{where}｜extra", "model", "label", "page", "strip", "verdict")
@@ -198,7 +216,10 @@ def normalize(raw: Any) -> dict[str, Any]:
         for test in wf["tests"]:
             _need(test, "wf｜tests", "model", "page", "grades")
             where = f"wf｜{test['model']}"
-            grades = [text(g, where, r"[ABC]{4}", "每個頻率四個等級，寫成 AABC") for g in test["grades"]]
+            letters = "".join(grade for grade, _, _ in crit.wf_grades)
+            grades = [text(g, where, f"[{letters}]{{{len(crit.wf_columns)}}}",
+                           f"每個頻率 {len(crit.wf_columns)} 個等級（{'｜'.join(crit.wf_columns)}），寫成 AABC")
+                      for g in test["grades"]]
             if len(grades) != len(freqs):
                 _fail(where, f"等級有 {len(grades)} 組，頻率有 {len(freqs)} 個：要一個頻率一組")
             tests.append({"model": model(test["model"], where), "page": int(test["page"]), "grades": grades})
@@ -208,18 +229,20 @@ def normalize(raw: Any) -> dict[str, Any]:
     if raw.get("substrate"):
         sub = raw["substrate"]
         _need(sub, "substrate", "page", "model", "rows", "paper_total")
+        fast, slow = crit.substrate_columns
         rows = []
         for n, row in enumerate(sub["rows"], start=1):
             where = f"substrate｜rows 第 {n} 列"
-            if not isinstance(row, list) or len(row) != 3 or not all(isinstance(v, int) and 0 <= v <= 5 for v in row[1:]):
-                _fail(where, "要寫成 [材質, 3 sec 的分數, 60 sec 的分數]，分數是 0–5 的整數")
+            if (not isinstance(row, list) or len(row) != 3
+                    or not all(isinstance(v, int) and 0 <= v <= crit.score_max for v in row[1:])):
+                _fail(where, f"要寫成 [材質, {fast} 的分數, {slow} 的分數]，分數是 0–{crit.score_max} 的整數")
             rows.append({"name": text(row[0], where), "fast": row[1], "slow": row[2]})
         totals = sub["paper_total"]
-        _need(totals, "substrate｜paper_total", "3 sec", "60 sec")
+        _need(totals, "substrate｜paper_total", fast, slow)
         out["substrate"] = {
             "page": int(sub["page"]), "model": model(sub["model"], "substrate｜model"), "rows": rows,
             "paper_total": {key: text(totals[key], "substrate｜paper_total", r"\d+/\d+", "照紙本寫成 4/30")
-                            for key in ("3 sec", "60 sec")},
+                            for key in (fast, slow)},
             "doc": text(sub["doc"], "substrate｜doc") if sub.get("doc") else None,
             "cartridge": sub.get("cartridge"), "technician": sub.get("technician"),
             "date": date(sub["date"], "substrate｜date") if sub.get("date") else None,
@@ -272,7 +295,8 @@ def normalize(raw: Any) -> dict[str, Any]:
         for n, row in enumerate(shelf["tests"], start=1):
             where = f"shelf_life｜tests 第 {n} 列"
             if not isinstance(row, list) or len(row) != 8:
-                _fail(where, "要寫成 [老化時間, 機型, 第幾隻卡匣, 頁, Testing Date, Temperature, Humidity, [9 個 OK／NG]]")
+                _fail(where, "要寫成 [老化時間, 機型, 第幾隻卡匣, 頁, Testing Date, Temperature, Humidity, "
+                             f"[{times} 個 OK／NG]]")
             age, name, cart, page, day, temp, hum, result = row
             if age not in ages:
                 _fail(where, f"老化時間 {age!r} 沒有列在 ages")
@@ -280,7 +304,7 @@ def normalize(raw: Any) -> dict[str, Any]:
                 _fail(where, f"第幾隻卡匣要寫 1–{len(carts)}：{cart!r}")
             tests.append({"age": age, "model": model(name, where), "cart": carts[cart - 1], "page": int(page),
                           "date": date(day, where), "temp": text(temp, where), "hum": text(hum, where),
-                          "result": _results(result, where, 9)})
+                          "result": _results(result, where, times)})
         strips = {int(page): [int(s) for s in numbers] for page, numbers in (shelf.get("strips") or {}).items()}
         extra = {}
         for page, items in (shelf.get("extra") or {}).items():
