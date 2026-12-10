@@ -208,6 +208,7 @@
 {"text": "X1（8.47 V／1.9 μs）", "colspan": 2}     // 往右合併兩欄
 {"text": "NG", "tone": "ng"}                      // 狀態標色
 {"text": "備註", "bold": true, "color": "#D7000F", "fill": "#FFF2CC", "align": "left", "font_size": 10}
+{"text": [{"text": "最大計數 00135140", "tone": "key", "font_size": 15}, "消耗重量 27.87"]}   // 每一行各自的樣式
 {"page": 2, "strip": 3, "part": "front", "size": "decap_front"}   // 圖片（切圖的寫法都可以用）
 ```
 
@@ -217,6 +218,8 @@
   多行的文字不要放在跨列的表頭格裡；改放在下層表頭。
 - `tone`：`ok`（綠）、`ng`（紅）、`warn`（黃）、`muted`（灰字）、`accent`（品牌紅字）、`sub`（灰底粗體，小計列用）、
   `key`（結論數值：粗體加顏色，例如 Decap Time；通常再加 `"font_size"` 放大）。
+- 多行文字的**每一行**可以寫成物件，各自設定 `tone`、`font_size`、`bold`、`italic`、`color`（蓋過整格的設定；
+  底色與對齊是整格的，行的 `tone` 只取它的字色與粗細）。列高依每一行自己的字級來算。
 
 **儲存格裡的圖片與「同類圖片一樣大」**
 

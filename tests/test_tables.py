@@ -158,6 +158,30 @@ def test_key_tone_marks_conclusion_values(project):
     assert not run_of(plain).font.bold and run_of(plain).font.size.pt == 12
 
 
+def test_each_line_can_have_its_own_style(project):
+    """同一格裡的每一行可以各自設定 tone／字級／粗體／顏色（例如：結論數值粗體加顏色，下一行用一般字）；
+    列高依每一行自己的字級來算。"""
+    value = {"text": [{"text": "最大計數 00135140", "tone": "key", "font_size": 15},
+                      {"text": "消耗重量 27.87", "font_size": 11}]}
+    reset = {"text": ["60 MIN", {"text": "紙本圈選", "bold": False, "color": "#595959", "font_size": 10}],
+             "tone": "key", "font_size": 17}
+    rows = [["條件", "結果"], ["35°C", value], ["20°C", reset]]
+    result, frame, _ = build_table(project, {"rows": rows, "font_size": 12, "row_height": "0.8cm",
+                                             "col_widths": ["4cm", "8cm"]})
+    assert not result.warnings
+    table = frame.table
+    first, second = [p.runs[0] for p in table.cell(1, 1).text_frame.paragraphs]
+    assert first.font.bold and str(first.font.color.rgb) == "D7000F" and first.font.size.pt == 15
+    assert not second.font.bold and str(second.font.color.rgb) == "262626" and second.font.size.pt == 11
+    assert fill_of(table.cell(1, 1)) == "FFFFFF"                                     # 底色是整格的
+    need = (tm.line_height(15, "最大計數 00135140") + tm.line_height(11, "消耗重量 27.87")) * 12700
+    assert table.rows[1].height >= need and table.rows[1].height < need + 0.5 * CM
+
+    key_line, plain_line = [p.runs[0] for p in table.cell(2, 1).text_frame.paragraphs]
+    assert key_line.font.bold and str(key_line.font.color.rgb) == "D7000F" and key_line.font.size.pt == 17
+    assert not plain_line.font.bold and str(plain_line.font.color.rgb) == "595959" and plain_line.font.size.pt == 10
+
+
 def test_merged_cells_and_vertical_rules(project):
     rows = [[{"text": "時間", "rowspan": 2}, {"text": "X1", "colspan": 2}, {"text": "U2", "colspan": 2}],
             ["噴印", "結果", "噴印", "結果"],
@@ -260,7 +284,9 @@ def test_merged_cell_must_fit_its_last_row(project):
 
 @needs_soffice
 @pytest.mark.parametrize("cell", [{"text": ["OD", "最高值"], "rowspan": 2}, {"text": "最高值", "rowspan": 2},
-                                  {"text": ["OD", "max", "value"], "rowspan": 2, "font_size": 11}])
+                                  {"text": ["OD", "max", "value"], "rowspan": 2, "font_size": 11},
+                                  {"text": [{"text": "OD", "font_size": 16}, {"text": "最高值", "font_size": 10}],
+                                   "rowspan": 2}])
 def test_planned_header_height_is_what_libreoffice_draws(project, tmp_path, cell):
     """實際排版一次：表頭底下的紅色分隔線要落在事先算好的位置（圖片就是照這個位置擺的）。"""
     import numpy as np
@@ -341,6 +367,8 @@ def test_image_larger_than_cell_is_reported(project):
 # ---------------------------------------------------------------- 錯誤訊息
 @pytest.mark.parametrize("table, expected", [
     ({"rows": [["A"], [{"text": "x", "tone": "purple"}]]}, "沒有名為 'purple' 的 tone"),
+    ({"rows": [["A"], [{"text": ["x", {"text": "y", "tone": "pink"}]}]]}, "沒有名為 'pink' 的 tone"),
+    ({"rows": [["A"], [{"text": ["x", {"text": "y", "color": "blue"}]}]]}, "顏色需為 #RRGGBB"),
     ({"rows": [["A", "B"], ["1", "2"]], "col_widths": [1, 2, 3]}, "col_widths 需要 2 個值"),
     ({"rows": [["A"], [{"page": 1, "region": "F1", "size": "nope"}]]}, "沒有名為 'nope' 的圖片尺寸"),
     ({"rows": "不是陣列"}, "二維陣列"),

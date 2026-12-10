@@ -57,6 +57,8 @@ DEFAULT_STYLE: dict[str, Any] = {
 
 _IMAGE_KEYS = {"image", "page", "path"}
 _CELL_OPTIONS = {"bold", "italic", "color", "fill", "align", "font_size", "tone", "valign"}
+_TEXT_KEYS = ("font_size", "bold", "italic", "color")          # 每一行可以各自設定的（底色、對齊是整格的）
+_LINE_OPTIONS = {*_TEXT_KEYS, "tone"}
 
 
 def merge_style(*layers: dict[str, Any] | None) -> dict[str, Any]:
@@ -86,6 +88,7 @@ class Cell:
     image: dict[str, Any] | None = None
     options: dict[str, Any] = field(default_factory=dict)
     header: bool = False
+    line_options: list[dict[str, Any]] = field(default_factory=list)   # 和 lines 一一對應：這一行自己的樣式
 
 
 @dataclass
@@ -97,22 +100,37 @@ class TableModel:
     problems: list[str] = field(default_factory=list)
 
 
-def _parse_cell(value: Any) -> tuple[list[str], dict[str, Any] | None, dict[str, Any], int, int]:
+def _parse_lines(text: Any) -> tuple[list[str], list[dict[str, Any]]]:
+    """儲存格的文字 → (各行文字, 各行自己的樣式)。清單裡的一行可以寫成 {"text": …, "tone"／"bold"／"color"／"font_size"}。"""
+    if not isinstance(text, (list, tuple)):
+        lines = str(text).split("\n")
+        return lines, [{} for _ in lines]
+    lines: list[str] = []
+    extras: list[dict[str, Any]] = []
+    for item in text:
+        if isinstance(item, dict):
+            lines.append(str(item.get("text", "")))
+            extras.append({k: v for k, v in item.items() if k in _LINE_OPTIONS})
+        else:
+            lines.append(str(item))
+            extras.append({})
+    return lines, extras
+
+
+def _parse_cell(value: Any) -> tuple[list[str], list[dict[str, Any]], dict[str, Any] | None, dict[str, Any], int, int]:
     if value is None:
-        return [], None, {}, 1, 1
+        return [], [], None, {}, 1, 1
     if isinstance(value, dict):
         rowspan = int(value.get("rowspan", 1) or 1)
         colspan = int(value.get("colspan", 1) or 1)
         options = {k: v for k, v in value.items() if k in _CELL_OPTIONS}
         if _IMAGE_KEYS & set(value):
             image = {k: v for k, v in value.items() if k not in ("rowspan", "colspan") and k not in _CELL_OPTIONS}
-            return [], image, options, rowspan, colspan
-        text = value.get("text", "")
-        lines = [str(t) for t in text] if isinstance(text, (list, tuple)) else str(text).split("\n")
-        return lines, None, options, rowspan, colspan
-    if isinstance(value, (list, tuple)):
-        return [str(v) for v in value], None, {}, 1, 1
-    return str(value).split("\n"), None, {}, 1, 1
+            return [], [], image, options, rowspan, colspan
+        lines, extras = _parse_lines(value.get("text", ""))
+        return lines, extras, None, options, rowspan, colspan
+    lines, extras = _parse_lines(value)
+    return lines, extras, None, {}, 1, 1
 
 
 def build_model(rows: Sequence[Sequence[Any]], header_rows: int) -> TableModel:
@@ -126,14 +144,15 @@ def build_model(rows: Sequence[Sequence[Any]], header_rows: int) -> TableModel:
         for value in row:
             while (r, c) in occupied:
                 c += 1
-            lines, image, options, rowspan, colspan = _parse_cell(value)
+            lines, extras, image, options, rowspan, colspan = _parse_cell(value)
             if rowspan < 1 or colspan < 1:
                 problems.append(f"第 {r + 1} 列的 rowspan／colspan 需為正整數")
                 rowspan, colspan = max(1, rowspan), max(1, colspan)
             if r + rowspan > len(rows):
                 problems.append(f"第 {r + 1} 列第 {c + 1} 欄的 rowspan={rowspan} 超出表格的列數")
                 rowspan = len(rows) - r
-            cells.append(Cell(r, c, rowspan, colspan, lines, image, options, header=r < header_rows))
+            cells.append(Cell(r, c, rowspan, colspan, lines, image, options, header=r < header_rows,
+                              line_options=extras))
             for dr in range(rowspan):
                 for dc in range(colspan):
                     occupied.add((r + dr, c + dc))
@@ -192,13 +211,15 @@ def _set_cell_properties(tc: Any, fill: str | None, borders: dict[str, dict[str,
 
 
 def _set_cell_text(cell: Any, lines: Sequence[str], size_pt: float, bold: bool, italic: bool,
-                   color: str, align: str) -> None:
+                   color: str, align: str, line_styles: Sequence[dict[str, Any]] | None = None) -> None:
+    """寫入儲存格文字，一行一段。``line_styles`` 與 lines 一一對應，可各自改字級、粗體、斜體、顏色。"""
     body = cell._tc.get_or_add_txBody()
     for paragraph in body.findall(qn("a:p")):
         body.remove(paragraph)
     algn = {"left": "l", "center": "ctr", "right": "r", "justify": "just"}.get(str(align).lower(), "ctr")
-    size = str(int(round(size_pt * 100)))
-    for line in (list(lines) or [""]):
+    for index, line in enumerate(list(lines) or [""]):
+        own = line_styles[index] if line_styles and index < len(line_styles) else {}
+        size = str(int(round(float(own.get("font_size") or size_pt) * 100)))
         p = etree.SubElement(body, qn("a:p"))
         etree.SubElement(p, qn("a:pPr")).set("algn", algn)
         if line != "":
@@ -206,11 +227,11 @@ def _set_cell_text(cell: Any, lines: Sequence[str], size_pt: float, bold: bool, 
             r_pr = etree.SubElement(r, qn("a:rPr"))
             r_pr.set("lang", "zh-TW")
             r_pr.set("sz", size)
-            r_pr.set("b", "1" if bold else "0")
-            if italic:
+            r_pr.set("b", "1" if own.get("bold", bold) else "0")
+            if own.get("italic", italic):
                 r_pr.set("i", "1")
             solid = etree.SubElement(r_pr, qn("a:solidFill"))
-            etree.SubElement(solid, qn("a:srgbClr")).set("val", _color(color))
+            etree.SubElement(solid, qn("a:srgbClr")).set("val", _color(own.get("color", color)))
             etree.SubElement(r, qn("a:t")).text = line
         end = etree.SubElement(p, qn("a:endParaRPr"))
         end.set("lang", "zh-TW")
@@ -339,21 +360,39 @@ def render_table(builder: Any, slide: Any, payload: dict[str, Any], box: tuple[i
 
     looks = {id(cell): resolved(cell) for cell in model.cells}
 
+    def resolved_lines(cell: Cell) -> list[dict[str, Any]]:
+        """每一行的字級、粗體、斜體、顏色：沿用整格的樣式，再套上這一行自己的 tone 與選項（底色是整格的）。"""
+        look = looks[id(cell)]
+        out = []
+        for extra in cell.line_options:
+            line = {k: look[k] for k in _TEXT_KEYS if k in look}
+            tone = extra.get("tone")
+            if tone:
+                if tone not in style["tones"]:
+                    builder.problem(f"表格：沒有名為 {tone!r} 的 tone（可用：{'、'.join(style['tones'])}）")
+                else:
+                    line.update({k: v for k, v in style["tones"][tone].items() if k in _TEXT_KEYS})
+            line.update({k: v for k, v in extra.items() if k != "tone"})
+            out.append(line)
+        return out
+
+    line_looks = {id(cell): resolved_lines(cell) for cell in model.cells}
+
     # ---- 列高：依文字實際會排成幾行來算，圖片才能對齊每一列 ---------------
     def line_h(size: float, text: str = "") -> int:
         return int(textmetrics.line_height(size, text) * EMU_PER_PT)
 
     def cell_need(cell: Cell) -> int:
-        """這一格的內容至少需要多高。"""
+        """這一格的內容至少需要多高（每一行用它自己的字級與粗細來算）。"""
         if cell.image:
             size = image_sizes[id(cell)]
             return size[1] + 2 * image_pad if size else 0
         look = looks[id(cell)]
-        size_pt = float(look.get("font_size") or base_size)
         usable = (sum(col_w[cell.col:cell.col + cell.colspan]) - 2 * pad_x) / EMU_PER_PT
         total = 0
-        for text in (cell.lines or [""]):
-            n, broken = textmetrics.wrap(text, usable, size_pt, bool(look.get("bold")))
+        for text, line in (list(zip(cell.lines, line_looks[id(cell)])) or [("", look)]):
+            size_pt = float(line.get("font_size") or base_size)
+            n, broken = textmetrics.wrap(text, usable, size_pt, bool(line.get("bold")))
             total += n * line_h(size_pt, text)
             if broken:
                 builder.warn(f"表格第 {cell.row + 1} 列第 {cell.col + 1} 欄的「{broken}」在欄寬內放不下，"
@@ -444,7 +483,8 @@ def render_table(builder: Any, slide: Any, payload: dict[str, Any], box: tuple[i
             _set_cell_text(target, cell.lines if not cell.image else [],
                            float(look.get("font_size") or base_size) if not cell.image else 6.0,
                            bool(look.get("bold")), bool(look.get("italic")),
-                           look.get("color", "000000"), look.get("align", "center"))
+                           look.get("color", "000000"), look.get("align", "center"),
+                           line_looks[id(cell)] if not cell.image else None)
             # 其餘被合併的格子也要有段落，且字級要小，才不會把列撐高
             for dr in range(cell.rowspan):
                 for dc in range(cell.colspan):
