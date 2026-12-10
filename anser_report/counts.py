@@ -523,6 +523,10 @@ def describe(record: dict[str, Any]) -> str:
 
 
 # ---------------------------------------------------------------- 取樣
+# 使用者 2026-12-10：擦拭前與擦拭後（有標註的號碼）的計數相差超過這個數視為異常（例如掃描時少掃了取樣紙）
+WIPE_GAP = 200
+
+
 def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int = 16,
                 blocked: Sequence[int] = (), per_slide: int = 8) -> list[dict[str, Any]]:
     """依使用者的取樣規則（2026-12-09、12-10），從可用的計數號碼裡挑出要放進報告的號碼。
@@ -539,7 +543,8 @@ def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int =
     有標註的號碼與它前面的那一個不論清不清楚都要取。
     **可取的圖形不夠時只取可取的數量**（使用者 2026-12-10）：剩下的號碼都緊挨著已經取的（同一次取樣、號碼只差幾號，
     圖形幾乎一樣）時，那個名額就空著，不放兩個幾乎一樣的圖去湊數。
-    回傳由小到大的清單：``[{"number": 38, "why": "min"}, …]``，``why`` 為 min／max／marked／before／spread。
+    回傳由小到大的清單：``[{"number": 38, "why": "min"}, …]``，``why`` 為 min／max／marked／before／spread；
+    有標註的號碼另外帶 ``"gap"``＝它和前一個號碼相差多少（超過 ``WIPE_GAP`` 視為異常，見 ``wipe_abnormal``）。
     """
     pool = sorted(set(int(n) for n in numbers))
     if not pool:
@@ -555,12 +560,14 @@ def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int =
     fix(clear[0], "min")
     if len(clear) > 1:
         fix(clear[-1], "max")
+    gaps_of: dict[int, int] = {}
     for mark in sorted(set(int(m) for m in marked)):
         if mark not in pool:
             raise ValueError(f"有標註的號碼 {mark:08d} 不在可用的號碼裡")
         earlier = [n for n in pool if n < mark]
         if earlier:
             fix(earlier[-1], "before")
+            gaps_of[mark] = mark - earlier[-1]
         why[mark] = "marked"                                 # 既是最小／最大又有標註：以標註為準
     if len(why) > limit:
         raise ValueError(f"一定要取的號碼就有 {len(why)} 個，超過上限 {limit} 個：請向使用者確認怎麼取")
@@ -589,7 +596,16 @@ def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int =
                 choice = min(apart, key=lambda n: abs(n - target), default=None)
                 if choice is not None:
                     why[choice] = "spread"
-    return [{"number": n, "why": why[n]} for n in sorted(why)]
+    return [{"number": n, "why": why[n], **({"gap": gaps_of[n]} if n in gaps_of else {})} for n in sorted(why)]
+
+
+def wipe_abnormal(gap: int | None) -> bool:
+    """擦拭／抽墨的號碼和它前一個（擦拭前）相差超過 ``WIPE_GAP`` 就是異常（使用者 2026-12-10）。
+
+    擦拭前後只隔幾十號（實測 14–77）；相差幾萬號表示中間少了取樣紙——第三個案例 35°C｜1P/3s 的
+    00084408 與 00006565 相差 77843，原因是掃描時少掃了兩張，補掃後擦拭前是 00084394（相差 14）。
+    """
+    return gap is not None and gap > WIPE_GAP
 
 
 # ---------------------------------------------------------------- 分組：一份掃描檔裡有好幾個噴印條件

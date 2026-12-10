@@ -237,8 +237,9 @@ def test_pick_skips_unclear_ends_but_keeps_required_ones():
 
 
 def test_pick_takes_only_what_is_available_when_sampling_is_sparse():
-    """第三個案例的 35°C｜1P/3s（3 秒噴印 1 次）：29 個完整的圖形只分成 7 次取樣，同一次的號碼只差幾號。
-    使用者 2026-12-10：可取的圖不到 8 個時只取可取的數量——不放兩個幾乎一樣的圖（00123160、00123161）湊數。"""
+    """第三個案例的 35°C｜1P/3s（3 秒噴印 1 次）第一次的掃描：29 個完整的圖形只分成 7 次取樣，同一次的號碼只差幾號。
+    使用者 2026-12-10：可取的圖不到 8 個時只取可取的數量——不放兩個幾乎一樣的圖（00123160、00123161）湊數。
+    （這次掃描少了兩張取樣紙，擦拭前後相差 77843——見 test_pick_flags_a_wipe_gap_over_200。）"""
     numbers = [135990, 135989, 136010, 135976, 136074, 136076, 136078, 136077,
                112787, 112786, 112785, 123160, 123161,
                84412, 84409, 84408, 84414, 93160, 93165, 93166,
@@ -251,6 +252,25 @@ def test_pick_takes_only_what_is_available_when_sampling_is_sparse():
     assert not ({123160, 123161} <= set(picked))
     gaps = [b - a for a, b in zip(picked, picked[1:]) if (a, b) != (6565, 84408)]
     assert min(gaps) > 1000                                              # 每一個都是不同次的取樣
+
+
+def test_pick_flags_a_wipe_gap_over_200():
+    """使用者 2026-12-10：擦拭前與擦拭後的計數相差超過 200 視為異常。第三個案例的 35°C｜1P/3s 第一次掃描時
+    少掃了兩張取樣紙，擦拭（00084408）的前一個變成 00006565（相差 77843）；補掃之後是 00084394（相差 14）。"""
+    first = [5, 6, 7, 8, 6553, 6554, 6555, 6561, 6565, 84408, 84409, 84412, 84414, 93160, 93165, 93166,
+             112785, 112786, 112787, 123160, 123161, 135976, 135990, 136074, 136076, 136077, 136078]
+    chosen = ct.pick_counts(first, marked=[84408])
+    marked = next(c for c in chosen if c["why"] == "marked")
+    assert marked == {"number": 84408, "why": "marked", "gap": 77843} and ct.wipe_abnormal(marked["gap"])
+    assert all("gap" not in c for c in chosen if c["why"] != "marked")
+    rescan = sorted(first + [26900, 26908, 35471, 35472, 60621, 60622, 60623, 84390, 84394])
+    blocked = [26908, 60621]                                             # 工具沒有把握、被壓扁的
+    chosen = ct.pick_counts(rescan, marked=[84408], blocked=blocked)
+    why = {c["number"]: c["why"] for c in chosen}
+    assert len(chosen) == 8 and why[84394] == "before" and why[5] == "min" and why[136078] == "max"
+    assert not any(ct.wipe_abnormal(c.get("gap")) for c in chosen)
+    assert next(c["gap"] for c in chosen if c["why"] == "marked") == 14
+    assert not ct.wipe_abnormal(ct.WIPE_GAP) and ct.wipe_abnormal(ct.WIPE_GAP + 1) and not ct.wipe_abnormal(None)
 
 
 def test_pick_with_few_numbers_and_errors():
@@ -357,6 +377,10 @@ def test_pick_command_follows_the_sampling_rule(count_job, capsys):
     assert "00016600" in out and "00016609" not in out and "00016596" not in out
     assert main(["pick", "-r", "C001", "--mark", "99999999"]) != 0
     assert "不在可用的號碼裡" in capsys.readouterr().err
+    # 擦拭前後相差超過 200：視為異常（使用者 2026-12-10；多半是掃描時少掃了取樣紙）——印出來並回傳 1
+    assert main(["pick", "-r", "C001", "--mark", "27483"]) == 1
+    out = capsys.readouterr().out
+    assert "異常" in out and "00027483" in out and "00016609" in out and "相差 10874" in out
     # 總覽圖上是倒的（工具把正倒判反）：--flip 會在規格片段加上 "flip": true
     first = by_number["00000038"]
     assert main(["pick", "-r", "C001", "--limit", "4", "--flip", f"2:{first}"]) == 0

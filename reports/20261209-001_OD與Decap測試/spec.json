@@ -3696,48 +3696,11 @@
          "tone": "sub"
         },
         {
-         "page": 45,
+         "page": 128,
          "strip": 4,
          "part": "full",
          "size": "count"
         },
-        {
-         "text": "00112785",
-         "tone": "sub"
-        },
-        {
-         "page": 43,
-         "strip": 3,
-         "part": "full",
-         "size": "count"
-        }
-       ],
-       [
-        {
-         "text": [
-          "00006565",
-          "擦拭前"
-         ],
-         "tone": "sub"
-        },
-        {
-         "page": 45,
-         "strip": 8,
-         "part": "full",
-         "size": "count"
-        },
-        {
-         "text": "00123160",
-         "tone": "sub"
-        },
-        {
-         "page": 43,
-         "strip": 4,
-         "part": "full",
-         "size": "count"
-        }
-       ],
-       [
         {
          "text": [
           "00084408",
@@ -3747,8 +3710,67 @@
          "color": "D7000F"
         },
         {
-         "page": 44,
+         "page": 125,
          "strip": 3,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": "00026900",
+         "tone": "sub"
+        },
+        {
+         "page": 127,
+         "strip": 1,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00093166",
+         "tone": "sub"
+        },
+        {
+         "page": 125,
+         "strip": 7,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": "00060622",
+         "tone": "sub"
+        },
+        {
+         "page": 126,
+         "strip": 2,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00123160",
+         "tone": "sub"
+        },
+        {
+         "page": 124,
+         "strip": 4,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": [
+          "00084394",
+          "擦拭前"
+         ],
+         "tone": "sub"
+        },
+        {
+         "page": 126,
+         "strip": 5,
          "part": "full",
          "size": "count"
         },
@@ -3757,25 +3779,11 @@
          "tone": "sub"
         },
         {
-         "page": 42,
+         "page": 123,
          "strip": 11,
          "part": "full",
          "size": "count"
         }
-       ],
-       [
-        {
-         "text": "00093165",
-         "tone": "sub"
-        },
-        {
-         "page": 44,
-         "strip": 6,
-         "part": "full",
-         "size": "count"
-        },
-        null,
-        null
        ]
       ],
       "col_widths": [
@@ -5816,7 +5824,7 @@
          "text": "—",
          "tone": "muted"
         },
-        "42–45"
+        "123–128"
        ],
        [
         "3P/1s",

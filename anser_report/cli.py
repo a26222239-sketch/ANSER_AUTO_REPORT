@@ -378,7 +378,7 @@ PICK_SIZES = {"small": (8, 16), "large": (6, 12)}       # 連續噴印：每張�
 
 def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
     """連續噴印：依使用者的取樣規則，從計數噴印裡挑出要放進報告的圖形。"""
-    from .counts import SHAPES, pick_counts, render_counts_sheet
+    from .counts import SHAPES, WIPE_GAP, pick_counts, render_counts_sheet, wipe_abnormal
     from .overlay import contact_sheet
     from .strips import detect_job_strips, strip_image
 
@@ -484,7 +484,15 @@ def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
     print("規格片段（依序）：" + json.dumps(refs, ensure_ascii=False))
     print("提醒：最小值與最大值要對照第一張、最後一張取樣紙確認——疊在一起或讀不出來的圖形裡如果有更小／更大的號碼，"
           "要用 --set 補上或手動切圖；「標註的前一個」要目視確認確實是擦拭／抽墨之前、比較模糊的那一個。")
-    return 0
+    abnormal = [pick for pick in chosen if wipe_abnormal(pick.get("gap"))]
+    for pick in abnormal:
+        number = pick["number"]
+        before = number - pick["gap"]
+        print(f"異常：有標註的號碼 {number:08d}（第 {prints[number]['page']} 頁）和擦拭前的 {before:08d}"
+              f"（第 {prints[before]['page']} 頁）相差 {pick['gap']}，超過 {WIPE_GAP}（使用者的規則：視為異常）。"
+              "可能是掃描時少掃了取樣紙，或是中間的圖形疊在一起、讀不出號碼——先放大核對這兩頁之間的取樣紙；"
+              "確定少了紙就停下來，請使用者補掃，不要把這兩個當成擦拭前後放進報告")
+    return 1 if abnormal else 0
 
 
 def cmd_split(cfg: Config, args: argparse.Namespace) -> int:
