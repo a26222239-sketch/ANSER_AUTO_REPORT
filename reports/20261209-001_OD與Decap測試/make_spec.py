@@ -1,0 +1,537 @@
+"""產生 Sigma plus 測試報告的 spec.json：OD、Decap Time、Working Frequency、Substrate、Continuous Printing
+（內容全部來自紙本，逐格核對過）。
+
+用法（在 repo 的最上層執行）：
+    python "reports/20261209-001_OD與Decap測試/make_spec.py" "reports/20261209-001_OD與Decap測試/spec.json"
+    anser-report build -r 20261209-001
+
+連續噴印加一個噴印條件：在 ``CP_TESTS`` 加一組（表頭、重量、``anser-report pick`` 挑出的號碼與頁碼／編號）。
+程式會核對 Decap Time、OD 最高值、附著的材質數、重量相減與取樣的數目，不一致就停下來。
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+out = Path(sys.argv[1])
+
+INK = "Sigma plus"
+CARTRIDGE = "305SLV1"
+BATCH = "2025.11.24"
+TECH = "Benson"
+# X1、U2 ProS、U2 Smart 是三種不同的機型；紙本手寫「U2 S」＝U2 Smart（不是 U2 ProS），噴印參數略有不同
+# （使用者 2026-12-09）。
+
+
+def u2_params(paper):
+    """U2 系列的噴印參數：不論紙本怎麼寫，一律寫成「數字＋逗點＋空格」（使用者 2026-12-10）。"""
+    return ", ".join(re.findall(r"\d+", paper))
+
+
+# 紙本原樣：X1「8.47 V／1.9 μs」、U2 ProS「12.0 . 84 . 0.15 . 4」、U2 Smart「10.0 . 84 . 0.15 . 4」
+# （連續噴印的紙本手寫「10 . 0 . 84 . 0 . 15 . 4」，數字相同）
+FIRE = {"X1": "8.47 V／1.9 μs", "U2 ProS": u2_params("12.0 . 84 . 0.15 . 4"),
+        "U2 Smart": u2_params("10.0 . 84 . 0.15 . 4")}
+assert FIRE["U2 ProS"] == "12, 0, 84, 0, 15, 4" and FIRE["U2 Smart"] == "10, 0, 84, 0, 15, 4"
+assert u2_params("10 . 0 . 84 . 0 . 15 . 4") == FIRE["U2 Smart"]
+TIMES = ["BASELINE", "1 MIN", "5 MIN", "10 MIN", "15 MIN", "20 MIN", "30 MIN", "60 MIN", "120 MIN"]
+
+DECAP = [
+    {"label": "高溫", "temp": "35°C", "hum": "50%", "date": "2025.11.28",
+     "X1": {"page": 2, "result": ["OK"] * 7 + ["NG", "NG"]},
+     "U2 ProS": {"page": 4, "result": ["OK", "NG", "OK", "OK", "OK", "OK", "NG", "NG", "NG"]},
+     # 補充噴印：標「re」的是重噴，不看（使用者 2026-12-09）。紙本沒有圈選 OK／NG，
+     # 依圖形判定（anser-report strips 的直線判定：p3 S1＝NG、p5 S2＝OK，放大圖也確認過）。
+     "extra": [("X1", "120 min", 3, 1, "NG"), ("U2 ProS", "1 min", 5, 2, "OK")]},
+    {"label": "室溫", "temp": "20.5°C", "hum": "62%", "date": "2025.11.26",
+     "X1": {"page": 6, "result": ["OK"] * 9},
+     "U2 ProS": {"page": 7, "result": ["OK"] * 7 + ["NG", "NG"]}},
+    {"label": "低溫", "temp": "15°C", "hum": "30%", "date": "2025.11.27",
+     "X1": {"page": 8, "result": ["OK"] * 9},
+     "U2 ProS": {"page": 9, "result": ["OK"] * 9}},
+]
+MODELS = ["X1", "U2 ProS"]                       # Decap 測試的機型
+# 結論頁的欄：U2 ProS 與 U2 Smart 是兄弟機種，合併在同一欄（使用者 2026-12-10）
+COLUMNS = [("X1", ["X1"]), ("U2 ProS／U2 Smart", ["U2 ProS", "U2 Smart"])]
+PANEL_X, PANEL_W = "20.25cm", "11.01cm"
+
+OD = [
+    ("600 x 400\n(Double)", "1st", 1, ["0.92", "0.90", "0.90", "0.91"]),
+    ("600 x 400\n(Double)", "Recovery", 2, ["0.94", "0.92", "0.93", "0.93"]),
+    ("300 x 400\n(Single left)", "1st", 3, ["0.86", "0.84", "0.84", "0.85"]),
+    ("300 x 400\n(Single left)", "Recovery", 4, ["0.86", "0.84", "0.85", "0.85"]),
+    ("300 x 400\n(Single right)", "1st", 5, ["0.87", "0.84", "0.85", "0.85"]),
+    ("300 x 400\n(Single right)", "Recovery", 6, ["0.86", "0.84", "0.84", "0.85"]),
+]
+
+# ---- Working Frequency（掃描頁 10、11）：每個頻率一條圖文噴印，右邊手寫四個等級 ----
+# 四個等級由左到右：最左邊的 ABC、2 行的 ABC、4 行的 ABC、QR code＋一維碼（使用者 2026-12-09）。
+# A＝清楚且可辨識、B＝較模糊但仍可辨識、C＝模糊且不可辨識；判定標準：QR code＋一維碼須達 B 以上。
+# 各頻率不寫判定欄，只寫出最高頻率（使用者 2026-12-09）。
+FREQS = [f"{n}K" for n in range(3, 13)]
+WF = [
+    {"model": "X1", "page": 10, "grades": ["AAAA"] * 10},
+    {"model": "U2 Smart", "page": 11, "grades": ["AAAA"] * 3 + ["AABB"] * 4 + ["AABC"] * 3},
+]
+GRADE_TEXT = [("A", "清楚且可辨識", "ok"), ("B", "較模糊但仍可辨識", "warn"), ("C", "模糊且不可辨識", "ng")]
+
+
+def working_frequency(test):
+    """Working Frequency＝QR code＋一維碼（第四個等級）達 B 以上的最高頻率（使用者 2026-12-09 確認）。"""
+    passed = [FREQS[i] for i, grades in enumerate(test["grades"]) if grades[3] in "AB"]
+    return passed[-1] if passed else "—"
+
+
+# ---- Substrate（掃描頁 12）：材質附著分數，3 sec／60 sec；0–5 分，3 分以上算附著 ----
+SUB_INFO = {"model": "U2 ProS", "fire": FIRE["U2 ProS"], "cartridge": "305SLV1", "date": "2025.12.9",
+            "temp": "20.4°C", "hum": "70%", "tech": "Benson", "doc": "01180507"}
+SUBSTRATES = [
+    ("PVC board", 0, 5), ("HDPE board", 0, 5), ("LDPE board", 0, 5), ("LLDPE board", 0, 5), ("PP board", 0, 5),
+    ("PET board", 0, 5), ("PS board", 0, 5), ("HIPS board", 0, 5), ("PF board", 0, 5), ("ABS board", 0, 5),
+    ("PA board", 0, 0), ("PMMA board", 0, 5), ("PC board", 0, 5), ("PVC film", 0, 5), ("HDPE film", 0, 5),
+    ("LDPE film", 0, 5), ("CPP film", 0, 5), ("OPP film", 0, 5), ("PET film", 0, 5), ("EVA film", 0, 5),
+    ("Tyvek", 5, 5), ("PP Synthetic Paper", 5, 5), ("Kraft Paper", 5, 5), ("Glass", 0, 5), ("Aluminum", 0, 5),
+    ("Stainless steel", 0, 5), ("Copper", 0, 5), ("Brass", 0, 5), ("Copper paper", 5, 5), ("Tinplate", 0, 5),
+]
+SUB_PAPER_TOTAL = {"3 sec": "4/30", "60 sec": "29/30"}          # 紙本右下角手寫的合計
+ADHERE = 3                                                       # 附著分數 3 分以上才算附著
+
+
+def adhesion(column):
+    """附著的材質數／測試的材質數；和紙本手寫的合計對不上就停下來。"""
+    index = 1 if column == "3 sec" else 2
+    text = f"{sum(1 for row in SUBSTRATES if row[index] >= ADHERE)}/{len(SUBSTRATES)}"
+    assert text == SUB_PAPER_TOTAL[column], (column, text, SUB_PAPER_TOTAL[column])
+    return text
+
+
+# ---- Continuous Printing（連續噴印）：空白紙取樣，沒有表格；一個噴印條件一份紙本 ----
+# 取樣規則（使用者 2026-12-09）：每頁最多 8 個圖形、每個噴印條件最多 16 個（2 張投影片）；最小的數字是第一個圖、
+# 最大的是最後一個；旁邊寫了「擦拭」或「抽墨」的數字一定要截，它前面一個較模糊的數字也要截；其餘在最大值與最小值
+# 之間適當平均分配。**以 8 個（1 張投影片）為原則**（使用者 2026-12-10）：一定要取的不超過 8 個時只補到 8 個，
+# 不要為了多放圖增加投影片（檔案變大又多餘）。之後會有不同的條件（不同溫度、不同速度；使用者 2026-12-10）：
+# 每個條件各自取樣。
+# 條件的順序：依收到紙本的順序（使用者沒有指定）。
+#
+# 條件 1（掃描頁 13–27）：表頭在第 13 頁左上角手寫——Sigma plus＝產品名稱；10 . 0 . 84 . 0 . 15 . 4＝參數值；
+# 305 SLV1＝卡匣型號；35°C、50%＝溫濕度；一S三P＝1S3P＝每一秒噴印三筆（S＝sec、P＝print）；U2 S＝機型 U2 Smart；
+# 110.14＝墨匣初始重量、82.27＝噴印結束後的重量、27.87＝噴印的消耗重量（使用者 2026-12-09）。紙本沒有寫重量的單位。
+# 挑法：anser-report pick -r 20261209-001 -p 13-27 --mark 55238
+# （紙本只有一處標註：第 21 頁 00055238 旁邊手寫「擦拭」；8 個號碼與方向都在 pick.png 上目視核對過）
+CP1 = {"model": "U2 Smart", "temp": "35°C", "hum": "50%", "rate": "1S3P", "pages": "13–27",
+       "cartridge": "305SLV1",
+       "weight": {"start": "110.14", "end": "82.27", "used": "27.87"},
+       "picks": [("00000038", 27, 6), ("00020174", 25, 6), ("00035118", 24, 9), ("00055205", 22, 9),
+                 ("00055238", 21, 3), ("00080220", 19, 3), ("00110088", 16, 2), ("00135140", 13, 6)],
+       "marks": {"00055238": "擦拭"},            # 紙本上寫在號碼旁邊的標註
+       "before": {"00055205": "擦拭前"}}         # 標註的前一個號碼
+# 條件 2（掃描頁 28–41；2026-12-10 收到）：表頭在第 28 頁（倒著寫）——Sigma plus；U2S＝U2 Smart；
+# 10 . 0 . 84 . 0 . 15 . 4；35°C、50%；一S一P＝1S1P＝每一秒噴印一筆。紙本沒有寫卡匣型號（不寫）。
+# 表頭旁邊另有一個藍筆的草寫簽名（像兩個中文字），讀不出來，不寫。
+# 重量：紙本的 110.74、83.30、27.44（使用者 2026-12-10 確認結束重量是 83.30——第三位的 3 有塗寫，
+# 原本讀成像 7 或 4、相減對不上，交付時寫「待確認」並請使用者核對）。
+# 挑法：anser-report pick -r 20261209-001 -p 28-41 --set 28:S1=00136273
+# （14 頁都看過，沒有「擦拭」「抽墨」的標註；8 個號碼與方向都在 pick.png 上目視核對過）
+CP2 = {"model": "U2 Smart", "temp": "35°C", "hum": "50%", "rate": "1S1P", "pages": "28–41",
+       "cartridge": None,
+       "weight": {"start": "110.74", "end": "83.30", "used": "27.44"},
+       "picks": [("00000035", 41, 7), ("00020054", 39, 7), ("00038474", 38, 4), ("00061059", 35, 7),
+                 ("00075728", 34, 1), ("00095858", 32, 1), ("00115141", 30, 1), ("00136273", 28, 1)],
+       "marks": {}, "before": {}}
+CP_TESTS = [CP1, CP2]
+CP_PER_SLIDE, CP_LIMIT = 8, 16
+PENDING = "待確認"
+
+
+def speed(paper):
+    """噴印速度的寫法（使用者 2026-12-10）：紙本「1S3P」＝1 秒噴印 3 次 →「3P/1s」；3 秒噴印 1 次（3S1P）→「1P/3s」。"""
+    match = re.fullmatch(r"(\d+)S(\d+)P", paper)
+    assert match, f"看不懂的噴印速度寫法：{paper!r}（先問使用者）"
+    seconds, prints = match.groups()
+    return f"{prints}P/{seconds}s"
+
+
+assert speed("1S3P") == "3P/1s" and speed("3S1P") == "1P/3s" and speed("1S1P") == "1P/1s"
+for test in CP_TESTS:
+    assert len(test["picks"]) <= CP_LIMIT
+    required = 2 + len(test["marks"]) + len(test["before"])     # 最小、最大、標註與它前一個
+    assert len(test["picks"]) == min(CP_LIMIT, max(CP_PER_SLIDE, -(-required // CP_PER_SLIDE) * CP_PER_SLIDE))
+    assert [n for n, *_ in test["picks"]] == sorted(n for n, *_ in test["picks"])
+    assert set(test["marks"]) | set(test["before"]) <= {n for n, *_ in test["picks"]}
+    if test["weight"]:                      # 消耗重量自己算一次，和紙本寫的核對
+        weight = test["weight"]
+        assert f"{float(weight['start']) - float(weight['end']):.2f}" == weight["used"], weight
+
+
+def decap_time(result):
+    """Decap Time＝這個測試判定為 OK 的最高時間（使用者 2026-12-09 的定義）。"""
+    ok = [TIMES[i] for i, r in enumerate(result) if r == "OK"]
+    return ok[-1] if ok else "—"
+
+
+def key(text, size):
+    """結論數值：粗體＋品牌色。"""
+    return {"text": text, "tone": "key", "font_size": size}
+
+
+# OD 值：一種解析度只取一個值＝該解析度所有讀值的最高值，不分 1st／Recovery；
+# 300 x 400 的 Single left／right 也合併成一個值（使用者 2026-12-09）。
+OD_GROUPS = [("600 x 400", ["600 x 400 (Double)"]),
+             ("300 x 400", ["300 x 400 (Single left)", "300 x 400 (Single right)"])]
+
+
+def od_group(name):
+    return next(group for group in OD_GROUPS if name in group[1])
+
+
+def od_value(names):
+    readings = [v for cond, run, strip, values in OD if cond.replace("\n", " ") in names for v in values]
+    return max(readings, key=float)
+
+
+slides = []
+
+# ---- 封面 ----------------------------------------------------------------
+slides.append({"type": "封面", "fields": {
+    "標題": f"{INK}\n墨水測試報告",
+    "副標題": f"Cartridge {CARTRIDGE}｜Ink batch {BATCH}\n"
+              f"Testing Date 2025.11.26–12.9｜Technician：{TECH}",
+}})
+
+# ---- 測試總覽 ------------------------------------------------------------
+rows = [["測試項目", "條件", "機型", "Fire Parameter", "Temperature", "Humidity", "Testing Date", "掃描頁"]]
+rows.append(["Resolution／Optical Density", "—", "U2 ProS", FIRE["U2 ProS"], "20.5°C", "62%", "2025.11.26", "1"])
+pages_note = {("高溫", "X1"): "2、3", ("高溫", "U2 ProS"): "4、5"}
+for cond in DECAP:
+    for n, model in enumerate(MODELS):
+        first = [{"text": "Decap Time", "rowspan": 2}, {"text": f"{cond['label']}", "rowspan": 2}] if n == 0 else []
+        rows.append(first + [model, FIRE[model], cond["temp"], cond["hum"], cond["date"],
+                             pages_note.get((cond["label"], model), str(cond[model]["page"]))])
+none = {"text": "—", "tone": "muted"}
+for n, test in enumerate(WF):
+    first = [{"text": "Working Frequency", "rowspan": len(WF)},
+             {"text": f"{FREQS[0]}–{FREQS[-1]}", "rowspan": len(WF)}] if n == 0 else []
+    rows.append(first + [test["model"], FIRE[test["model"]], none, none, none, str(test["page"])])
+rows.append(["Substrate", "3 sec／60 sec", SUB_INFO["model"], SUB_INFO["fire"], SUB_INFO["temp"], SUB_INFO["hum"],
+             SUB_INFO["date"], "12"])
+for n, test in enumerate(CP_TESTS):           # 一個噴印條件一列
+    first = [{"text": "Continuous Printing", "rowspan": len(CP_TESTS)}] if n == 0 else []
+    rows.append(first + [speed(test["rate"]), test["model"], FIRE[test["model"]], test["temp"], test["hum"], none,
+                         test["pages"]])
+overview = ({"type": "表格頁", "fields": {"標題": "測試總覽"}, "extras": [
+    {"box": ["2.05cm", "3.9cm", "29.2cm", "1.8cm"],
+     "table": {"rows": [["Ink name", "Cartridge", "Ink batch", "Technician", "文件編號"],
+                        [INK, CARTRIDGE, BATCH, TECH,
+                         {"text": f"Resolution：01180506｜Decap Time：01180505｜Substrate：{SUB_INFO['doc']}",
+                          "font_size": 11}]],
+               "col_widths": [3.4, 3.4, 3.4, 3.4, 15.6], "font_size": 12}},
+    {"box": ["2.05cm", "5.85cm", "29.2cm", "11.6cm"],
+     "table": {"rows": rows, "col_widths": [6.7, 3.6, 2.7, 4.7, 3.2, 2.5, 3.3, 2.5], "font_size": 12,
+               "row_height": "0.84cm", "vrules": [2], "hrules": [2, 8, 10, 11]}},
+]})
+
+# ---- 結論（封面後的第一頁：整份報告的總結）---------------------------------
+# 一張合併的表格：表頭是墨水名稱，接著 OD 值，再接 Decap Time（三個溫度都在裡面），不分開寫（使用者 2026-12-09）。
+summary = [
+    [{"text": "測試項目", "colspan": 2, "rowspan": 2}, {"text": INK, "colspan": len(COLUMNS), "font_size": 17}],
+    [title for title, members in COLUMNS],
+]
+
+
+def values(found):
+    """每一欄一格：有測的寫結論數值（粗體加顏色），沒有測的寫「—」。U2 ProS 與 U2 Smart 在同一欄。"""
+    cells = []
+    for title, members in COLUMNS:
+        got = [found[m] for m in members if m in found]
+        # 同一列兩個兄弟機種都有數值時怎麼寫，使用者還沒有指定：遇到時先問
+        assert len(got) <= 1, f"{title} 這一欄同一列有兩個機型的數值：{found}"
+        if not got:
+            cells.append({"text": "—", "tone": "muted"})
+        else:
+            cells.append(got[0] if isinstance(got[0], dict) else key(got[0], 17))
+    return cells
+
+
+for i, (label, names) in enumerate(OD_GROUPS):
+    row = [{"text": "Optical Density", "rowspan": len(OD_GROUPS)}] if i == 0 else []
+    summary.append(row + [{"text": label, "tone": "sub"}] + values({"U2 ProS": od_value(names)}))
+for i, cond in enumerate(DECAP):
+    row = [{"text": "Decap Time", "rowspan": len(DECAP)}] if i == 0 else []
+    row.append({"text": f"{cond['label']} {cond['temp']}／{cond['hum']}", "tone": "sub"})
+    summary.append(row + values({m: decap_time(cond[m]["result"]) for m in MODELS}))
+summary.append([{"text": "Working Frequency"}, {"text": f"{FREQS[0]}–{FREQS[-1]}", "tone": "sub"}]
+               + values({test["model"]: working_frequency(test) for test in WF}))
+for i, column in enumerate(("3 sec", "60 sec")):
+    row = [{"text": "Substrate", "rowspan": 2}] if i == 0 else []
+    summary.append(row + [{"text": column, "tone": "sub"}] + values({SUB_INFO["model"]: adhesion(column)}))
+# 連續噴印：之後會有不同的條件（不同溫度、不同速度；使用者 2026-12-10）→ 一個噴印條件一列，
+# 條件欄寫「溫度／濕度｜速度」，數值格寫最大計數（粗體加顏色）與墨匣消耗重量。
+def cp_condition(test):
+    return f"{test['temp']}／{test['hum']}｜{speed(test['rate'])}"
+
+
+def cp_result(test):
+    used = test["weight"]["used"] if test["weight"] else PENDING
+    return {"text": [{"text": f"最大計數 {test['picks'][-1][0]}", "tone": "key", "font_size": 15},
+                     {"text": f"墨匣消耗重量 {used}", "font_size": 12}]}
+
+
+cp_labels = list(dict.fromkeys(cp_condition(test) for test in CP_TESTS))
+for i, label in enumerate(cp_labels):
+    row = [{"text": "Continuous Printing", "rowspan": len(cp_labels)}] if i == 0 else []
+    found = {test["model"]: cp_result(test) for test in CP_TESTS if cp_condition(test) == label}
+    summary.append(row + [{"text": label, "tone": "sub"}] + values(found))
+od_end = 2 + len(OD_GROUPS)
+decap_end = od_end + len(DECAP)
+slides.append({"type": "表格頁", "fields": {"標題": "結論"}, "extras": [
+    {"box": ["2.05cm", "3.85cm", "29.2cm", "14.2cm"],
+     "table": {"rows": summary, "header": 2, "col_widths": [5.5, 6.0, 8.85, 8.85], "font_size": 13,
+               "header_font_size": 13, "header_height": "0.75cm", "row_height": "1.1cm",
+               "vrules": [1, 2, 3], "hrules": [od_end, decap_end, decap_end + 1, decap_end + 3]}},
+]})
+
+# ---- OD ------------------------------------------------------------------
+od_rows = [
+    [{"text": "Test Conditions", "colspan": 2, "rowspan": 2}, {"text": "Test Pattern", "rowspan": 2},
+     {"text": "Optical Density", "colspan": 5}],
+    ["C", "M", "Y", "K", "最高值"],
+]
+seen_groups = set()
+for i, (cond, run, strip, values) in enumerate(OD):
+    label, names = od_group(cond.replace("\n", " "))
+    best = od_value(names)
+    row = []
+    if i % 2 == 0:
+        row.append({"text": cond, "rowspan": 2})
+    row.append(run)
+    row.append({"page": 1, "strip": strip, "part": "full", "size": "od_full"})
+    row += [{"text": v, "bold": True} if v == best else v for v in values]      # 最高值的來源用粗體
+    if label not in seen_groups:                                                # 一種解析度一格：跨它所有的列
+        seen_groups.add(label)
+        row.append({"text": best, "tone": "key", "font_size": 17, "rowspan": 2 * len(names)})
+    od_rows.append(row)
+slides.append({"type": "表格頁", "fields": {"標題": "Resolution｜Optical Density"}, "extras": [
+    {"box": ["2.05cm", "3.95cm", "29.2cm", "1.7cm"],
+     "table": {"rows": [["Ink name", "機型", "Fire Parameter", "Cartridge", "Ink batch", "Testing Date",
+                         "Temperature", "Humidity", "Technician"],
+                        [INK, "U2 ProS", FIRE["U2 ProS"], CARTRIDGE, BATCH, "2025.11.26", "20.5°C", "62%", TECH]],
+               "col_widths": [3.2, 2.6, 4.9, 3.0, 3.2, 3.2, 3.3, 2.7, 3.1], "font_size": 12}},
+    {"box": ["2.05cm", "6.1cm", "29.2cm", "10.75cm"],
+     "table": {"rows": od_rows, "header": 2, "col_widths": [4.0, 2.6, 14.8, 1.45, 1.45, 1.45, 1.45, 2.0],
+               "font_size": 13, "header_height": "0.7cm", "row_height": "1.55cm", "vrules": [3, 7],
+               "hrules": [4]}},
+]})
+
+# ---- Decap 結果總表 -------------------------------------------------------
+def short_times(times):
+    """["1 MIN", "30 MIN"] → "1, 30 MIN"（同一格裡單位只寫一次）。"""
+    return ", ".join(t.replace(" MIN", "") for t in times) + " MIN"
+
+
+head1 = [{"text": "Testing Time", "rowspan": 2}]
+head2 = []
+for cond in DECAP:
+    head1.append({"text": [f"{cond['label']} {cond['temp']}／{cond['hum']}", cond["date"]], "colspan": 2})
+    head2 += MODELS
+matrix = [head1, head2]
+for t, time in enumerate(TIMES):
+    row = [time]
+    for cond in DECAP:
+        row += [cond[m]["result"][t] for m in MODELS]
+    matrix.append(row)
+ng_rows = [[{"text": "條件", "rowspan": 2}, {"text": "Decap Time", "colspan": 2}], MODELS]
+for cond in DECAP:
+    ng_rows.append([f"{cond['label']} {cond['temp']}"] + [key(decap_time(cond[m]["result"]), 15) for m in MODELS])
+slides.append({"type": "表格頁", "fields": {"標題": "Decap Time｜結果總表"}, "extras": [
+    {"box": ["2.05cm", "3.95cm", "18.2cm", "12.6cm"],
+     "table": {"rows": matrix, "header": 2, "col_widths": [3.8, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4],
+               "font_size": 13, "header_font_size": 11, "row_height": "1.12cm", "tones": {"OK": "ok", "NG": "ng"},
+               "vrules": [1, 3, 5]}},
+    {"box": ["20.75cm", "3.95cm", "10.5cm", "6cm"],
+     "table": {"rows": ng_rows, "header": 2, "col_widths": [3.3, 3.6, 3.6], "font_size": 12,
+               "header_font_size": 11, "row_height": "1.1cm", "vrules": [1, 2]}},
+]})
+
+# ---- Decap 各溫度 ---------------------------------------------------------
+for cond in DECAP:
+    head1 = [{"text": "Testing Time", "rowspan": 2}]
+    head2 = []
+    for model in MODELS:
+        head1.append({"text": f"{model}（{FIRE[model]}）", "colspan": 2})
+        head2 += ["噴印（前段）", "Conclusion"]
+    rows = [head1, head2]
+    for t, time in enumerate(TIMES):
+        row = [time]
+        for model in MODELS:
+            row.append({"page": cond[model]["page"], "strip": t + 1, "part": "front", "size": "decap_front"})
+            row.append(cond[model]["result"][t])
+        rows.append(row)
+    info = [["Ink name", INK], ["Cartridge", CARTRIDGE], ["Ink batch", BATCH], ["Testing Date", cond["date"]],
+            ["Temperature", cond["temp"]], ["Humidity", cond["hum"]], ["Technician", TECH]]
+    extras = [
+        {"box": ["2.05cm", "3.9cm", "17.7cm", "13.8cm"],
+         "table": {"rows": rows, "header": 2, "col_widths": [3.3, 4.3, 2.9, 4.3, 2.9], "font_size": 13,
+                   "header_font_size": 11, "header_height": "0.68cm", "row_height": "1.38cm",
+                   "tones": {"OK": "ok", "NG": "ng"}, "vrules": [1, 3]}},
+        {"box": [PANEL_X, "3.9cm", PANEL_W, "5cm"],
+         "table": {"rows": info, "header": 0, "variant": "info", "col_widths": [3.4, 7.61], "font_size": 11,
+                   "row_height": "0.66cm", "align": ["left", "left"]}},
+    ]
+    y = 3.9 + 7 * 0.66 + 0.35
+    dt = [[model, key(decap_time(cond[model]["result"]), 17)] for model in MODELS]
+    extras.append({"box": [PANEL_X, f"{y:.2f}cm", PANEL_W, "3cm"],
+                   "table": {"rows": [["機型", "Decap Time"]] + dt, "col_widths": [3.4, 7.61],
+                             "font_size": 12, "header_height": "0.7cm", "row_height": "0.95cm",
+                             "vrules": [1]}})
+    y += 0.7 + 2 * 0.95 + 0.35
+    if cond.get("extra"):
+        ex_rows = [["機型", "手寫標註", "補充噴印（前段）", "直線判定"]]
+        for model, label, page, strip, verdict in cond["extra"]:
+            ex_rows.append([model, label, {"page": page, "strip": strip, "part": "front", "size": "decap_front"},
+                            verdict])
+        extras.append({"box": [PANEL_X, f"{y:.2f}cm", PANEL_W, "4cm"],
+                       "table": {"rows": ex_rows, "col_widths": [2.1, 2.3, 4.3, 2.31], "font_size": 11,
+                                 "header_height": "0.7cm", "row_height": "1.38cm",
+                                 "tones": {"OK": "ok", "NG": "ng"}}})
+    slides.append({"type": "表格頁", "fields": {"標題": f"Decap Time｜{cond['label']} {cond['temp']}"},
+                   "extras": extras})
+
+# ---- Working Frequency：一個機型一頁 ----------------------------------------
+WF_X, WF_W = PANEL_X, PANEL_W
+for test in WF:
+    rows = [
+        [{"text": "Frequency", "rowspan": 2}, {"text": "噴印", "rowspan": 2}, {"text": "等級", "colspan": 4}],
+        ["ABC", ["2 行", "ABC"], ["4 行", "ABC"], ["QR code", "＋一維碼"]],
+    ]
+    for n, (freq, grades) in enumerate(zip(FREQS, test["grades"]), start=1):
+        rows.append([freq, {"page": test["page"], "strip": n, "part": "full", "size": "wf_full"}] + list(grades))
+    info = [["Ink name", INK], ["機型", test["model"]], ["Fire Parameter", FIRE[test["model"]]],
+            ["Frequency", f"{FREQS[0]}–{FREQS[-1]}"]]
+    extras = [
+        {"box": ["2.05cm", "3.9cm", "17.7cm", "13.8cm"],
+         "table": {"rows": rows, "header": 2, "col_widths": [2.5, 7.5, 1.75, 1.75, 1.75, 2.45],
+                   "font_size": 13, "header_font_size": 11, "header_height": "0.6cm", "row_height": "1.2cm",
+                   "tones": {"A": "ok", "B": "warn", "C": "ng"}, "vrules": [2]}},
+        {"box": [WF_X, "3.9cm", WF_W, "3cm"],
+         "table": {"rows": info, "header": 0, "variant": "info", "col_widths": [3.4, 7.61], "font_size": 11,
+                   "row_height": "0.66cm", "align": ["left", "left"]}},
+    ]
+    y = 3.9 + len(info) * 0.66 + 0.35
+    extras.append({"box": [WF_X, f"{y:.2f}cm", WF_W, "2cm"],
+                   "table": {"rows": [["機型", "Working Frequency"],
+                                      [test["model"], key(working_frequency(test), 17)]],
+                             "col_widths": [3.4, 7.61], "font_size": 12, "header_height": "0.7cm",
+                             "row_height": "0.95cm", "vrules": [1]}})
+    y += 0.7 + 0.95 + 0.35
+    legend = [["等級", "說明"]] + [[{"text": grade, "tone": tone}, text] for grade, text, tone in GRADE_TEXT]
+    extras.append({"box": [WF_X, f"{y:.2f}cm", WF_W, "3cm"],
+                   "table": {"rows": legend, "col_widths": [3.4, 7.61], "font_size": 11, "header_height": "0.66cm",
+                             "row_height": "0.66cm", "first_col": False, "align": ["center", "left"]}})
+    slides.append({"type": "表格頁", "fields": {"標題": f"Working Frequency｜{test['model']}"}, "extras": extras})
+
+# ---- Substrate（材質附著）--------------------------------------------------
+def score(value):
+    return {"text": str(value), "tone": "ok" if value >= ADHERE else "ng"}
+
+
+half = (len(SUBSTRATES) + 1) // 2
+rows = [["No", "Substrates", "3 sec", "60 sec", "No", "Substrates", "3 sec", "60 sec"]]
+for i in range(half):
+    row = []
+    for index in (i, i + half):
+        if index < len(SUBSTRATES):
+            name, fast, slow = SUBSTRATES[index]
+            row += [{"text": str(index + 1), "tone": "sub"}, {"text": name, "align": "left"}, score(fast), score(slow)]
+        else:
+            row += [None, None, None, None]
+    rows.append(row)
+info = [["Ink name", INK], ["機型", SUB_INFO["model"]], ["Fire Parameter", SUB_INFO["fire"]],
+        ["Cartridge", SUB_INFO["cartridge"]], ["Date", SUB_INFO["date"]], ["Temp.", SUB_INFO["temp"]],
+        ["Humidity", SUB_INFO["hum"]], ["Technician", SUB_INFO["tech"]], ["文件編號", SUB_INFO["doc"]]]
+y = 3.9 + len(info) * 0.62 + 0.35
+slides.append({"type": "表格頁", "fields": {"標題": "Substrate｜材質附著"}, "extras": [
+    {"box": ["2.05cm", "3.9cm", "17.7cm", "13.8cm"],
+     "table": {"rows": rows, "col_widths": [1.0, 4.25, 1.8, 1.8, 1.0, 4.25, 1.8, 1.8], "font_size": 12,
+               "header_font_size": 11, "header_height": "0.7cm", "row_height": "0.86cm", "vrules": [4]}},
+    {"box": [PANEL_X, "3.9cm", PANEL_W, "6cm"],
+     "table": {"rows": info, "header": 0, "variant": "info", "col_widths": [3.4, 7.61], "font_size": 11,
+               "row_height": "0.62cm", "align": ["left", "left"]}},
+    {"box": [PANEL_X, f"{y:.2f}cm", PANEL_W, "3cm"],
+     "table": {"rows": [["時間", "附著的材質數（3 分以上）"],
+                        ["3 sec", key(adhesion("3 sec"), 17)], ["60 sec", key(adhesion("60 sec"), 17)]],
+               "col_widths": [3.4, 7.61], "font_size": 12, "header_height": "0.7cm", "row_height": "0.95cm",
+               "vrules": [1]}},
+]})
+
+# ---- Continuous Printing（連續噴印）：每頁最多 8 個圖形、每個噴印條件最多 16 個（2 張）--------
+def count_cell(test, number):
+    """計數欄：兩欄都用列標題的樣式；紙本有標註的號碼用品牌色，標註寫在號碼下面。"""
+    note = test["marks"].get(number) or test["before"].get(number)
+    cell = {"text": [number, note] if note else number, "tone": "sub"}
+    if number in test["marks"]:
+        cell["color"] = "D7000F"
+    return cell
+
+
+def weight_row(test):
+    """墨匣重量：紙本的三個數字（相減和紙本的消耗重量對不上時，先寫「待確認」）。"""
+    if not test["weight"]:
+        pending = {"text": PENDING, "tone": "muted"}
+        return [pending, pending, pending]
+    weight = test["weight"]
+    return [weight["start"], weight["end"], key(weight["used"], 17)]
+
+
+for test in CP_TESTS:
+    picks = test["picks"]
+    chunks = [picks[i:i + CP_PER_SLIDE] for i in range(0, len(picks), CP_PER_SLIDE)]
+    for n, chunk in enumerate(chunks, start=1):
+        half = (len(chunk) + 1) // 2
+        rows = [["計數", "噴印", "計數", "噴印"]]
+        for i in range(half):
+            row = []
+            for index in (i, i + half):
+                if index < len(chunk):
+                    number, page, strip = chunk[index]
+                    row += [count_cell(test, number), {"page": page, "strip": strip, "part": "full", "size": "count"}]
+                else:
+                    row += [None, None]
+            rows.append(row)
+        info = [["Ink name", INK], ["機型", test["model"]], ["Fire Parameter", FIRE[test["model"]]]]
+        if test["cartridge"]:                                   # 紙本沒有寫的不寫
+            info.append(["Cartridge", test["cartridge"]])
+        info += [["Temperature", test["temp"]], ["Humidity", test["hum"]], ["噴印速度", speed(test["rate"])],
+                 ["取樣的計數", f"{picks[0][0]}–{picks[-1][0]}"]]
+        y = 3.9 + len(info) * 0.62 + 0.35
+        extras = [
+            {"box": ["2.05cm", "3.9cm", "17.7cm", "13.8cm"],
+             "table": {"rows": rows, "col_widths": [2.75, 6.1, 2.75, 6.1], "font_size": 13, "header_font_size": 11,
+                       "header_height": "0.7cm", "row_height": "3.15cm", "first_col": False, "vrules": [2]}},
+            {"box": [PANEL_X, "3.9cm", PANEL_W, "5.5cm"],
+             "table": {"rows": info, "header": 0, "variant": "info", "col_widths": [3.4, 7.61], "font_size": 11,
+                       "row_height": "0.62cm", "align": ["left", "left"]}},
+            {"box": [PANEL_X, f"{y:.2f}cm", PANEL_W, "2cm"],
+             "table": {"rows": [["墨匣初始重量", "噴印結束後的重量", "消耗重量"], weight_row(test)],
+                       "col_widths": [3.67, 3.67, 3.67], "font_size": 12, "header_font_size": 11,
+                       "header_height": "0.7cm", "row_height": "0.95cm", "first_col": False, "vrules": [2]}},
+        ]
+        title = f"Continuous Printing｜{test['temp']}｜{speed(test['rate'])}"
+        if len(chunks) > 1:                       # 一定要取的超過 8 個、用了第 2 張時才標 (1/2)、(2/2)
+            title += f" ({n}/{len(chunks)})"
+        # 標題寫噴印條件（之後會有不同溫度、不同速度）；機型寫在右側的資訊表
+        slides.append({"type": "表格頁", "fields": {"標題": title}, "extras": extras})
+
+slides.append(overview)              # 測試總覽放在最後（結束頁之前）
+slides.append({"type": "結束"})
+
+spec = {
+    "title": f"{INK} 墨水測試報告",
+    "options": {
+        "image_max_dpi": 400,
+        "image_sizes": {"decap_front": ["3.9cm", "1.18cm"], "od_full": ["14.4cm", "1.35cm"],
+                        "wf_full": ["7.1cm", "1.0cm"], "count": ["5.4cm", "2.7cm"]},
+    },
+    "slides": slides,
+}
+out.write_text(json.dumps(spec, ensure_ascii=False, indent=1), encoding="utf-8")
+print("slides:", len(slides))

@@ -183,31 +183,45 @@ def test_digit_templates_tell_every_digit_apart():
 
 # ---------------------------------------------------------------- 取樣規則
 def test_pick_keeps_the_ends_and_spreads_the_rest():
+    """以 1 張投影片（8 個）為原則：沒有標註時只取 8 個，不為了多放圖而增加投影片。"""
     numbers = [38 + 5000 * n for n in range(28)]                         # 每 5000 筆取樣一次
-    chosen = ct.pick_counts(numbers, limit=16)
+    chosen = ct.pick_counts(numbers)
     picked = [c["number"] for c in chosen]
-    assert len(picked) == 16 and picked == sorted(picked)
+    assert len(picked) == 8 and picked == sorted(picked)
     assert chosen[0] == {"number": numbers[0], "why": "min"} and chosen[-1] == {"number": numbers[-1], "why": "max"}
     assert {c["why"] for c in chosen[1:-1]} == {"spread"}
     gaps = np.diff(picked)
     assert gaps.max() <= 2 * gaps.min()                                  # 平均分配：沒有特別密或特別疏的地方
+    assert len(ct.pick_counts(numbers, per_slide=16)) == 16              # 每張放的數目可以調整
 
 
 def test_pick_takes_the_marked_number_and_the_one_before_it():
-    """旁邊寫了擦拭／抽墨的號碼一定要取，它前面的那一個（擦拭前、比較模糊的）也要取。"""
+    """旁邊寫了擦拭／抽墨的號碼一定要取，它前面的那一個（擦拭前、比較模糊的）也要取；其餘補到 8 個。"""
     numbers = [38, 5217, 10077, 16596, 20174, 25052, 30108, 35118, 40040, 45043, 50066,
                55188, 55194, 55199, 55205, 55238, 55244, 55279, 60470, 65628, 70181, 75133, 80207, 85082,
                90217, 92956, 97840, 100030, 105034, 110082, 115008, 120008, 125014, 130062, 135140]
-    chosen = ct.pick_counts(numbers, marked=[55238], limit=16)
+    chosen = ct.pick_counts(numbers, marked=[55238])
     why = {c["number"]: c["why"] for c in chosen}
-    assert len(chosen) == 16
+    assert len(chosen) == 8
     assert why[38] == "min" and why[135140] == "max" and why[55238] == "marked" and why[55205] == "before"
     picked = sorted(why)
     assert picked.index(55238) == picked.index(55205) + 1                # 兩個排在一起
     below = [n for n in picked if n < 55205]
     above = [n for n in picked if n > 55238]
-    assert len(below) == 6 and len(above) == 8                           # 名額依兩段的長度比例分配
-    assert max(np.diff(below)) <= 16000 and max(np.diff(above)) <= 16000
+    assert len(below) == 3 and len(above) == 3                           # 名額依兩段的長度比例分配
+    assert max(np.diff(below + [55205])) <= 30000 and max(np.diff([55238] + above)) <= 40000
+
+
+def test_pick_uses_a_second_slide_only_when_the_required_ones_do_not_fit():
+    numbers = list(range(100, 20100, 100))
+    marks = [3000, 7000, 11000, 15000]                                   # 最小、最大＋4 個標註與它們的前一個＝10 個
+    chosen = ct.pick_counts(numbers, marked=marks)
+    why = {c["number"]: c["why"] for c in chosen}
+    assert len(chosen) == 16                                             # 一張放不下：用 2 張，第 2 張補滿
+    assert sum(1 for reason in why.values() if reason != "spread") == 10
+    assert len(ct.pick_counts(numbers, marked=marks[:3])) == 8           # 8 個剛好放得下：1 張
+    with pytest.raises(ValueError, match="超過上限"):
+        ct.pick_counts(numbers, marked=[1000 * k for k in range(1, 10)])  # 一定要取的有 20 個：先問使用者
 
 
 def test_pick_avoids_blocked_numbers_but_keeps_required_ones():
@@ -361,3 +375,72 @@ def test_count_prints_in_table_cells_share_one_size(count_job):
         ["計數", "噴印"], [narrow["number"], {"page": 2, "strip": narrow["id"], "part": "full", "size": "count"}]]
     spec["slides"][0]["extras"][0]["table"]["col_widths"] = [3, 5.5]
     assert any("長寬比" in warning for warning in build_report(cfg, spec, job=job).warnings)
+
+
+# ---------------------------------------------------------------- 分組：一份掃描檔裡有好幾個噴印條件
+def _sheets(first, spans, header_at=0, ink=0.0):
+    """模擬一個噴印條件的取樣紙：依掃描順序的號碼範圍，表頭（藍筆 3.3‰）在第 header_at 張。"""
+    return [{"page": first + k, "lo": lo, "hi": hi, "ink": 3.3 if k == header_at else ink}
+            for k, (lo, hi) in enumerate(spans)]
+
+
+DOWN = [(135047, 136273), (120053, 124074), (110060, 115141), (101284, 105163), (90857, 95858),
+        (80725, 85712), (70693, 75728), (61059, 65815), (50142, 55219), (40099, 45085), (30109, 38475),
+        (20053, 25170), (10022, 15046), (35, 5053)]                       # 第二個案例：掃描順序由大到小
+
+
+def test_groups_follow_the_counter_and_the_header():
+    pages = _sheets(13, DOWN[:1] + DOWN[2:]) + _sheets(28, DOWN)         # 兩個條件都由大到小，表頭在第一頁
+    pages[8]["ink"] = 0.6                                                # 只寫了「擦拭」：不是表頭
+    groups = ct.group_count_pages(pages)
+    assert [(g["pages"][0], g["pages"][-1]) for g in groups] == [(13, 25), (28, 41)]
+    assert [g["header"] for g in groups] == [[13], [28]]
+    assert [g["order"] for g in groups] == ["down", "down"]
+    assert groups[1]["lo"] == 35 and groups[1]["hi"] == 136273
+    assert all(not g["doubt"] for g in groups)
+    # 換了掃描順序（由小到大）、表頭在最後一頁：一樣分得出來
+    up = _sheets(100, DOWN[::-1], header_at=len(DOWN) - 1)
+    groups = ct.group_count_pages(_sheets(1, DOWN) + up)
+    assert [(g["pages"][0], g["pages"][-1], g["order"]) for g in groups] == [(1, 14, "down"), (100, 113, "up")]
+    assert all(not g["doubt"] for g in groups)
+    # 三個條件，中間那個沒有表頭、也有讀不到號碼的頁
+    third = _sheets(200, DOWN, header_at=-1)
+    third[5].update(lo=None, hi=None)
+    groups = ct.group_count_pages(_sheets(1, DOWN) + third + _sheets(300, DOWN))
+    assert [(g["pages"][0], g["pages"][-1]) for g in groups] == [(1, 14), (200, 213), (300, 313)]
+    assert any("沒有找到" in d for d in groups[1]["doubt"]) and any("讀不到號碼" in d for d in groups[1]["doubt"])
+    assert groups[1]["unread"] == [205]
+
+
+def test_groups_without_header_ink_and_ambiguous_borders_are_flagged():
+    later = [(lo + 2000, hi + 2000) for lo, hi in DOWN]                  # 第二個條件印得比較多
+    gray = [dict(p, ink=None) for p in _sheets(1, DOWN[::-1]) + _sheets(20, later)]
+    groups = ct.group_count_pages(gray)                                  # 由小到大接著由大到小：交界那頁兩邊都說得通
+    assert len(groups) == 2 and all(any("灰階" in d for d in g["doubt"]) for g in groups)
+    assert any("也可能屬於相鄰的另一組" in d for g in groups for d in g["doubt"])
+    # 有表頭就分得清楚：第二組的第一頁是表頭
+    groups = ct.group_count_pages(_sheets(1, DOWN[::-1], header_at=13) + _sheets(20, later))
+    assert [(g["pages"][0], g["pages"][-1]) for g in groups] == [(1, 14), (20, 33)]
+    assert not any(g["doubt"] for g in groups)
+    assert ct.group_count_pages([]) == []
+
+
+def test_handwriting_tells_a_header_from_a_mark(count_page):
+    img, _ = count_page
+    assert ct.handwriting(img) >= ct.HEADER_INK                          # 左上角手寫噴印條件＋「擦拭」
+    blank = img.copy()
+    blank[:] = 245
+    assert ct.handwriting(blank) == 0.0
+    assert ct.handwriting(to_gray(img)) is None                          # 灰階：分不出筆色
+
+
+def test_split_command_lists_each_condition(count_job, capsys):
+    cfg, job = count_job
+    assert main(["split", "-r", "C001"]) == 0
+    out = capsys.readouterr().out
+    assert "不是連續噴印取樣紙的頁（不分組）：第 1 頁" in out
+    assert "分組結果：1 個噴印條件" in out and "第 1 組：第 2–2 頁" in out and "表頭在第 2 頁" in out
+    assert "anser-report pick -p 2-2" in out
+    assert (job.work / "strips" / "split.png").is_file()
+    assert main(["split", "-r", "C001", "-p", "1"]) != 0
+    assert "沒有連續噴印的取樣紙" in capsys.readouterr().err

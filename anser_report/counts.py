@@ -524,12 +524,14 @@ def describe(record: dict[str, Any]) -> str:
 
 # ---------------------------------------------------------------- 取樣
 def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int = 16,
-                blocked: Sequence[int] = ()) -> list[dict[str, Any]]:
-    """依使用者的取樣規則（2026-12-09），從可用的計數號碼裡挑出要放進報告的號碼。
+                blocked: Sequence[int] = (), per_slide: int = 8) -> list[dict[str, Any]]:
+    """依使用者的取樣規則（2026-12-09、12-10），從可用的計數號碼裡挑出要放進報告的號碼。
 
     規則：最小的號碼一定是第一個、最大的一定是最後一個；旁邊寫了「擦拭」或「抽墨」的號碼（``marked``）一定要取，
     它前面的那一個號碼（擦拭／抽墨之前、比較模糊的）也要取；其餘的在最小值與最大值之間平均分配。
-    一個噴印條件最多 ``limit`` 個（使用者規定 16 個＝2 張投影片，每張 8 個）。
+    **以一張投影片（``per_slide``＝8 個）為原則**：一定要取的不超過 8 個時，只補到 8 個——不要為了多放幾個圖
+    增加投影片（檔案變大又多餘）；一定要取的超過 8 個才用第 2 張，並補滿那一張。
+    一個噴印條件最多 ``limit`` 個（使用者規定 16 個＝2 張投影片）。
 
     ``numbers`` 是可以用的號碼（圖形完整、號碼已核對）；``blocked`` 是不要自動挑的號碼（例如印得不好看的），
     但它們仍然可以是最小值、最大值、有標註的號碼或它前面的那一個。
@@ -556,7 +558,9 @@ def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int =
         why[mark] = "marked"                                 # 既是最小／最大又有標註：以標註為準
     if len(why) > limit:
         raise ValueError(f"一定要取的號碼就有 {len(why)} 個，超過上限 {limit} 個：請向使用者確認怎麼取")
-    free = limit - len(why)
+    per_slide = max(1, int(per_slide))
+    slides = max(1, -(-len(why) // per_slide))                # 放得下一定要取的號碼的最少張數
+    free = min(limit, slides * per_slide) - len(why)
     anchors = sorted(why)
     avoid = set(int(n) for n in blocked)
     gaps = [(a, b) for a, b in zip(anchors, anchors[1:]) if any(a < n < b and n not in avoid for n in pool)]
@@ -579,7 +583,188 @@ def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int =
     return [{"number": n, "why": why[n]} for n in sorted(why)]
 
 
+# ---------------------------------------------------------------- 分組：一份掃描檔裡有好幾個噴印條件
+HEADER_INK = 1.5        # ‰：帶色手寫字（藍筆、紅筆）超過頁面面積的這個比例：多半是寫著噴印條件的表頭
+#                         （實測：表頭頁 3.3–3.4‰；只寫了「擦拭」的頁 0.6‰；沒有手寫的頁 0）
+MARK_INK = 0.15         # ‰：超過這個比例：頁面上有手寫的字（擦拭、抽墨、簽名…），要放大看寫了什麼
+ORDERS = {"down": "由大到小", "up": "由小到大"}
+
+
+def handwriting(img: np.ndarray, ink: np.ndarray | None = None) -> float | None:
+    """頁面上帶色手寫字（藍筆、紅筆）佔頁面面積的千分比；灰階掃描（分不出筆色）回傳 None。"""
+    from .strips import colored_mask
+
+    mask = colored_mask(img, ink)
+    return None if mask is None else round(float(mask.mean()) * 1000.0, 2)
+
+
+def page_span(records: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """一張取樣紙上工具有把握的號碼範圍：``{"lo", "hi", "sure", "total"}``（沒有讀得到的號碼時 lo／hi 為 None）。"""
+    counted = [r for r in records if r.get("kind") == "count"]
+    numbers = sorted(int(r["number"]) for r in counted if r.get("number") and r.get("sure"))
+    return {"lo": numbers[0] if numbers else None, "hi": numbers[-1] if numbers else None,
+            "sure": len(numbers), "total": len(counted)}
+
+
+def _is_header(page: dict[str, Any]) -> bool:
+    return page.get("ink") is not None and float(page["ink"]) >= HEADER_INK
+
+
+def _order_of(pages: Sequence[dict[str, Any]]) -> str | None | bool:
+    """一段頁面的號碼走向：``"down"``／``"up"``；只有一頁讀得到號碼時為 None；前後重疊或忽大忽小時為 False。"""
+    known = [p for p in pages if p.get("lo") is not None]
+    order = None
+    for prev, page in zip(known, known[1:]):
+        if page["lo"] > prev["hi"]:
+            step = "up"
+        elif page["hi"] < prev["lo"]:
+            step = "down"
+        else:
+            return False                                     # 號碼範圍重疊：不是同一個條件裡相鄰的兩張
+        if order not in (None, step):
+            return False
+        order = step
+    return order
+
+
+def _valid(pages: Sequence[dict[str, Any]]) -> bool:
+    """同一個噴印條件的頁：號碼一路變大（或一路變小）、不重疊；寫著噴印條件的表頭最多一頁，而且在頭或尾。"""
+    if _order_of(pages) is False:
+        return False
+    headers = [n for n, page in enumerate(pages) if _is_header(page)]
+    if len(headers) > 1:
+        return False
+    if headers:
+        ends = [n for n, page in enumerate(pages) if page.get("lo") is not None or _is_header(page)]
+        if headers[0] not in (ends[0], ends[-1]):
+            return False
+    return True
+
+
+def group_count_pages(pages: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    """把依掃描順序排列的取樣紙分成一個一個的噴印條件。
+
+    ``pages``：``[{"page": 頁碼, "lo": 最小號碼, "hi": 最大號碼, "ink": 手寫字的千分比}, …]``
+    （lo／hi 為 None＝讀不到號碼；ink 為 None＝灰階掃描，看不出手寫字）。
+
+    依據（兩個案例：每個條件的計數都從頭算起；掃描順序由大到小；表頭寫在掃描的第一頁＝最後一張取樣紙）：
+
+    * 同一個條件的取樣紙依掃描順序，號碼一路變小（或一路變大），前後不重疊——號碼「跳回去」就是換了條件；
+    * 每個條件有一張寫著噴印條件的表頭（藍筆），在這個條件的頭或尾——一段裡不會有兩張表頭。
+
+    在滿足這兩點的分法裡取條件數最少的（同樣少時，取表頭都在第一頁的）。回傳
+    ``[{"pages", "lo", "hi", "order", "header", "unread", "doubt"}, …]``；``doubt`` 是需要目視確認的地方。
+    """
+    pages = list(pages)
+    n = len(pages)
+    if not n:
+        return []
+    inf = (n + 1, n + 1, n + 1)
+    best: list[tuple[int, int, int]] = [(0, 0, 0)] + [inf] * n
+    cut = [0] * (n + 1)
+    for j in range(1, n + 1):
+        for i in range(j):
+            if best[i] == inf or not _valid(pages[i:j]):
+                continue
+            seg = pages[i:j]
+            headers = [k for k, page in enumerate(seg) if _is_header(page)]
+            cost = (best[i][0] + 1, best[i][1] + (1 if headers and headers[0] != 0 else 0),
+                    best[i][2] + (0 if headers else 1))
+            if cost < best[j]:
+                best[j], cut[j] = cost, i
+    bounds = []
+    j = n
+    while j > 0:
+        bounds.append((cut[j], j))
+        j = cut[j]
+    bounds.reverse()
+    groups = []
+    for i, j in bounds:
+        seg = pages[i:j]
+        known = [p for p in seg if p.get("lo") is not None]
+        order = _order_of(seg)
+        groups.append({
+            "pages": [p["page"] for p in seg],
+            "lo": min((p["lo"] for p in known), default=None),
+            "hi": max((p["hi"] for p in known), default=None),
+            "order": order or None,
+            "header": [p["page"] for p in seg if _is_header(p)],
+            "unread": [p["page"] for p in seg if p.get("lo") is None],
+            "doubt": [],
+        })
+    gray = all(p.get("ink") is None for p in pages)
+    for number, group in enumerate(groups, start=1):
+        if not group["header"]:
+            group["doubt"].append("掃描檔是灰階，看不出藍筆的表頭：放大每一組的第一頁與最後一頁找表頭" if gray
+                                  else "沒有找到寫著噴印條件的表頭（藍筆）：放大這一組的第一頁與最後一頁確認")
+        if group["lo"] is None:
+            group["doubt"].append("這一組沒有讀得到的號碼：目視確認它屬於哪個條件")
+        elif group["unread"]:
+            pages_text = "、".join(f"第 {p} 頁" for p in group["unread"])
+            group["doubt"].append(f"{pages_text}讀不到號碼，分組只是依前後頁推定：目視確認")
+    # 換一個分界也一樣合理的（例如前一組由小到大、後一組由大到小，交界的那一頁放哪一組都說得通）
+    for left, right in zip(groups, groups[1:]):
+        a = next(k for k, p in enumerate(pages) if p["page"] == left["pages"][0])
+        b = a + len(left["pages"])
+        c = b + len(right["pages"])
+        for shift, page in ((-1, left["pages"][-1]), (1, right["pages"][0])):
+            m = b + shift
+            if a < m < c and _valid(pages[a:m]) and _valid(pages[m:c]):
+                other = right if shift < 0 else left
+                mine = left if shift < 0 else right
+                if any(_is_header(p) for p in pages[a:m]) == bool(left["header"]) and \
+                        any(_is_header(p) for p in pages[m:c]) == bool(right["header"]):
+                    mine["doubt"].append(f"第 {page} 頁也可能屬於相鄰的另一組"
+                                         f"（第 {other['pages'][0]}–{other['pages'][-1]} 頁）：看表頭與號碼確認")
+    return groups
+
+
 # ---------------------------------------------------------------- 檢視圖
+def render_groups_sheet(items: Sequence[tuple[Any, dict[str, Any], int]], out: Path, thumb: int = 300) -> Path:
+    """分組總覽：每一頁一張縮圖，標題列的顏色代表分到哪一組，標上號碼範圍與有沒有手寫字。
+
+    ``items``：``[(頁面影像, {"page", "lo", "hi", "ink"}, 組別), …]``（組別從 1 算起）。
+    """
+    from PIL import Image, ImageDraw
+
+    from .overlay import get_font
+
+    palette = [(0, 110, 180), (200, 60, 0), (0, 130, 70), (140, 60, 160), (180, 130, 0), (0, 140, 150),
+               (170, 30, 80), (90, 90, 90)]
+    font = get_font(18, cjk=True)
+    tiles = []
+    for img, page, group in items:
+        tile = Image.fromarray(img).convert("RGB")
+        tile.thumbnail((thumb, thumb))
+        canvas = Image.new("RGB", (thumb + 12, tile.height + 70), "white")
+        canvas.paste(tile, (6, 64))
+        draw = ImageDraw.Draw(canvas)
+        color = palette[(group - 1) % len(palette)]
+        draw.rectangle([0, 0, canvas.width, 58], fill=color)
+        span = f"{page['lo']:08d}–{page['hi']:08d}" if page.get("lo") is not None else "讀不到號碼"
+        ink = page.get("ink")
+        hand = "灰階" if ink is None else "表頭？" if ink >= HEADER_INK else "有手寫" if ink >= MARK_INK else ""
+        draw.text((6, 4), f"第 {page['page']} 頁｜第 {group} 組 {hand}", fill="white", font=font)
+        draw.text((6, 30), span, fill="white", font=font)
+        draw.rectangle([0, 0, canvas.width - 1, canvas.height - 1], outline=color, width=3)
+        tiles.append(canvas)
+    per_row = 6
+    rows = [tiles[i:i + per_row] for i in range(0, len(tiles), per_row)]
+    width = max(sum(t.width for t in row) + 8 * (len(row) - 1) for row in rows)
+    height = sum(max(t.height for t in row) for row in rows) + 8 * (len(rows) - 1)
+    sheet = Image.new("RGB", (width, height), (235, 235, 235))
+    y = 0
+    for row in rows:
+        x = 0
+        for tile in row:
+            sheet.paste(tile, (x, y))
+            x += tile.width + 8
+        y += max(t.height for t in row) + 8
+    out.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(out)
+    return out
+
+
 def render_counts_sheet(img: np.ndarray, records: Sequence[dict[str, Any]], page: int, out: Path,
                         scale: float = 1.0) -> Path | None:
     """把一頁的計數噴印（轉正後）排成一張圖，標上編號與工具讀到的號碼，用來逐一目視核對。

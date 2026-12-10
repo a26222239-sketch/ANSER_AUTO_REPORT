@@ -3,7 +3,7 @@
  "report_id": "20261209-001_OD與Decap測試",
  "title": "Sigma plus 墨水測試報告",
  "created_at": "2026-12-09T10:02:30+08:00",
- "finalized_at": "2026-12-10T10:34:41+08:00",
+ "finalized_at": "2026-12-10T11:42:30+08:00",
  "generator": {
   "name": "anser-report",
   "version": "0.1.0"
@@ -2839,219 +2839,69 @@
    ],
    "sha256": "696ff40256acd440a72ccf152d1ba58727a3bbd2b31458a1559977fc97f14594",
    "slides": [
-    12
+    11
    ]
   },
   {
-   "file": "crops/p014_S8-full.png",
-   "page": 14,
-   "source_name": "Continuous_20261209155203400.pdf",
-   "source_page": 2,
-   "region": "S8-full",
-   "kind": "strip",
-   "norm": [
-    206,
-    805,
-    281,
-    871
-   ],
-   "bbox": [
-    725,
-    2007,
-    990,
-    2172
-   ],
-   "width": 265,
-   "height": 165,
-   "rotated": 0.6,
-   "pivot": [
-    857.5,
-    2089.5
-   ],
-   "sha256": "6df75e4ed07c25e256e54ed24c20a4a5f08f1ee1a8ced87f07f7a7001e9a552b",
-   "slides": [
-    12
-   ]
-  },
-  {
-   "file": "crops/p015_S8-full.png",
-   "page": 15,
-   "source_name": "Continuous_20261209155203400.pdf",
-   "source_page": 3,
-   "region": "S8-full",
-   "kind": "strip",
-   "norm": [
-    576,
-    747,
-    666,
-    812
-   ],
-   "bbox": [
-    2035,
-    1877,
-    2350,
-    2041
-   ],
-   "width": 315,
-   "height": 164,
-   "sha256": "acf9ca4a38786fa659170ba8aa02abb1fad53b0d940e6908ca041da1343d80c0",
-   "slides": [
-    12
-   ]
-  },
-  {
-   "file": "crops/p016_S5-full.png",
+   "file": "crops/p016_S2-full.png",
    "page": 16,
    "source_name": "Continuous_20261209155203400.pdf",
    "source_page": 4,
-   "region": "S5-full",
+   "region": "S2-full",
    "kind": "strip",
    "norm": [
-    423,
-    678,
-    537,
-    745
+    471,
+    169,
+    578,
+    235
    ],
    "bbox": [
-    1483,
-    1682,
-    1883,
-    1848
+    1652,
+    420,
+    2029,
+    584
    ],
-   "width": 400,
-   "height": 166,
-   "rotated": 0.2,
+   "width": 377,
+   "height": 164,
+   "rotated": 180.2,
    "pivot": [
-    1683.5,
-    1765.0
+    1840.5,
+    502.5
    ],
-   "sha256": "d012db5c9cccbbca5c726a84ca48cecae6cc31e1b34da26c86bf5403885cc753",
+   "sha256": "7f09958efa96c6458cf6db7559730523760f234a156eebd529b185e7ed38e702",
    "slides": [
-    12
+    11
    ]
   },
   {
-   "file": "crops/p017_S8-full.png",
-   "page": 17,
-   "source_name": "Continuous_20261209155203400.pdf",
-   "source_page": 5,
-   "region": "S8-full",
-   "kind": "strip",
-   "norm": [
-    686,
-    610,
-    762,
-    676
-   ],
-   "bbox": [
-    2408,
-    1513,
-    2673,
-    1678
-   ],
-   "width": 265,
-   "height": 165,
-   "rotated": 0.4,
-   "pivot": [
-    2540.5,
-    1595.5
-   ],
-   "sha256": "d9dd55b7e7fc5d658445dfbec7242d030652efaabdd6efcfbe12ed7d7e91add8",
-   "slides": [
-    12
-   ]
-  },
-  {
-   "file": "crops/p018_S8-full.png",
-   "page": 18,
-   "source_name": "Continuous_20261209155203400.pdf",
-   "source_page": 6,
-   "region": "S8-full",
-   "kind": "strip",
-   "norm": [
-    332,
-    788,
-    417,
-    852
-   ],
-   "bbox": [
-    1188,
-    2030,
-    1489,
-    2195
-   ],
-   "width": 301,
-   "height": 165,
-   "rotated": -0.6,
-   "pivot": [
-    1338.5,
-    2112.5
-   ],
-   "sha256": "da014d506bf12c8936bf212e4eb146836aa08969ff7afa6ec822bf9bb9f21ec0",
-   "slides": [
-    12
-   ]
-  },
-  {
-   "file": "crops/p019_S9-full.png",
+   "file": "crops/p019_S3-full.png",
    "page": 19,
    "source_name": "Continuous_20261209155203400.pdf",
    "source_page": 7,
-   "region": "S9-full",
+   "region": "S3-full",
    "kind": "strip",
    "norm": [
-    578,
-    730,
-    671,
-    796
+    421,
+    171,
+    523,
+    237
    ],
    "bbox": [
-    2026,
-    1810,
-    2355,
-    1975
+    1478,
+    425,
+    1836,
+    589
    ],
-   "width": 329,
-   "height": 165,
-   "rotated": -2.4,
-   "pivot": [
-    2190.9,
-    1892.5
-   ],
-   "sha256": "ce4df7e747052375616cc8e4ebf41bd1bf7f0c94364abbd4f3e6e5c7f42edaba",
-   "slides": [
-    12
-   ]
-  },
-  {
-   "file": "crops/p020_S5-full.png",
-   "page": 20,
-   "source_name": "Continuous_20261209155203400.pdf",
-   "source_page": 8,
-   "region": "S5-full",
-   "kind": "strip",
-   "norm": [
-    449,
-    644,
-    543,
-    709
-   ],
-   "bbox": [
-    1587,
-    1625,
-    1921,
-    1789
-   ],
-   "width": 334,
+   "width": 358,
    "height": 164,
-   "rotated": -0.4,
+   "rotated": 178.8,
    "pivot": [
-    1753.5,
-    1706.5
+    1657.0,
+    507.0
    ],
-   "sha256": "4d0351434e13a2ef4344716ac3597fc5bb2dc5ed16adc51f2f65aebb2f0555fc",
+   "sha256": "5572761fb4da58d3d617b68a6f9e60a502227edbb56a53e77ad500c0944c2368",
    "slides": [
-    12
+    11
    ]
   },
   {
@@ -3112,68 +2962,6 @@
     2200.0
    ],
    "sha256": "fbaabad970c4ec0e51d7e5cce7a5fb96fde241a01a1bb433bf1f8a92d870e7dd",
-   "slides": [
-    11
-   ]
-  },
-  {
-   "file": "crops/p023_S9-full.png",
-   "page": 23,
-   "source_name": "Continuous_20261209155203400.pdf",
-   "source_page": 11,
-   "region": "S9-full",
-   "kind": "strip",
-   "norm": [
-    567,
-    739,
-    671,
-    805
-   ],
-   "bbox": [
-    2000,
-    1855,
-    2366,
-    2020
-   ],
-   "width": 366,
-   "height": 165,
-   "rotated": -1.2,
-   "pivot": [
-    2183.0,
-    1937.0
-   ],
-   "sha256": "a0271aeddbb3350a79c2e15cb4354ad71b1e5d5b603b55127187d15993371345",
-   "slides": [
-    11
-   ]
-  },
-  {
-   "file": "crops/p024_S3-full.png",
-   "page": 24,
-   "source_name": "Continuous_20261209155203400.pdf",
-   "source_page": 12,
-   "region": "S3-full",
-   "kind": "strip",
-   "norm": [
-    457,
-    301,
-    543,
-    368
-   ],
-   "bbox": [
-    1603,
-    748,
-    1904,
-    912
-   ],
-   "width": 301,
-   "height": 164,
-   "rotated": 178.0,
-   "pivot": [
-    1753.5,
-    830.0
-   ],
-   "sha256": "e874591117cef9393f069f38fc962e388449a8458a5ddddd8334edf4626a1fbc",
    "slides": [
     11
    ]
@@ -3241,37 +3029,6 @@
    ]
   },
   {
-   "file": "crops/p026_S4-full.png",
-   "page": 26,
-   "source_name": "Continuous_20261209155203400.pdf",
-   "source_page": 14,
-   "region": "S4-full",
-   "kind": "strip",
-   "norm": [
-    551,
-    325,
-    646,
-    390
-   ],
-   "bbox": [
-    1949,
-    818,
-    2282,
-    983
-   ],
-   "width": 333,
-   "height": 165,
-   "rotated": 177.0,
-   "pivot": [
-    2115.1,
-    900.4
-   ],
-   "sha256": "b7c850ee8be43c10ffe5eff6dd6908fc3548acd6be15a92cbf7fa2bbff917c2b",
-   "slides": [
-    11
-   ]
-  },
-  {
    "file": "crops/p027_S6-full.png",
    "page": 27,
    "source_name": "Continuous_20261209155203400.pdf",
@@ -3330,379 +3087,162 @@
    ],
    "sha256": "44628d1821521483dcb4c480ac918681014153ee472085cd9c000a41438e0f49",
    "slides": [
-    14
+    12
    ]
   },
   {
-   "file": "crops/p029_S2-full.png",
-   "page": 29,
-   "source_name": "Continuous_20261209155317394.pdf",
-   "source_page": 2,
-   "region": "S2-full",
-   "kind": "strip",
-   "norm": [
-    454,
-    129,
-    539,
-    196
-   ],
-   "bbox": [
-    1602,
-    322,
-    1899,
-    491
-   ],
-   "width": 297,
-   "height": 169,
-   "rotated": 180.0,
-   "pivot": [
-    1750.5,
-    406.5
-   ],
-   "sha256": "7aa05facdbbad8000b83e873c86707b1ee512439db91b75406a66832a127c924",
-   "slides": [
-    14
-   ]
-  },
-  {
-   "file": "crops/p029_S9-full.png",
-   "page": 29,
-   "source_name": "Continuous_20261209155317394.pdf",
-   "source_page": 2,
-   "region": "S9-full",
-   "kind": "strip",
-   "norm": [
-    385,
-    657,
-    476,
-    725
-   ],
-   "bbox": [
-    1356,
-    1647,
-    1677,
-    1817
-   ],
-   "width": 321,
-   "height": 170,
-   "rotated": -0.4,
-   "pivot": [
-    1516.0,
-    1732.0
-   ],
-   "sha256": "50188afb4dab6169b2a297f6be2ac082d1cd369f8d1bc3c9ccf3cc89186f8de6",
-   "slides": [
-    14
-   ]
-  },
-  {
-   "file": "crops/p030_S7-full.png",
+   "file": "crops/p030_S1-full.png",
    "page": 30,
    "source_name": "Continuous_20261209155317394.pdf",
    "source_page": 3,
-   "region": "S7-full",
-   "kind": "strip",
-   "norm": [
-    383,
-    665,
-    470,
-    730
-   ],
-   "bbox": [
-    1383,
-    1746,
-    1695,
-    1917
-   ],
-   "width": 312,
-   "height": 171,
-   "rotated": -0.4,
-   "pivot": [
-    1539.0,
-    1831.5
-   ],
-   "sha256": "67a8426def8310267c64813e9c6cf0abb6f0da3dd3f5df85efec992329137c9f",
-   "slides": [
-    14
-   ]
-  },
-  {
-   "file": "crops/p031_S8-full.png",
-   "page": 31,
-   "source_name": "Continuous_20261209155317394.pdf",
-   "source_page": 4,
-   "region": "S8-full",
-   "kind": "strip",
-   "norm": [
-    331,
-    639,
-    419,
-    707
-   ],
-   "bbox": [
-    1164,
-    1588,
-    1472,
-    1759
-   ],
-   "width": 308,
-   "height": 171,
-   "rotated": -3.2,
-   "pivot": [
-    1317.5,
-    1673.0
-   ],
-   "sha256": "e0058b2fddab60405b0c1da6105e47151baa5901b7d78144c67cdee820a514ce",
-   "slides": [
-    14
-   ]
-  },
-  {
-   "file": "crops/p032_S14-full.png",
-   "page": 32,
-   "source_name": "Continuous_20261209155317394.pdf",
-   "source_page": 5,
-   "region": "S14-full",
-   "kind": "strip",
-   "norm": [
-    746,
-    850,
-    840,
-    916
-   ],
-   "bbox": [
-    2667,
-    2186,
-    3001,
-    2357
-   ],
-   "width": 334,
-   "height": 171,
-   "rotated": 4.2,
-   "pivot": [
-    2834.0,
-    2271.5
-   ],
-   "sha256": "d4781a8296aefacb3d22de33bc3fd86a3e38ad5f759914d125932cf8175339b7",
-   "slides": [
-    14
-   ]
-  },
-  {
-   "file": "crops/p033_S17-full.png",
-   "page": 33,
-   "source_name": "Continuous_20261209155317394.pdf",
-   "source_page": 6,
-   "region": "S17-full",
-   "kind": "strip",
-   "norm": [
-    622,
-    879,
-    696,
-    943
-   ],
-   "bbox": [
-    2247,
-    2314,
-    2515,
-    2484
-   ],
-   "width": 268,
-   "height": 170,
-   "rotated": 0.6,
-   "pivot": [
-    2381.0,
-    2399.5
-   ],
-   "sha256": "f25c4e785291539577417826a7fc6bac36a84f8c5dc8f2d06e039691c6c3f4ba",
-   "slides": [
-    14
-   ]
-  },
-  {
-   "file": "crops/p034_S12-full.png",
-   "page": 34,
-   "source_name": "Continuous_20261209155317394.pdf",
-   "source_page": 7,
-   "region": "S12-full",
-   "kind": "strip",
-   "norm": [
-    756,
-    879,
-    852,
-    948
-   ],
-   "bbox": [
-    2656,
-    2187,
-    2993,
-    2357
-   ],
-   "width": 337,
-   "height": 170,
-   "rotated": 1.0,
-   "pivot": [
-    2824.5,
-    2272.5
-   ],
-   "sha256": "c0833b3e2d609b8b13b03be03f5cc37e5221e6a0d0d9319fa550f28e26af1d23",
-   "slides": [
-    14
-   ]
-  },
-  {
-   "file": "crops/p035_S2-full.png",
-   "page": 35,
-   "source_name": "Continuous_20261209155317394.pdf",
-   "source_page": 8,
-   "region": "S2-full",
-   "kind": "strip",
-   "norm": [
-    201,
-    274,
-    312,
-    340
-   ],
-   "bbox": [
-    714,
-    698,
-    1109,
-    867
-   ],
-   "width": 395,
-   "height": 169,
-   "rotated": 180.4,
-   "pivot": [
-    911.5,
-    782.5
-   ],
-   "sha256": "5699b3d604a05879cc9dd9bf64c2c17e0889fd9bdb541218765cc0f4e7f41ec2",
-   "slides": [
-    13
-   ]
-  },
-  {
-   "file": "crops/p036_S3-full.png",
-   "page": 36,
-   "source_name": "Continuous_20261209155317394.pdf",
-   "source_page": 9,
-   "region": "S3-full",
-   "kind": "strip",
-   "norm": [
-    126,
-    172,
-    222,
-    240
-   ],
-   "bbox": [
-    445,
-    431,
-    783,
-    601
-   ],
-   "width": 338,
-   "height": 170,
-   "rotated": 180.0,
-   "pivot": [
-    614.0,
-    516.0
-   ],
-   "sha256": "ea6eacf5c87fcc410fa47f0eee9a46dd1b12ef58dd828d1039ba132d911739e7",
-   "slides": [
-    13
-   ]
-  },
-  {
-   "file": "crops/p037_S2-full.png",
-   "page": 37,
-   "source_name": "Continuous_20261209155317394.pdf",
-   "source_page": 10,
-   "region": "S2-full",
-   "kind": "strip",
-   "norm": [
-    159,
-    109,
-    273,
-    177
-   ],
-   "bbox": [
-    559,
-    273,
-    962,
-    444
-   ],
-   "width": 403,
-   "height": 171,
-   "rotated": 180.4,
-   "pivot": [
-    761.0,
-    358.0
-   ],
-   "sha256": "05a26af2b2478a5a334ee3fed8048b5b9249381981f72057bd923533db00e219",
-   "slides": [
-    13
-   ]
-  },
-  {
-   "file": "crops/p038_S1-full.png",
-   "page": 38,
-   "source_name": "Continuous_20261209155317394.pdf",
-   "source_page": 11,
    "region": "S1-full",
    "kind": "strip",
    "norm": [
-    55,
-    128,
-    160,
-    196
+    226,
+    101,
+    313,
+    166
    ],
    "bbox": [
-    193,
-    318,
-    560,
-    487
+    815,
+    266,
+    1129,
+    437
    ],
-   "width": 367,
-   "height": 169,
-   "rotated": 181.6,
+   "width": 314,
+   "height": 171,
+   "rotated": 179.4,
    "pivot": [
-    376.5,
-    402.5
+    972.0,
+    351.0
    ],
-   "sha256": "1e77fac934262f9023b41fb1e3df76d1f212c33a84bafed7228da2f0244b8996",
+   "sha256": "746fe59e6a0484c2f404d5713275b6731d55011345ba6c118e831099f809c92d",
    "slides": [
-    13
+    12
    ]
   },
   {
-   "file": "crops/p039_S2-full.png",
-   "page": 39,
+   "file": "crops/p032_S1-full.png",
+   "page": 32,
    "source_name": "Continuous_20261209155317394.pdf",
-   "source_page": 12,
-   "region": "S2-full",
+   "source_page": 5,
+   "region": "S1-full",
    "kind": "strip",
    "norm": [
-    249,
-    277,
-    350,
-    346
+    213,
+    115,
+    298,
+    181
    ],
    "bbox": [
-    875,
-    692,
-    1233,
-    862
+    760,
+    296,
+    1064,
+    466
    ],
-   "width": 358,
+   "width": 304,
    "height": 170,
-   "rotated": 180.0,
+   "rotated": 180.4,
    "pivot": [
-    1054.0,
-    777.0
+    912.0,
+    381.0
    ],
-   "sha256": "66e5884aed7bc5aebae102a1c1958fdcfd34e3fe6f66efefdec2b8b49f5d11f0",
+   "sha256": "cd2618c5ae76184baa68a9ede1602458d511c2b632746933c493c17ba870783a",
    "slides": [
-    13
+    12
+   ]
+  },
+  {
+   "file": "crops/p034_S1-full.png",
+   "page": 34,
+   "source_name": "Continuous_20261209155317394.pdf",
+   "source_page": 7,
+   "region": "S1-full",
+   "kind": "strip",
+   "norm": [
+    105,
+    80,
+    210,
+    148
+   ],
+   "bbox": [
+    369,
+    198,
+    739,
+    369
+   ],
+   "width": 370,
+   "height": 171,
+   "rotated": 179.8,
+   "pivot": [
+    554.0,
+    283.5
+   ],
+   "sha256": "d433983273abb50f1a0169615094a46fa1c2514e716a24e1f54d3b707be1e58d",
+   "slides": [
+    12
+   ]
+  },
+  {
+   "file": "crops/p035_S7-full.png",
+   "page": 35,
+   "source_name": "Continuous_20261209155317394.pdf",
+   "source_page": 8,
+   "region": "S7-full",
+   "kind": "strip",
+   "norm": [
+    398,
+    682,
+    489,
+    750
+   ],
+   "bbox": [
+    1414,
+    1739,
+    1737,
+    1910
+   ],
+   "width": 323,
+   "height": 171,
+   "rotated": -2.8,
+   "pivot": [
+    1575.0,
+    1824.0
+   ],
+   "sha256": "4b8ee051d2080b7dc7af664f8ff53d4bfcf397b25b249514d2ee289b47731d1d",
+   "slides": [
+    12
+   ]
+  },
+  {
+   "file": "crops/p038_S4-full.png",
+   "page": 38,
+   "source_name": "Continuous_20261209155317394.pdf",
+   "source_page": 11,
+   "region": "S4-full",
+   "kind": "strip",
+   "norm": [
+    651,
+    124,
+    745,
+    193
+   ],
+   "bbox": [
+    2283,
+    307,
+    2614,
+    478
+   ],
+   "width": 331,
+   "height": 171,
+   "rotated": 177.2,
+   "pivot": [
+    2448.5,
+    392.4
+   ],
+   "sha256": "6c063a781bdd7cc3bd84f8c4a30d34f63c164258714ebfd7608368de9be21eab",
+   "slides": [
+    12
    ]
   },
   {
@@ -3733,38 +3273,7 @@
    ],
    "sha256": "994d93d322909d43e20b03a76d2810fa5fa6f052ff27397185e38140cf498770",
    "slides": [
-    13
-   ]
-  },
-  {
-   "file": "crops/p040_S9-full.png",
-   "page": 40,
-   "source_name": "Continuous_20261209155317394.pdf",
-   "source_page": 13,
-   "region": "S9-full",
-   "kind": "strip",
-   "norm": [
-    455,
-    687,
-    534,
-    755
-   ],
-   "bbox": [
-    1598,
-    1711,
-    1876,
-    1881
-   ],
-   "width": 278,
-   "height": 170,
-   "rotated": 2.6,
-   "pivot": [
-    1737.0,
-    1795.9
-   ],
-   "sha256": "92342ad1463291d35b7c969946c2ae9e2a4237a2ac45f5aa9ac791358aa2f456",
-   "slides": [
-    13
+    12
    ]
   },
   {
@@ -3795,7 +3304,7 @@
    ],
    "sha256": "c05a17b321b6f863f17ca942e71170544ab91fe37bf242286ebca059777a19a3",
    "slides": [
-    13
+    12
    ]
   }
  ],
@@ -3965,13 +3474,13 @@
    "clone": null,
    "crops": [
     "crops/p027_S6-full.png",
-    "crops/p024_S9-full.png",
-    "crops/p026_S4-full.png",
-    "crops/p023_S9-full.png",
+    "crops/p021_S3-full.png",
     "crops/p025_S6-full.png",
+    "crops/p019_S3-full.png",
+    "crops/p024_S9-full.png",
+    "crops/p016_S2-full.png",
     "crops/p022_S9-full.png",
-    "crops/p024_S3-full.png",
-    "crops/p021_S3-full.png"
+    "crops/p013_S6-full.png"
    ]
   },
   {
@@ -3980,14 +3489,14 @@
    "layout": "4.表格空白頁",
    "clone": null,
    "crops": [
-    "crops/p020_S5-full.png",
-    "crops/p016_S5-full.png",
-    "crops/p019_S9-full.png",
-    "crops/p015_S8-full.png",
-    "crops/p018_S8-full.png",
-    "crops/p014_S8-full.png",
-    "crops/p017_S8-full.png",
-    "crops/p013_S6-full.png"
+    "crops/p041_S7-full.png",
+    "crops/p034_S1-full.png",
+    "crops/p039_S7-full.png",
+    "crops/p032_S1-full.png",
+    "crops/p038_S4-full.png",
+    "crops/p030_S1-full.png",
+    "crops/p035_S7-full.png",
+    "crops/p028_S1-full.png"
    ]
   },
   {
@@ -3995,42 +3504,10 @@
    "type": "表格頁",
    "layout": "4.表格空白頁",
    "clone": null,
-   "crops": [
-    "crops/p041_S7-full.png",
-    "crops/p038_S1-full.png",
-    "crops/p040_S9-full.png",
-    "crops/p037_S2-full.png",
-    "crops/p039_S7-full.png",
-    "crops/p036_S3-full.png",
-    "crops/p039_S2-full.png",
-    "crops/p035_S2-full.png"
-   ]
-  },
-  {
-   "number": 14,
-   "type": "表格頁",
-   "layout": "4.表格空白頁",
-   "clone": null,
-   "crops": [
-    "crops/p034_S12-full.png",
-    "crops/p030_S7-full.png",
-    "crops/p033_S17-full.png",
-    "crops/p029_S9-full.png",
-    "crops/p032_S14-full.png",
-    "crops/p029_S2-full.png",
-    "crops/p031_S8-full.png",
-    "crops/p028_S1-full.png"
-   ]
-  },
-  {
-   "number": 15,
-   "type": "表格頁",
-   "layout": "4.表格空白頁",
-   "clone": null,
    "crops": []
   },
   {
-   "number": 16,
+   "number": 14,
    "type": "結束",
    "layout": "結束",
    "clone": null,
@@ -4039,9 +3516,9 @@
  ],
  "output": {
   "file": "20261209-001_OD與Decap測試.pptx",
-  "bytes": 14456265,
-  "sha256": "2e7caf84ee0385d2ea92980cacc8856d6b2a154b32340d5dbf1bd76f6e6a7a69",
-  "slides": 16
+  "bytes": 13224670,
+  "sha256": "3dbf0a1151f085d42f5b6f2a3de65502f8aa21c3a4d65b1b5f088d5850cd86c5",
+  "slides": 14
  },
  "preview": "preview/sheet.jpg",
  "delivered_to": null,

@@ -423,14 +423,16 @@ def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
     marked = [int(text) for text in args.mark or []]
     blocked = [number for number, entry in prints.items() if entry["shape"] != "normal" or not entry["sure"]]
     try:
-        chosen = pick_counts(sorted(prints), marked=marked, limit=args.limit, blocked=blocked)
+        chosen = pick_counts(sorted(prints), marked=marked, limit=args.limit, blocked=blocked,
+                             per_slide=args.per_slide)
     except ValueError as exc:
         raise JobError(str(exc)) from None
     reasons = {"min": "最小值（第一個）", "max": "最大值（最後一個）", "marked": "紙本有標註（擦拭／抽墨）",
                "before": "標註的前一個", "spread": "平均分配"}
     per_slide = max(1, args.per_slide)
     print(f"連續噴印取樣：{len(prints)} 個號碼可用（另有 {unread} 個圖形讀不出號碼），取 {len(chosen)} 個"
-          f"（上限 {args.limit} 個；每張投影片 {per_slide} 個 → {(len(chosen) + per_slide - 1) // per_slide} 張）")
+          f"（以 1 張投影片 {per_slide} 個為原則，一定要取的超過 {per_slide} 個才用第 2 張；上限 {args.limit} 個"
+          f" → {(len(chosen) + per_slide - 1) // per_slide} 張）")
     cells: list[tuple[Any, str]] = []
     refs: list[dict[str, Any]] = []
     cache: dict[int, Any] = {}
@@ -456,6 +458,66 @@ def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
     print("規格片段（依序）：" + json.dumps(refs, ensure_ascii=False))
     print("提醒：最小值與最大值要對照第一張、最後一張取樣紙確認——疊在一起或讀不出來的圖形裡如果有更小／更大的號碼，"
           "要用 --set 補上或手動切圖；「標註的前一個」要目視確認確實是擦拭／抽墨之前、比較模糊的那一個。")
+    return 0
+
+
+def cmd_split(cfg: Config, args: argparse.Namespace) -> int:
+    """連續噴印：一份掃描檔裡有好幾個噴印條件時，找出每個條件是第幾頁到第幾頁。"""
+    from .counts import (HEADER_INK, MARK_INK, ORDERS, group_count_pages, handwriting, page_span,
+                         render_groups_sheet)
+    from .strips import detect_job_strips
+
+    job = Job.resolve(cfg, args.report)
+    pages = _pages_arg(job, args.page)
+    if any(job.page(index).get("strips") is None for index in pages):
+        detect_job_strips(job, pages)
+    info: list[dict[str, Any]] = []
+    images: dict[int, Any] = {}
+    skipped: list[int] = []
+    for index in pages:
+        records = job.page(index).get("strips") or []
+        if records and records[0].get("kind") != "count":
+            skipped.append(index)                         # 噴印測試表單、Working Frequency…：不是取樣紙
+            continue
+        img = job.load_page(index)
+        images[index] = img
+        span = page_span(records)
+        info.append({"page": index, "lo": span["lo"], "hi": span["hi"], "ink": handwriting(img),
+                     "sure": span["sure"], "total": span["total"]})
+    if skipped:
+        print("不是連續噴印取樣紙的頁（不分組）：" + "、".join(f"第 {p} 頁" for p in skipped))
+    if not info:
+        raise JobError("這些頁面沒有連續噴印的取樣紙（先執行 `anser-report strips` 看看每頁找到什麼）")
+    print("各頁（依掃描順序）：")
+    for page in info:
+        record = job.page(page["page"])
+        span = (f"號碼 {page['lo']:08d}–{page['hi']:08d}" if page["lo"] is not None else "讀不到號碼")
+        ink = page["ink"]
+        hand = ("灰階掃描，看不出手寫字" if ink is None else
+                f"手寫字 {ink:.1f}‰ → 可能是表頭（噴印條件）" if ink >= HEADER_INK else
+                f"手寫字 {ink:.1f}‰ → 有手寫標註（擦拭、抽墨…？）" if ink >= MARK_INK else "沒有手寫字")
+        print(f"  第 {page['page']:>3} 頁（{record.get('source_name', '')} 第 {record.get('source_page', '')} 頁）"
+              f"｜{span}（有把握 {page['sure']}／{page['total']} 個）｜{hand}")
+    groups = group_count_pages(info)
+    marks = [p["page"] for p in info if p["ink"] is not None and MARK_INK <= p["ink"] < HEADER_INK]
+    print(f"分組結果：{len(groups)} 個噴印條件")
+    for number, group in enumerate(groups, start=1):
+        first, last = group["pages"][0], group["pages"][-1]
+        span = (f"號碼 {group['lo']:08d}–{group['hi']:08d}" if group["lo"] is not None else "讀不到號碼")
+        order = f"｜掃描順序{ORDERS[group['order']]}" if group.get("order") else ""
+        header = (f"｜表頭在第 {group['header'][0]} 頁" if group["header"] else "｜沒有找到表頭")
+        inside = [p for p in marks if p in group["pages"]]
+        hand = ("｜另有手寫字：" + "、".join(f"第 {p} 頁" for p in inside)) if inside else ""
+        print(f"  第 {number} 組：第 {first}–{last} 頁（{len(group['pages'])} 頁）｜{span}{order}{header}{hand}")
+        for doubt in group["doubt"]:
+            print(f"      ＊需要確認：{doubt}")
+        print(f"      下一步：放大表頭讀出噴印條件 → anser-report pick -p {first}-{last}")
+    where = {page: number for number, group in enumerate(groups, start=1) for page in group["pages"]}
+    sheet = render_groups_sheet([(images[p["page"]], p, where[p["page"]]) for p in info],
+                                job.work / "strips" / "split.png")
+    print(f"分組總覽圖（標題列的顏色＝組別）：{sheet}")
+    print("分組只是依「號碼一路變小或變大、換條件時號碼跳回去」與「藍筆表頭」推定的："
+          "一定要放大每一組的表頭，讀出噴印條件，並確認每組的第一頁與最後一頁。")
     return 0
 
 
@@ -810,7 +872,8 @@ def build_parser() -> argparse.ArgumentParser:
     report_opt(p)
     p.add_argument("-p", "--page", help="同一個噴印條件的取樣紙頁碼，例如 13-27（預設全部）")
     p.add_argument("--limit", type=int, default=16, help="一個噴印條件最多取幾個（預設 16＝2 張投影片）")
-    p.add_argument("--per-slide", type=int, default=8, help="每張投影片放幾個（預設 8）")
+    p.add_argument("--per-slide", type=int, default=8,
+                   help="每張投影片放幾個（預設 8）：以 1 張為原則，一定要取的超過這個數目才用第 2 張")
     p.add_argument("--mark", action="append", metavar="號碼",
                    help="紙本上旁邊寫了「擦拭」或「抽墨」的號碼（可重複指定）；它和它前面的那一個都會取")
     p.add_argument("--set", action="append", metavar="頁碼:編號=號碼",
@@ -819,6 +882,10 @@ def build_parser() -> argparse.ArgumentParser:
                    help="不要用的圖形（印得不完整、工具框錯…），例如 14:S2（可重複指定）")
     p.add_argument("--flip", action="append", metavar="頁碼:編號",
                    help="工具把正倒判反的圖形（總覽圖上是倒的），例如 24:S5：規格片段會加上 \"flip\": true（可重複指定）")
+
+    p = add("split", cmd_split, "連續噴印：一份掃描檔裡有好幾個噴印條件時，找出每個條件是第幾頁到第幾頁")
+    report_opt(p)
+    p.add_argument("-p", "--page", help="要分組的頁碼，例如 42-90（預設全部）")
 
     p = add("crops", cmd_crops, "列出目前的切圖並產生切圖總覽")
     report_opt(p)
