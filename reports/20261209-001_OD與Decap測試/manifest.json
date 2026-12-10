@@ -3,7 +3,7 @@
  "report_id": "20261209-001_OD與Decap測試",
  "title": "Sigma plus 墨水測試報告",
  "created_at": "2026-12-09T10:02:30+08:00",
- "finalized_at": "2026-12-10T12:20:17+08:00",
+ "finalized_at": "2026-12-10T13:25:16+08:00",
  "generator": {
   "name": "anser-report",
   "version": "0.1.0"
@@ -4220,32 +4220,6 @@
    ]
   },
   {
-   "file": "crops/p043_S5-full.png",
-   "page": 43,
-   "source_name": "Continuous_20261210114439921.pdf",
-   "source_page": 2,
-   "region": "S5-full",
-   "kind": "strip",
-   "norm": [
-    393,
-    771,
-    479,
-    836
-   ],
-   "bbox": [
-    1391,
-    1949,
-    1697,
-    2113
-   ],
-   "width": 306,
-   "height": 164,
-   "sha256": "904dc789a31d91bd0f186f353ac9228d153fe9bc89f516d00fd1e22378059e34",
-   "slides": [
-    14
-   ]
-  },
-  {
    "file": "crops/p044_S3-full.png",
    "page": 44,
    "source_name": "Continuous_20261210114439921.pdf",
@@ -4587,32 +4561,32 @@
    ]
   },
   {
-   "file": "crops/p060_S6-full.png",
+   "file": "crops/p060_S4-full.png",
    "page": 60,
    "source_name": "Continuous_20261210114439921.pdf",
    "source_page": 19,
-   "region": "S6-full",
+   "region": "S4-full",
    "kind": "strip",
    "norm": [
-    712,
-    318,
-    763,
-    386
+    12,
+    300,
+    108,
+    370
    ],
    "bbox": [
-    2501,
-    791,
-    2679,
-    961
+    42,
+    747,
+    378,
+    920
    ],
-   "width": 178,
-   "height": 170,
-   "rotated": 179.6,
+   "width": 336,
+   "height": 173,
+   "rotated": 187.4,
    "pivot": [
-    2590.5,
-    876.0
+    209.7,
+    833.7
    ],
-   "sha256": "3b9027a6a26f55ae48e1e8b6728b342abbc1cb0d920528d4eb4ca4e8d1a30173",
+   "sha256": "87a5471450b24c8652c92f86d9b6f319ded3cb80239792966eb4b8d2f3bd67e2",
    "slides": [
     15
    ]
@@ -5073,27 +5047,32 @@
    ]
   },
   {
-   "file": "crops/p081_b0152-0327-0223-0392-flip.png",
+   "file": "crops/p081_S5-full.png",
    "page": 81,
    "source_name": "Continuous_20261210114439921.pdf",
    "source_page": 40,
-   "region": "b0152-0327-0223-0392-flip",
-   "kind": "custom",
+   "region": "S5-full",
+   "kind": "strip",
    "norm": [
-    152,
-    327,
-    223,
-    392
+    673,
+    301,
+    753,
+    367
    ],
    "bbox": [
-    537,
-    820,
-    787,
-    982
+    2371,
+    754,
+    2654,
+    919
    ],
-   "width": 250,
-   "height": 162,
-   "sha256": "c065a539f92799795ca160f5070a22eba7ca83a4112eafb3348b725304c80788",
+   "width": 283,
+   "height": 165,
+   "rotated": 178.4,
+   "pivot": [
+    2512.5,
+    837.0
+   ],
+   "sha256": "32b355617e487d041f3bec33fa833c75521afa38aa578f127ed35354ed015aa3",
    "slides": [
     17
    ]
@@ -5683,27 +5662,27 @@
    ]
   },
   {
-   "file": "crops/p109_S7-full.png",
+   "file": "crops/p109_b0234-0625-0305-0693.png",
    "page": 109,
    "source_name": "Continuous_20261210114439921.pdf",
    "source_page": 68,
-   "region": "S7-full",
-   "kind": "strip",
+   "region": null,
+   "kind": "custom",
    "norm": [
-    788,
-    667,
-    875,
-    731
+    234,
+    625,
+    305,
+    693
    ],
    "bbox": [
-    2839,
-    1745,
-    3153,
-    1913
+    842,
+    1635,
+    1099,
+    1813
    ],
-   "width": 314,
-   "height": 168,
-   "sha256": "02d999fbd3c4f5ac6573d692ee1ec367654077fb794e71506807788673318fb9",
+   "width": 257,
+   "height": 178,
+   "sha256": "7870cdf3d2252c5331c6fc7ade3d0972b08ed766830e78c295e34f3ef4cd65d4",
    "slides": [
     20
    ]
@@ -6285,9 +6264,8 @@
     "crops/p045_S8-full.png",
     "crops/p043_S4-full.png",
     "crops/p044_S3-full.png",
-    "crops/p043_S5-full.png",
-    "crops/p044_S6-full.png",
-    "crops/p042_S11-full.png"
+    "crops/p042_S11-full.png",
+    "crops/p044_S6-full.png"
    ]
   },
   {
@@ -6296,7 +6274,7 @@
    "layout": "4.表格空白頁",
    "clone": null,
    "crops": [
-    "crops/p060_S6-full.png",
+    "crops/p060_S4-full.png",
     "crops/p053_S7-full.png",
     "crops/p058_S5-full.png",
     "crops/p051_S6-full.png",
@@ -6328,7 +6306,7 @@
    "layout": "4.表格空白頁",
    "clone": null,
    "crops": [
-    "crops/p081_b0152-0327-0223-0392-flip.png",
+    "crops/p081_S5-full.png",
     "crops/p078_S2-full.png",
     "crops/p080_S4-full.png",
     "crops/p078_S6-full.png",
@@ -6377,7 +6355,7 @@
    "clone": null,
    "crops": [
     "crops/p115_S9-full.png",
-    "crops/p109_S7-full.png",
+    "crops/p109_b0234-0625-0305-0693.png",
     "crops/p113_S7-full.png",
     "crops/p107_S2-full.png",
     "crops/p112_S9-full.png",
@@ -6426,13 +6404,11 @@
  ],
  "output": {
   "file": "20261209-001_OD與Decap測試.pptx",
-  "bytes": 18080620,
-  "sha256": "e4704b18655edc608b123f6db7961e0669dc865b9f98dda082259a394af39d4f",
+  "bytes": 18046316,
+  "sha256": "710b226c4ca6ec672888c115ebf81a422245e680368c81e2d755cd9b660152e7",
   "slides": 24
  },
  "preview": "preview/sheet.jpg",
  "delivered_to": null,
- "warnings": [
-  "第 15 張投影片：圖片 p060_S6-full.png 的長寬比（1.05）與指定尺寸（2.00）差很多，拉伸後會明顯變形；請確認切圖範圍或尺寸"
- ]
+ "warnings": []
 }

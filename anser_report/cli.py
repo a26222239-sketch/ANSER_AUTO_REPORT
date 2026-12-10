@@ -429,7 +429,9 @@ def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
     if args.limit is None:
         args.limit = limit_default
     marked = [int(text) for text in args.mark or []]
-    blocked = [number for number, entry in prints.items() if entry["shape"] != "normal" or not entry["sure"]]
+    # 不清楚的（被壓扁、拉長、工具沒有把握）不自動挑、不當最小／最大值；用 --set 目視核對過的算清楚
+    blocked = [number for number, entry in prints.items()
+               if not entry["checked"] and (entry["shape"] != "normal" or not entry["sure"])]
     try:
         chosen = pick_counts(sorted(prints), marked=marked, limit=args.limit, blocked=blocked,
                              per_slide=args.per_slide)
@@ -441,6 +443,22 @@ def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
     print(f"連續噴印取樣：{len(prints)} 個號碼可用（另有 {unread} 個圖形讀不出號碼），取 {len(chosen)} 個"
           f"（以 1 張投影片 {per_slide} 個為原則，一定要取的超過 {per_slide} 個才用第 2 張；上限 {args.limit} 個"
           f" → {(len(chosen) + per_slide - 1) // per_slide} 張）")
+    if len(chosen) % per_slide:
+        print(f"  只取到 {len(chosen)} 個：其餘的號碼都緊挨著已經取的（同一次取樣、圖形幾乎一樣）——"
+              "照使用者的規則只取可取的數量，不放幾乎一樣的圖湊數")
+    picked = {pick["number"]: pick["why"] for pick in chosen}
+    for edge, label, real in (("min", "最小", min(prints)), ("max", "最大", max(prints))):
+        used = next((n for n, why in picked.items() if why == edge), None)
+        if used is None or used == real:
+            continue
+        old_entry, new_entry = prints[real], prints[used]
+        state = SHAPES.get(old_entry["shape"], old_entry["shape"]) if old_entry["shape"] != "normal" else "工具沒有把握"
+        where = "同一張取樣紙" if old_entry["page"] == new_entry["page"] else \
+            f"第 {new_entry['page']} 頁——不在同一張取樣紙上，請確認"
+        hint = (f"。目視確認它其實清楚的話（被壓扁到字形變形的不算），用 --set {old_entry['page']}:{old_entry['id']}={real:08d}"
+                " 標成核對過")
+        print(f"  {label}的號碼 {real:08d}（第 {old_entry['page']} 頁 {old_entry['id']}，{state}）不清楚：改取次{label[-1]}的 "
+              f"{used:08d}（{where}）{hint}")
     cells: list[tuple[Any, str]] = []
     refs: list[dict[str, Any]] = []
     cache: dict[int, Any] = {}

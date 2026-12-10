@@ -533,8 +533,12 @@ def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int =
     增加投影片（檔案變大又多餘）；一定要取的超過 8 個才用第 2 張，並補滿那一張。
     一個噴印條件最多 ``limit`` 個（使用者規定 16 個＝2 張投影片）。
 
-    ``numbers`` 是可以用的號碼（圖形完整、號碼已核對）；``blocked`` 是不要自動挑的號碼（例如印得不好看的），
-    但它們仍然可以是最小值、最大值、有標註的號碼或它前面的那一個。
+    ``numbers`` 是可以用的號碼（圖形完整、號碼已核對）；``blocked`` 是不清楚的號碼（被壓扁、拉長、工具沒有把握）：
+    不會被平均分配挑到，**也不當最小值、最大值**——使用者 2026-12-10：最小（最大）的圖形模糊或疊圖時，
+    在同一張取樣紙上找次小（次大）的（疊在一起的圖形工具本來就不會框，不在 ``numbers`` 裡）。
+    有標註的號碼與它前面的那一個不論清不清楚都要取。
+    **可取的圖形不夠時只取可取的數量**（使用者 2026-12-10）：剩下的號碼都緊挨著已經取的（同一次取樣、號碼只差幾號，
+    圖形幾乎一樣）時，那個名額就空著，不放兩個幾乎一樣的圖去湊數。
     回傳由小到大的清單：``[{"number": 38, "why": "min"}, …]``，``why`` 為 min／max／marked／before／spread。
     """
     pool = sorted(set(int(n) for n in numbers))
@@ -546,9 +550,11 @@ def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int =
     def fix(number: int, reason: str) -> None:
         why.setdefault(number, reason)
 
-    fix(pool[0], "min")
-    if len(pool) > 1:
-        fix(pool[-1], "max")
+    avoid = set(int(n) for n in blocked)
+    clear = [n for n in pool if n not in avoid] or pool       # 全都不清楚時（不該發生）才退回全部
+    fix(clear[0], "min")
+    if len(clear) > 1:
+        fix(clear[-1], "max")
     for mark in sorted(set(int(m) for m in marked)):
         if mark not in pool:
             raise ValueError(f"有標註的號碼 {mark:08d} 不在可用的號碼裡")
@@ -562,7 +568,6 @@ def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int =
     slides = max(1, -(-len(why) // per_slide))                # 放得下一定要取的號碼的最少張數
     free = min(limit, slides * per_slide) - len(why)
     anchors = sorted(why)
-    avoid = set(int(n) for n in blocked)
     gaps = [(a, b) for a, b in zip(anchors, anchors[1:]) if any(a < n < b and n not in avoid for n in pool)]
     span = float(sum(b - a for a, b in gaps))
     if free > 0 and gaps and span > 0:
@@ -574,15 +579,14 @@ def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int =
             seats[i] += 1
         for (a, b), seat in zip(gaps, seats):
             inside = [n for n in pool if a < n < b and n not in avoid]
-            seat = min(seat, len(inside))
             step = (b - a) / float(seat + 1)
             for k in range(1, seat + 1):
                 target = a + step * k
                 left = [n for n in inside if n not in why]
-                # 取樣紙很少時（例如 3 秒噴印 1 次），最接近的號碼可能緊挨著已經取的（00112785、00112787）：
-                # 有離得夠遠（至少半個間距）的就取那些裡最接近的，不要放兩個幾乎一樣的圖
+                # 取樣紙很少時（例如 3 秒噴印 1 次），最接近的號碼可能緊挨著已經取的（00123160、00123161）：
+                # 只取離已取的號碼夠遠（至少半個間距）的；一個都沒有就讓名額空著（只取可取的數量）
                 apart = [n for n in left if min(abs(n - m) for m in why) >= step / 2.0]
-                choice = min(apart or left, key=lambda n: abs(n - target), default=None)
+                choice = min(apart, key=lambda n: abs(n - target), default=None)
                 if choice is not None:
                     why[choice] = "spread"
     return [{"number": n, "why": why[n]} for n in sorted(why)]

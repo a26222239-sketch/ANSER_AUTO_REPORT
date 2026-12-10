@@ -224,15 +224,33 @@ def test_pick_uses_a_second_slide_only_when_the_required_ones_do_not_fit():
         ct.pick_counts(numbers, marked=[1000 * k for k in range(1, 10)])  # 一定要取的有 20 個：先問使用者
 
 
-def test_pick_avoids_blocked_numbers_but_keeps_required_ones():
+def test_pick_skips_unclear_ends_but_keeps_required_ones():
+    """最小（最大）的圖形不清楚（被壓扁、工具沒有把握）時改取次小（次大）的；擦拭的與它前一個不論清不清楚都要取。"""
     numbers = list(range(100, 2100, 100))
     blocked = [100, 1000, 1100, 2000]                                    # 例如被壓扁的、工具沒有把握的
     chosen = ct.pick_counts(numbers, marked=[1100], limit=8, blocked=blocked)
     why = {c["number"]: c["why"] for c in chosen}
-    assert why[100] == "min" and why[2000] == "max" and why[1100] == "marked"
-    assert why[1000] == "before"                                         # 標註的前一個照取，不管它印得好不好
+    assert why[200] == "min" and why[1900] == "max" and 100 not in why and 2000 not in why
+    assert why[1100] == "marked" and why[1000] == "before"               # 標註的與它前一個照取，不管它印得好不好
     assert all(n not in blocked for n, reason in why.items() if reason == "spread")
     assert len(chosen) == 8
+
+
+def test_pick_takes_only_what_is_available_when_sampling_is_sparse():
+    """第三個案例的 35°C｜1P/3s（3 秒噴印 1 次）：29 個完整的圖形只分成 7 次取樣，同一次的號碼只差幾號。
+    使用者 2026-12-10：可取的圖不到 8 個時只取可取的數量——不放兩個幾乎一樣的圖（00123160、00123161）湊數。"""
+    numbers = [135990, 135989, 136010, 135976, 136074, 136076, 136078, 136077,
+               112787, 112786, 112785, 123160, 123161,
+               84412, 84409, 84408, 84414, 93160, 93165, 93166,
+               7, 8, 6, 5, 6561, 6553, 6554, 6565, 6555]
+    blocked = [135989, 136010, 136076, 112786, 84412, 93160, 93166, 6565]  # 工具沒有把握、沒有核對過的
+    chosen = ct.pick_counts(numbers, marked=[84408], blocked=blocked)
+    picked = [c["number"] for c in chosen]
+    assert len(picked) == 7
+    assert picked[0] == 5 and picked[-1] == 136078 and {6565, 84408} <= set(picked)
+    assert not ({123160, 123161} <= set(picked))
+    gaps = [b - a for a, b in zip(picked, picked[1:]) if (a, b) != (6565, 84408)]
+    assert min(gaps) > 1000                                              # 每一個都是不同次的取樣
 
 
 def test_pick_with_few_numbers_and_errors():
@@ -472,7 +490,11 @@ def test_pick_command_large_text_takes_six_per_slide(count_job, capsys):
     assert main(["pick", "-r", "C001", "--text", "large"]) == 0
     out = capsys.readouterr().out
     lines = [line for line in out.splitlines() if line.strip()[:2].rstrip(".").isdigit()]
-    assert len(lines) == 6 and "1 張投影片 6 個" in out and "上限 12 個" in out
+    assert "1 張投影片 6 個" in out and "上限 12 個" in out
+    # 模擬頁只有 8 個號碼，而且 00000038／00000041、00016596／00016609 各是同一次取樣：
+    # 可取的只有 4 個，不放幾乎一樣的圖湊到 6 個（使用者 2026-12-10）
+    assert len(lines) == 4 and "只取到 4 個" in out
+    assert "00000041" not in out and "00016609" not in out
     assert main(["pick", "-r", "C001"]) == 0
     out = capsys.readouterr().out
     assert "1 張投影片 8 個" in out and "上限 16 個" in out
