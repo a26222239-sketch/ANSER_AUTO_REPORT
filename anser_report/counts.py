@@ -575,9 +575,14 @@ def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int =
         for (a, b), seat in zip(gaps, seats):
             inside = [n for n in pool if a < n < b and n not in avoid]
             seat = min(seat, len(inside))
+            step = (b - a) / float(seat + 1)
             for k in range(1, seat + 1):
-                target = a + (b - a) * k / float(seat + 1)
-                choice = min((n for n in inside if n not in why), key=lambda n: abs(n - target), default=None)
+                target = a + step * k
+                left = [n for n in inside if n not in why]
+                # 取樣紙很少時（例如 3 秒噴印 1 次），最接近的號碼可能緊挨著已經取的（00112785、00112787）：
+                # 有離得夠遠（至少半個間距）的就取那些裡最接近的，不要放兩個幾乎一樣的圖
+                apart = [n for n in left if min(abs(n - m) for m in why) >= step / 2.0]
+                choice = min(apart or left, key=lambda n: abs(n - target), default=None)
                 if choice is not None:
                     why[choice] = "spread"
     return [{"number": n, "why": why[n]} for n in sorted(why)]
@@ -628,15 +633,22 @@ def _order_of(pages: Sequence[dict[str, Any]]) -> str | None | bool:
 
 
 def _valid(pages: Sequence[dict[str, Any]]) -> bool:
-    """同一個噴印條件的頁：號碼一路變大（或一路變小）、不重疊；寫著噴印條件的表頭最多一頁，而且在頭或尾。"""
-    if _order_of(pages) is False:
+    """同一個噴印條件的頁：號碼一路變大（或一路變小）、不重疊；寫著噴印條件的表頭在頭或尾。
+
+    表頭通常只有一張；頭尾各一張也可以（第三個案例：第一張寫完整的條件、最後一張取樣紙上又寫了一個小表頭），
+    但兩張表頭都要讀得到號碼、而且號碼接得起來——否則分不出是同一個條件還是兩個條件。
+    """
+    order = _order_of(pages)
+    if order is False:
         return False
     headers = [n for n, page in enumerate(pages) if _is_header(page)]
-    if len(headers) > 1:
+    if len(headers) > 2:
         return False
     if headers:
         ends = [n for n, page in enumerate(pages) if page.get("lo") is not None or _is_header(page)]
-        if headers[0] not in (ends[0], ends[-1]):
+        if any(n not in (ends[0], ends[-1]) for n in headers):
+            return False
+        if len(headers) == 2 and (order is None or any(pages[n].get("lo") is None for n in headers)):
             return False
     return True
 
@@ -650,7 +662,8 @@ def group_count_pages(pages: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
     依據（兩個案例：每個條件的計數都從頭算起；掃描順序由大到小；表頭寫在掃描的第一頁＝最後一張取樣紙）：
 
     * 同一個條件的取樣紙依掃描順序，號碼一路變小（或一路變大），前後不重疊——號碼「跳回去」就是換了條件；
-    * 每個條件有一張寫著噴印條件的表頭（藍筆），在這個條件的頭或尾——一段裡不會有兩張表頭。
+    * 每個條件有一張寫著噴印條件的表頭（藍筆），在這個條件的頭或尾——一段的中間不會有表頭
+      （頭尾各一張的也有：號碼接得起來才算同一個條件，並列為需要確認）。
 
     在滿足這兩點的分法裡取條件數最少的（同樣少時，取表頭都在第一頁的）。回傳
     ``[{"pages", "lo", "hi", "order", "header", "unread", "doubt"}, …]``；``doubt`` 是需要目視確認的地方。
@@ -697,6 +710,10 @@ def group_count_pages(pages: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
         if not group["header"]:
             group["doubt"].append("掃描檔是灰階，看不出藍筆的表頭：放大每一組的第一頁與最後一頁找表頭" if gray
                                   else "沒有找到寫著噴印條件的表頭（藍筆）：放大這一組的第一頁與最後一頁確認")
+        if len(group["header"]) > 1:
+            first, last = group["header"]
+            group["doubt"].append(f"第 {first} 頁和第 {last} 頁都像寫著噴印條件的表頭（號碼接得起來，暫列同一組）："
+                                  "放大確認兩張寫的是同一個噴印條件——不同的話就是兩個條件")
         if group["lo"] is None:
             group["doubt"].append("這一組沒有讀得到的號碼：目視確認它屬於哪個條件")
         elif group["unread"]:

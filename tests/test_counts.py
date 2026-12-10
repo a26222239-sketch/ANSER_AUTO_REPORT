@@ -425,6 +425,25 @@ def test_groups_without_header_ink_and_ambiguous_borders_are_flagged():
     assert ct.group_count_pages([]) == []
 
 
+def test_a_condition_may_have_a_header_at_both_ends():
+    # 第三個案例：第一頁寫完整的條件，最後一張取樣紙上又寫了一個小表頭；號碼接得起來 → 同一組，但要確認
+    both = _sheets(61, DOWN)
+    both[-1]["ink"] = 1.5
+    groups = ct.group_count_pages(_sheets(42, DOWN[:4]) + both + _sheets(80, DOWN))
+    assert [(g["pages"][0], g["pages"][-1]) for g in groups] == [(42, 45), (61, 74), (80, 93)]
+    assert groups[1]["header"] == [61, 74]
+    assert any("都像寫著噴印條件的表頭" in d for d in groups[1]["doubt"])
+    assert not groups[0]["doubt"] and not groups[2]["doubt"]
+    # 兩張表頭的號碼接不起來（最後一張讀不到號碼）：不併成一組
+    both[-1].update(lo=None, hi=None)
+    groups = ct.group_count_pages(both)
+    assert [g["header"] for g in groups] == [[61], [74]]
+    # 一段的中間出現表頭：仍然是換了條件
+    middle = _sheets(1, DOWN)
+    middle[6]["ink"] = 3.3
+    assert ct.group_count_pages(middle)[0]["pages"][-1] == 6
+
+
 def test_handwriting_tells_a_header_from_a_mark(count_page):
     img, _ = count_page
     assert ct.handwriting(img) >= ct.HEADER_INK                          # 左上角手寫噴印條件＋「擦拭」

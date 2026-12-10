@@ -332,6 +332,8 @@ def make_crop(job: Job, cfg: Config, page: int, region: str | None = None,
     * ``strip``：噴印條編號（3 或 "S3"），搭配 ``part``：``full``＝整條（預設）、
       ``front``＝前段（不含噴嘴編號格線），或單獨一段 ``lines``／``solid``／``hatch``／``grid``。
       計數噴印（連續噴印的取樣圖形）只有 ``full``；``flip``＝再轉 180°（工具把正倒判反的時候用）。
+    * ``flip`` 也可以搭配 ``box_norm``：用千分座標切出倒著印、但沒被偵測成噴印的圖形（例如和別的圖形
+      疊在一起的計數噴印），切好後轉 180°。
     * ``enhance``：``auto``（預設）＝紙張接近白色時把底色拉白，照片與色紙不處理；
       ``whiten``＝一律拉白；``none``＝完全保留掃描原貌。
     """
@@ -362,8 +364,8 @@ def make_crop(job: Job, cfg: Config, page: int, region: str | None = None,
         arr, box, strip_id, part_key, rotated = strip_image(job, img, page, strip, part, flip=flip)
         pivot = strip_record(job, page, strip).get("pivot") if rotated else None
         kind, region_id, do_snap = "strip", f"{strip_id}-{part_key}" + ("-flip" if flip else ""), False
-    elif flip:
-        raise JobError("\"flip\"（再轉 180°）只用在計數噴印：請搭配 strip 使用")
+    elif flip and box_norm is None:
+        raise JobError("\"flip\"（再轉 180°）只用在計數噴印或千分座標切圖：請搭配 strip 或 box 使用")
     elif region is not None:
         key = region.strip()
         if key.lower() == "page":
@@ -392,7 +394,12 @@ def make_crop(job: Job, cfg: Config, page: int, region: str | None = None,
     if do_snap:
         box = snap_page_box(img, box, grow=grow, pad=pad_value, mask=page_mask())
 
-    arr = np.ascontiguousarray(img[box.y0:box.y1, box.x0:box.x1] if arr is None else arr)
+    if arr is None:
+        arr = img[box.y0:box.y1, box.x0:box.x1]
+        if flip:                                          # 千分座標切圖再轉 180°
+            arr = arr[::-1, ::-1]
+            region_id = crop_name(page, None, box.to_norm(width, height)).split("_", 1)[1] + "-flip"
+    arr = np.ascontiguousarray(arr)
     mode = str(enhance if enhance is not None else cfg.get("crop.enhance", "auto")).lower()
     if mode not in ("none", "auto", "whiten"):
         raise JobError(f"enhance 需為 none / auto / whiten：{mode!r}")

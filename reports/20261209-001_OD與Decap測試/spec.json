@@ -32,7 +32,7 @@
   {
    "type": "表格頁",
    "fields": {
-    "標題": "結論"
+    "標題": "結論 (1/2)"
    },
    "extras": [
     {
@@ -198,56 +198,6 @@
          "tone": "key",
          "font_size": 17
         }
-       ],
-       [
-        {
-         "text": "Continuous Printing",
-         "rowspan": 2
-        },
-        {
-         "text": "35°C／50%｜3P/1s",
-         "tone": "sub"
-        },
-        {
-         "text": "—",
-         "tone": "muted"
-        },
-        {
-         "text": [
-          {
-           "text": "最大計數 00135140",
-           "tone": "key",
-           "font_size": 15
-          },
-          {
-           "text": "墨匣消耗重量 27.87",
-           "font_size": 12
-          }
-         ]
-        }
-       ],
-       [
-        {
-         "text": "35°C／50%｜1P/1s",
-         "tone": "sub"
-        },
-        {
-         "text": "—",
-         "tone": "muted"
-        },
-        {
-         "text": [
-          {
-           "text": "最大計數 00136273",
-           "tone": "key",
-           "font_size": 15
-          },
-          {
-           "text": "墨匣消耗重量 27.44",
-           "font_size": 12
-          }
-         ]
-        }
        ]
       ],
       "header": 2,
@@ -269,8 +219,270 @@
       "hrules": [
        4,
        7,
-       8,
-       10
+       8
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "結論 (2/2)"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.85cm",
+      "29.2cm",
+      "14.2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        {
+         "text": "測試項目",
+         "colspan": 2,
+         "rowspan": 2
+        },
+        {
+         "text": "Sigma plus",
+         "colspan": 2,
+         "font_size": 17
+        }
+       ],
+       [
+        "X1",
+        "U2 ProS／U2 Smart"
+       ],
+       [
+        {
+         "text": "Continuous Printing",
+         "rowspan": 9
+        },
+        {
+         "text": "35°C／50%｜3P/1s",
+         "tone": "sub"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": [
+          {
+           "text": "最大計數 00135140",
+           "tone": "key",
+           "font_size": 14
+          },
+          {
+           "text": "墨匣消耗重量 27.87",
+           "font_size": 11
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "text": "35°C／50%｜1P/1s",
+         "tone": "sub"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": [
+          {
+           "text": "最大計數 00136273",
+           "tone": "key",
+           "font_size": 14
+          },
+          {
+           "text": "墨匣消耗重量 27.44",
+           "font_size": 11
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "text": "35°C｜1P/3s",
+         "tone": "sub"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": [
+          {
+           "text": "最大計數 00136078",
+           "tone": "key",
+           "font_size": 14
+          },
+          {
+           "text": "墨匣消耗重量 26.94",
+           "font_size": 11
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "text": "25°C｜3P/1s",
+         "tone": "sub"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": [
+          {
+           "text": "最大計數 00136517",
+           "tone": "key",
+           "font_size": 14
+          },
+          {
+           "text": "墨匣消耗重量 29.28",
+           "font_size": 11
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "text": "25°C｜1P/1s",
+         "tone": "sub"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": [
+          {
+           "text": "最大計數 00136154",
+           "tone": "key",
+           "font_size": 14
+          },
+          {
+           "text": "墨匣消耗重量 28.37",
+           "font_size": 11
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "text": "25°C｜1P/3s",
+         "tone": "sub"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": [
+          {
+           "text": "最大計數 00136523",
+           "tone": "key",
+           "font_size": 14
+          },
+          {
+           "text": "墨匣消耗重量 28.70",
+           "font_size": 11
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "text": "15°C｜3P/1s",
+         "tone": "sub"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": [
+          {
+           "text": "最大計數 00160088",
+           "tone": "key",
+           "font_size": 14
+          },
+          {
+           "text": "墨匣消耗重量 29.93",
+           "font_size": 11
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "text": "15°C｜1P/1s",
+         "tone": "sub"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": [
+          {
+           "text": "最大計數 00135900",
+           "tone": "key",
+           "font_size": 14
+          },
+          {
+           "text": "墨匣消耗重量 26.01",
+           "font_size": 11
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "text": "15°C／30%｜1P/3s",
+         "tone": "sub"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": [
+          {
+           "text": "最大計數 00136362",
+           "tone": "key",
+           "font_size": 14
+          },
+          {
+           "text": "墨匣消耗重量 26.70",
+           "font_size": 11
+          }
+         ]
+        }
+       ]
+      ],
+      "header": 2,
+      "col_widths": [
+       5.5,
+       6.0,
+       8.85,
+       8.85
+      ],
+      "font_size": 13,
+      "header_font_size": 13,
+      "header_height": "0.75cm",
+      "row_height": "1.1cm",
+      "vrules": [
+       1,
+       2,
+       3
       ]
      }
     }
@@ -3146,7 +3358,7 @@
       "20.25cm",
       "3.9cm",
       "11.01cm",
-      "5.5cm"
+      "5.38cm"
      ],
      "table": {
       "rows": [
@@ -3200,7 +3412,7 @@
     {
      "box": [
       "20.25cm",
-      "9.21cm",
+      "9.53cm",
       "11.01cm",
       "2cm"
      ],
@@ -3369,7 +3581,7 @@
       "20.25cm",
       "3.9cm",
       "11.01cm",
-      "5.5cm"
+      "4.72cm"
      ],
      "table": {
       "rows": [
@@ -3419,7 +3631,7 @@
     {
      "box": [
       "20.25cm",
-      "8.59cm",
+      "8.87cm",
       "11.01cm",
       "2cm"
      ],
@@ -3460,7 +3672,1851 @@
   {
    "type": "表格頁",
    "fields": {
-    "標題": "測試總覽"
+    "標題": "Continuous Printing｜35°C｜1P/3s"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "17.7cm",
+      "13.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "計數",
+        "噴印",
+        "計數",
+        "噴印"
+       ],
+       [
+        {
+         "text": "00000005",
+         "tone": "sub"
+        },
+        {
+         "page": 45,
+         "strip": 4,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00112785",
+         "tone": "sub"
+        },
+        {
+         "page": 43,
+         "strip": 3,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": [
+          "00006565",
+          "擦拭前"
+         ],
+         "tone": "sub"
+        },
+        {
+         "page": 45,
+         "strip": 8,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00123160",
+         "tone": "sub"
+        },
+        {
+         "page": 43,
+         "strip": 4,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": [
+          "00084408",
+          "擦拭"
+         ],
+         "tone": "sub",
+         "color": "D7000F"
+        },
+        {
+         "page": 44,
+         "strip": 3,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00123161",
+         "tone": "sub"
+        },
+        {
+         "page": 43,
+         "strip": 5,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": "00093165",
+         "tone": "sub"
+        },
+        {
+         "page": 44,
+         "strip": 6,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00136078",
+         "tone": "sub"
+        },
+        {
+         "page": 42,
+         "strip": 11,
+         "part": "full",
+         "size": "count"
+        }
+       ]
+      ],
+      "col_widths": [
+       2.75,
+       6.1,
+       2.75,
+       6.1
+      ],
+      "font_size": 13,
+      "header_font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "3.15cm",
+      "first_col": false,
+      "vrules": [
+       2
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "3.9cm",
+      "11.01cm",
+      "4.72cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "Sigma plus"
+       ],
+       [
+        "機型",
+        "U2 Smart"
+       ],
+       [
+        "Fire Parameter",
+        "10, 0, 84, 0, 15, 4"
+       ],
+       [
+        "Cartridge",
+        "305SLV1"
+       ],
+       [
+        "Temperature",
+        "35°C"
+       ],
+       [
+        "噴印速度",
+        "1P/3s"
+       ],
+       [
+        "取樣的計數",
+        "00000005–00136078"
+       ]
+      ],
+      "header": 0,
+      "variant": "info",
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 11,
+      "row_height": "0.62cm",
+      "align": [
+       "left",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "8.87cm",
+      "11.01cm",
+      "2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "墨匣初始重量",
+        "噴印結束後的重量",
+        "消耗重量"
+       ],
+       [
+        "110.66",
+        "83.72",
+        {
+         "text": "26.94",
+         "tone": "key",
+         "font_size": 17
+        }
+       ]
+      ],
+      "col_widths": [
+       3.67,
+       3.67,
+       3.67
+      ],
+      "font_size": 12,
+      "header_font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "0.95cm",
+      "first_col": false,
+      "vrules": [
+       2
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "Continuous Printing｜25°C｜3P/1s"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "17.7cm",
+      "13.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "計數",
+        "噴印",
+        "計數",
+        "噴印"
+       ],
+       [
+        {
+         "text": "00000059",
+         "tone": "sub"
+        },
+        {
+         "page": 60,
+         "strip": 6,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": [
+          "00070317",
+          "擦拭"
+         ],
+         "tone": "sub",
+         "color": "D7000F"
+        },
+        {
+         "page": 53,
+         "strip": 7,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": "00025142",
+         "tone": "sub"
+        },
+        {
+         "page": 58,
+         "strip": 5,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00090261",
+         "tone": "sub"
+        },
+        {
+         "page": 51,
+         "strip": 6,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": "00045065",
+         "tone": "sub"
+        },
+        {
+         "page": 56,
+         "strip": 9,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00116481",
+         "tone": "sub"
+        },
+        {
+         "page": 48,
+         "strip": 2,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": [
+          "00070260",
+          "擦拭前"
+         ],
+         "tone": "sub"
+        },
+        {
+         "page": 53,
+         "strip": 1,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00136517",
+         "tone": "sub"
+        },
+        {
+         "page": 46,
+         "strip": 4,
+         "part": "full",
+         "size": "count"
+        }
+       ]
+      ],
+      "col_widths": [
+       2.75,
+       6.1,
+       2.75,
+       6.1
+      ],
+      "font_size": 13,
+      "header_font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "3.15cm",
+      "first_col": false,
+      "vrules": [
+       2
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "3.9cm",
+      "11.01cm",
+      "5.38cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "Sigma plus"
+       ],
+       [
+        "機型",
+        "U2 Smart"
+       ],
+       [
+        "Fire Parameter",
+        "10, 0, 84, 0, 15, 4"
+       ],
+       [
+        "Cartridge",
+        "305SLV1"
+       ],
+       [
+        "Testing Date",
+        "2025.12.15"
+       ],
+       [
+        "Temperature",
+        "25°C"
+       ],
+       [
+        "噴印速度",
+        "3P/1s"
+       ],
+       [
+        "取樣的計數",
+        "00000059–00136517"
+       ]
+      ],
+      "header": 0,
+      "variant": "info",
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 11,
+      "row_height": "0.62cm",
+      "align": [
+       "left",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "9.53cm",
+      "11.01cm",
+      "2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "墨匣初始重量",
+        "噴印結束後的重量",
+        "消耗重量"
+       ],
+       [
+        "111.01",
+        "81.73",
+        {
+         "text": "29.28",
+         "tone": "key",
+         "font_size": 17
+        }
+       ]
+      ],
+      "col_widths": [
+       3.67,
+       3.67,
+       3.67
+      ],
+      "font_size": 12,
+      "header_font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "0.95cm",
+      "first_col": false,
+      "vrules": [
+       2
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "Continuous Printing｜25°C｜1P/1s"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "17.7cm",
+      "13.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "計數",
+        "噴印",
+        "計數",
+        "噴印"
+       ],
+       [
+        {
+         "text": "00000088",
+         "tone": "sub"
+        },
+        {
+         "page": 75,
+         "strip": 7,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": [
+          "00090122",
+          "擦拭前"
+         ],
+         "tone": "sub"
+        },
+        {
+         "page": 66,
+         "strip": 14,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": "00030439",
+         "tone": "sub"
+        },
+        {
+         "page": 72,
+         "strip": 7,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": [
+          "00090153",
+          "擦拭"
+         ],
+         "tone": "sub",
+         "color": "D7000F"
+        },
+        {
+         "page": 65,
+         "strip": 9,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": [
+          "00060267",
+          "擦拭前"
+         ],
+         "tone": "sub"
+        },
+        {
+         "page": 69,
+         "strip": 1,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00115099",
+         "tone": "sub"
+        },
+        {
+         "page": 63,
+         "strip": 7,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": [
+          "00060281",
+          "擦拭"
+         ],
+         "tone": "sub",
+         "color": "D7000F"
+        },
+        {
+         "page": 69,
+         "strip": 5,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00136154",
+         "tone": "sub"
+        },
+        {
+         "page": 61,
+         "strip": 11,
+         "part": "full",
+         "size": "count"
+        }
+       ]
+      ],
+      "col_widths": [
+       2.75,
+       6.1,
+       2.75,
+       6.1
+      ],
+      "font_size": 13,
+      "header_font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "3.15cm",
+      "first_col": false,
+      "vrules": [
+       2
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "3.9cm",
+      "11.01cm",
+      "4.72cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "Sigma plus"
+       ],
+       [
+        "機型",
+        "U2 Smart"
+       ],
+       [
+        "Fire Parameter",
+        "10, 0, 84, 0, 15, 4"
+       ],
+       [
+        "Cartridge",
+        "305SLV1"
+       ],
+       [
+        "Temperature",
+        "25°C"
+       ],
+       [
+        "噴印速度",
+        "1P/1s"
+       ],
+       [
+        "取樣的計數",
+        "00000088–00136154"
+       ]
+      ],
+      "header": 0,
+      "variant": "info",
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 11,
+      "row_height": "0.62cm",
+      "align": [
+       "left",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "8.87cm",
+      "11.01cm",
+      "2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "墨匣初始重量",
+        "噴印結束後的重量",
+        "消耗重量"
+       ],
+       [
+        "110.72",
+        "82.35",
+        {
+         "text": "28.37",
+         "tone": "key",
+         "font_size": 17
+        }
+       ]
+      ],
+      "col_widths": [
+       3.67,
+       3.67,
+       3.67
+      ],
+      "font_size": 12,
+      "header_font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "0.95cm",
+      "first_col": false,
+      "vrules": [
+       2
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "Continuous Printing｜25°C｜1P/3s"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "17.7cm",
+      "13.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "計數",
+        "噴印",
+        "計數",
+        "噴印"
+       ],
+       [
+        {
+         "text": "00000061",
+         "tone": "sub"
+        },
+        {
+         "page": 81,
+         "box": [
+          152.5,
+          327.5,
+          223.2,
+          392
+         ],
+         "snap": false,
+         "flip": true,
+         "size": "count"
+        },
+        {
+         "text": "00078289",
+         "tone": "sub"
+        },
+        {
+         "page": 78,
+         "strip": 2,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": "00021190",
+         "tone": "sub"
+        },
+        {
+         "page": 80,
+         "strip": 4,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00088320",
+         "tone": "sub"
+        },
+        {
+         "page": 78,
+         "strip": 6,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": "00049873",
+         "tone": "sub"
+        },
+        {
+         "page": 79,
+         "strip": 3,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00117532",
+         "tone": "sub"
+        },
+        {
+         "page": 77,
+         "strip": 6,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": "00059905",
+         "tone": "sub"
+        },
+        {
+         "page": 79,
+         "strip": 4,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00136523",
+         "tone": "sub"
+        },
+        {
+         "page": 76,
+         "strip": 8,
+         "part": "full",
+         "size": "count"
+        }
+       ]
+      ],
+      "col_widths": [
+       2.75,
+       6.1,
+       2.75,
+       6.1
+      ],
+      "font_size": 13,
+      "header_font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "3.15cm",
+      "first_col": false,
+      "vrules": [
+       2
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "3.9cm",
+      "11.01cm",
+      "5.38cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "Sigma plus"
+       ],
+       [
+        "機型",
+        "U2 Smart"
+       ],
+       [
+        "Fire Parameter",
+        "10, 0, 84, 0, 15, 4"
+       ],
+       [
+        "Cartridge",
+        "305SLV1"
+       ],
+       [
+        "Testing Date",
+        "2025.12.23"
+       ],
+       [
+        "Temperature",
+        "25°C"
+       ],
+       [
+        "噴印速度",
+        "1P/3s"
+       ],
+       [
+        "取樣的計數",
+        "00000061–00136523"
+       ]
+      ],
+      "header": 0,
+      "variant": "info",
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 11,
+      "row_height": "0.62cm",
+      "align": [
+       "left",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "9.53cm",
+      "11.01cm",
+      "2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "墨匣初始重量",
+        "噴印結束後的重量",
+        "消耗重量"
+       ],
+       [
+        "111.30",
+        "82.60",
+        {
+         "text": "28.70",
+         "tone": "key",
+         "font_size": 17
+        }
+       ]
+      ],
+      "col_widths": [
+       3.67,
+       3.67,
+       3.67
+      ],
+      "font_size": 12,
+      "header_font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "0.95cm",
+      "first_col": false,
+      "vrules": [
+       2
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "Continuous Printing｜15°C｜3P/1s (1/2)"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "17.7cm",
+      "13.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "計數",
+        "噴印",
+        "計數",
+        "噴印"
+       ],
+       [
+        {
+         "text": "00000021",
+         "tone": "sub"
+        },
+        {
+         "page": 100,
+         "strip": 5,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": [
+          "00045458",
+          "擦拭"
+         ],
+         "tone": "sub",
+         "color": "D7000F"
+        },
+        {
+         "page": 95,
+         "strip": 5,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": "00015366",
+         "tone": "sub"
+        },
+        {
+         "page": 99,
+         "strip": 3,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00056649",
+         "tone": "sub"
+        },
+        {
+         "page": 94,
+         "strip": 10,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": "00031268",
+         "tone": "sub"
+        },
+        {
+         "page": 97,
+         "strip": 3,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": [
+          "00070058",
+          "擦拭前"
+         ],
+         "tone": "sub"
+        },
+        {
+         "page": 93,
+         "strip": 8,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": [
+          "00045389",
+          "擦拭前"
+         ],
+         "tone": "sub"
+        },
+        {
+         "page": 96,
+         "strip": 7,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": [
+          "00070090",
+          "擦拭"
+         ],
+         "tone": "sub",
+         "color": "D7000F"
+        },
+        {
+         "page": 92,
+         "strip": 2,
+         "part": "full",
+         "size": "count"
+        }
+       ]
+      ],
+      "col_widths": [
+       2.75,
+       6.1,
+       2.75,
+       6.1
+      ],
+      "font_size": 13,
+      "header_font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "3.15cm",
+      "first_col": false,
+      "vrules": [
+       2
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "3.9cm",
+      "11.01cm",
+      "4.72cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "Sigma plus"
+       ],
+       [
+        "機型",
+        "U2 Smart"
+       ],
+       [
+        "Fire Parameter",
+        "10, 0, 84, 0, 15, 4"
+       ],
+       [
+        "Cartridge",
+        "305SLV1"
+       ],
+       [
+        "Temperature",
+        "15°C"
+       ],
+       [
+        "噴印速度",
+        "3P/1s"
+       ],
+       [
+        "取樣的計數",
+        "00000021–00160088"
+       ]
+      ],
+      "header": 0,
+      "variant": "info",
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 11,
+      "row_height": "0.62cm",
+      "align": [
+       "left",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "8.87cm",
+      "11.01cm",
+      "2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "墨匣初始重量",
+        "噴印結束後的重量",
+        "消耗重量"
+       ],
+       [
+        "109.62",
+        "79.69",
+        {
+         "text": "29.93",
+         "tone": "key",
+         "font_size": 17
+        }
+       ]
+      ],
+      "col_widths": [
+       3.67,
+       3.67,
+       3.67
+      ],
+      "font_size": 12,
+      "header_font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "0.95cm",
+      "first_col": false,
+      "vrules": [
+       2
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "Continuous Printing｜15°C｜3P/1s (2/2)"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "17.7cm",
+      "13.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "計數",
+        "噴印",
+        "計數",
+        "噴印"
+       ],
+       [
+        {
+         "text": "00085156",
+         "tone": "sub"
+        },
+        {
+         "page": 91,
+         "strip": 2,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00130237",
+         "tone": "sub"
+        },
+        {
+         "page": 86,
+         "strip": 6,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": "00095166",
+         "tone": "sub"
+        },
+        {
+         "page": 90,
+         "strip": 1,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": [
+          "00150023",
+          "擦拭前"
+         ],
+         "tone": "sub"
+        },
+        {
+         "page": 84,
+         "strip": 12,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": [
+          "00110516",
+          "擦拭前"
+         ],
+         "tone": "sub"
+        },
+        {
+         "page": 88,
+         "strip": 1,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": [
+          "00150100",
+          "擦拭"
+         ],
+         "tone": "sub",
+         "color": "D7000F"
+        },
+        {
+         "page": 83,
+         "strip": 5,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": [
+          "00110589",
+          "擦拭"
+         ],
+         "tone": "sub",
+         "color": "D7000F"
+        },
+        {
+         "page": 88,
+         "strip": 4,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00160088",
+         "tone": "sub"
+        },
+        {
+         "page": 82,
+         "strip": 6,
+         "part": "full",
+         "size": "count"
+        }
+       ]
+      ],
+      "col_widths": [
+       2.75,
+       6.1,
+       2.75,
+       6.1
+      ],
+      "font_size": 13,
+      "header_font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "3.15cm",
+      "first_col": false,
+      "vrules": [
+       2
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "3.9cm",
+      "11.01cm",
+      "4.72cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "Sigma plus"
+       ],
+       [
+        "機型",
+        "U2 Smart"
+       ],
+       [
+        "Fire Parameter",
+        "10, 0, 84, 0, 15, 4"
+       ],
+       [
+        "Cartridge",
+        "305SLV1"
+       ],
+       [
+        "Temperature",
+        "15°C"
+       ],
+       [
+        "噴印速度",
+        "3P/1s"
+       ],
+       [
+        "取樣的計數",
+        "00000021–00160088"
+       ]
+      ],
+      "header": 0,
+      "variant": "info",
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 11,
+      "row_height": "0.62cm",
+      "align": [
+       "left",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "8.87cm",
+      "11.01cm",
+      "2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "墨匣初始重量",
+        "噴印結束後的重量",
+        "消耗重量"
+       ],
+       [
+        "109.62",
+        "79.69",
+        {
+         "text": "29.93",
+         "tone": "key",
+         "font_size": 17
+        }
+       ]
+      ],
+      "col_widths": [
+       3.67,
+       3.67,
+       3.67
+      ],
+      "font_size": 12,
+      "header_font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "0.95cm",
+      "first_col": false,
+      "vrules": [
+       2
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "Continuous Printing｜15°C｜1P/1s"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "17.7cm",
+      "13.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "計數",
+        "噴印",
+        "計數",
+        "噴印"
+       ],
+       [
+        {
+         "text": "00000007",
+         "tone": "sub"
+        },
+        {
+         "page": 115,
+         "strip": 9,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": [
+          "00055871",
+          "擦拭"
+         ],
+         "tone": "sub",
+         "color": "D7000F"
+        },
+        {
+         "page": 109,
+         "strip": 7,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": "00020029",
+         "tone": "sub"
+        },
+        {
+         "page": 113,
+         "strip": 7,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00080318",
+         "tone": "sub"
+        },
+        {
+         "page": 107,
+         "strip": 2,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": "00035191",
+         "tone": "sub"
+        },
+        {
+         "page": 112,
+         "strip": 9,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00110210",
+         "tone": "sub"
+        },
+        {
+         "page": 104,
+         "strip": 5,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": [
+          "00055821",
+          "擦拭前"
+         ],
+         "tone": "sub"
+        },
+        {
+         "page": 110,
+         "strip": 11,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00135900",
+         "tone": "sub"
+        },
+        {
+         "page": 101,
+         "strip": 5,
+         "part": "full",
+         "size": "count"
+        }
+       ]
+      ],
+      "col_widths": [
+       2.75,
+       6.1,
+       2.75,
+       6.1
+      ],
+      "font_size": 13,
+      "header_font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "3.15cm",
+      "first_col": false,
+      "vrules": [
+       2
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "3.9cm",
+      "11.01cm",
+      "4.72cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "Sigma plus"
+       ],
+       [
+        "機型",
+        "U2 Smart"
+       ],
+       [
+        "Fire Parameter",
+        "10, 0, 84, 0, 15, 4"
+       ],
+       [
+        "Cartridge",
+        "305SLV1"
+       ],
+       [
+        "Temperature",
+        "15°C"
+       ],
+       [
+        "噴印速度",
+        "1P/1s"
+       ],
+       [
+        "取樣的計數",
+        "00000007–00135900"
+       ]
+      ],
+      "header": 0,
+      "variant": "info",
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 11,
+      "row_height": "0.62cm",
+      "align": [
+       "left",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "8.87cm",
+      "11.01cm",
+      "2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "墨匣初始重量",
+        "噴印結束後的重量",
+        "消耗重量"
+       ],
+       [
+        "111.09",
+        "85.08",
+        {
+         "text": "26.01",
+         "tone": "key",
+         "font_size": 17
+        }
+       ]
+      ],
+      "col_widths": [
+       3.67,
+       3.67,
+       3.67
+      ],
+      "font_size": 12,
+      "header_font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "0.95cm",
+      "first_col": false,
+      "vrules": [
+       2
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "Continuous Printing｜15°C｜1P/3s"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "17.7cm",
+      "13.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "計數",
+        "噴印",
+        "計數",
+        "噴印"
+       ],
+       [
+        {
+         "text": "00000003",
+         "tone": "sub"
+        },
+        {
+         "page": 122,
+         "strip": 6,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": [
+          "00070311",
+          "擦拭"
+         ],
+         "tone": "sub",
+         "color": "D7000F"
+        },
+        {
+         "page": 119,
+         "strip": 7,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": "00025757",
+         "tone": "sub"
+        },
+        {
+         "page": 121,
+         "strip": 1,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00090108",
+         "tone": "sub"
+        },
+        {
+         "page": 118,
+         "strip": 1,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": "00043372",
+         "tone": "sub"
+        },
+        {
+         "page": 120,
+         "strip": 1,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00118518",
+         "tone": "sub"
+        },
+        {
+         "page": 117,
+         "strip": 3,
+         "part": "full",
+         "size": "count"
+        }
+       ],
+       [
+        {
+         "text": [
+          "00070285",
+          "擦拭前"
+         ],
+         "tone": "sub"
+        },
+        {
+         "page": 119,
+         "strip": 1,
+         "part": "full",
+         "size": "count"
+        },
+        {
+         "text": "00136362",
+         "tone": "sub"
+        },
+        {
+         "page": 116,
+         "strip": 5,
+         "part": "full",
+         "size": "count"
+        }
+       ]
+      ],
+      "col_widths": [
+       2.75,
+       6.1,
+       2.75,
+       6.1
+      ],
+      "font_size": 13,
+      "header_font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "3.15cm",
+      "first_col": false,
+      "vrules": [
+       2
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "3.9cm",
+      "11.01cm",
+      "6.04cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "Sigma plus"
+       ],
+       [
+        "機型",
+        "U2 Smart"
+       ],
+       [
+        "Fire Parameter",
+        "10, 0, 84, 0, 15, 4"
+       ],
+       [
+        "Cartridge",
+        "305SLV1"
+       ],
+       [
+        "Testing Date",
+        "2025.12.19"
+       ],
+       [
+        "Temperature",
+        "15°C"
+       ],
+       [
+        "Humidity",
+        "30%"
+       ],
+       [
+        "噴印速度",
+        "1P/3s"
+       ],
+       [
+        "取樣的計數",
+        "00000003–00136362"
+       ]
+      ],
+      "header": 0,
+      "variant": "info",
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 11,
+      "row_height": "0.62cm",
+      "align": [
+       "left",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "10.19cm",
+      "11.01cm",
+      "2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "墨匣初始重量",
+        "噴印結束後的重量",
+        "消耗重量"
+       ],
+       [
+        "111.48",
+        "84.78",
+        {
+         "text": "26.70",
+         "tone": "key",
+         "font_size": 17
+        }
+       ]
+      ],
+      "col_widths": [
+       3.67,
+       3.67,
+       3.67
+      ],
+      "font_size": 12,
+      "header_font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "0.95cm",
+      "first_col": false,
+      "vrules": [
+       2
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "測試總覽 (1/2)"
    },
    "extras": [
     {
@@ -3652,11 +5708,61 @@
         "70%",
         "2025.12.9",
         "12"
+       ]
+      ],
+      "col_widths": [
+       6.7,
+       3.6,
+       2.7,
+       4.7,
+       3.2,
+       2.5,
+       3.3,
+       2.5
+      ],
+      "font_size": 12,
+      "row_height": "0.84cm",
+      "vrules": [
+       2
+      ],
+      "hrules": [
+       2,
+       8,
+       10
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "測試總覽 (2/2)"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "29.2cm",
+      "13.6cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "測試項目",
+        "條件",
+        "機型",
+        "Fire Parameter",
+        "Temperature",
+        "Humidity",
+        "Testing Date",
+        "掃描頁"
        ],
        [
         {
          "text": "Continuous Printing",
-         "rowspan": 2
+         "rowspan": 9
         },
         "3P/1s",
         "U2 Smart",
@@ -3680,6 +5786,99 @@
          "tone": "muted"
         },
         "28–41"
+       ],
+       [
+        "1P/3s",
+        "U2 Smart",
+        "10, 0, 84, 0, 15, 4",
+        "35°C",
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        "42–45"
+       ],
+       [
+        "3P/1s",
+        "U2 Smart",
+        "10, 0, 84, 0, 15, 4",
+        "25°C",
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        "2025.12.15",
+        "46–60"
+       ],
+       [
+        "1P/1s",
+        "U2 Smart",
+        "10, 0, 84, 0, 15, 4",
+        "25°C",
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        "61–75"
+       ],
+       [
+        "1P/3s",
+        "U2 Smart",
+        "10, 0, 84, 0, 15, 4",
+        "25°C",
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        "2025.12.23",
+        "76–81"
+       ],
+       [
+        "3P/1s",
+        "U2 Smart",
+        "10, 0, 84, 0, 15, 4",
+        "15°C",
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        "82–100"
+       ],
+       [
+        "1P/1s",
+        "U2 Smart",
+        "10, 0, 84, 0, 15, 4",
+        "15°C",
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        "101–115"
+       ],
+       [
+        "1P/3s",
+        "U2 Smart",
+        "10, 0, 84, 0, 15, 4",
+        "15°C",
+        "30%",
+        "2025.12.19",
+        "116–122"
        ]
       ],
       "col_widths": [
@@ -3696,12 +5895,6 @@
       "row_height": "0.84cm",
       "vrules": [
        2
-      ],
-      "hrules": [
-       2,
-       8,
-       10,
-       11
       ]
      }
     }

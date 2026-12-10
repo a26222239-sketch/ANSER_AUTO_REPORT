@@ -57,6 +57,19 @@ def test_loose_box_shrinks_to_content(project):
     assert border_is_blank(job.root / record["file"])
 
 
+def test_box_crop_can_be_turned_upside_down(project):
+    # 倒著印、又和別的圖形疊在一起（沒被偵測到）的計數噴印：用千分座標切，再轉 180°
+    cfg, job = project
+    chart = region(job, 1, kind="drawing")
+    plain = make_crop(job, cfg, 1, box_norm=chart["norm"], snap=False, enhance="none")
+    turned = make_crop(job, cfg, 1, box_norm=chart["norm"], snap=False, enhance="none", flip=True)
+    assert turned["file"] != plain["file"] and turned["bbox"] == plain["bbox"]
+    a, b = read_image(job.root / plain["file"]), read_image(job.root / turned["file"])
+    assert np.array_equal(a[::-1, ::-1], b)
+    with pytest.raises(JobError):
+        make_crop(job, cfg, 1, region=chart["id"], flip=True)      # 區塊編號不能轉
+
+
 def test_tight_box_grows_to_include_cut_labels(project):
     cfg, job = project
     chart = region(job, 1, kind="drawing")
