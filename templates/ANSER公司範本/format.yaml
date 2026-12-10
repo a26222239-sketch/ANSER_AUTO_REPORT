@@ -192,7 +192,7 @@ rules:
   - '變差＝老化卡匣的 Decap Time 比原有的短；一樣或較長＝未變差。兩隻卡匣各自和原有比。結論頁的一格是同一個機型的全部老化時間、兩隻卡匣都未變差才寫「未變差」，有一個變差就寫「變差」。原有的 Decap 已經是 120 MIN 全部 OK 時（第一個案例的 X1），「未變差」只代表 120 MIN 以內沒有變差。'
   - '老化時間：紙本 Ink name 欄的「4m」「6m」…「12m」＝老化 4、6…12 個月；報告照紙本寫（4m、6m、7m、9m、12m）。'
   - 'Shelf life 的頁序與排法（頁序依 2026-12-10 看過第十四版後的指示，見下面）：放在測試項目的最後面——先一頁「Shelf Life｜Decap Time 比較」（第一列是原有（室溫），接著每個老化時間一列，最後兩列是「與原有比較」與「Shelf Life」（這個產品的 shelf life 幾個月，一個機型一格）；欄是各機型底下分 shelf life 1／2；Decap Time 用 "tone": "key"，比原有短的用 "ng"）；再依老化時間、一個機型一頁「Shelf Life｜<機型>｜<老化時間>」（同一個老化時間先 X1 再 U2 ProS）：兩隻卡匣並排的前段噴印與 Conclusion（版面和 Decap 的溫度頁相同），右側是表頭資訊、「卡匣｜Testing Date｜Temp.／Humidity」、「原有（室溫）／shelf life 1／shelf life 2」的 Decap Time 與「與原有比較」，有補充噴印時再加補充噴印表。'
-  - '結論頁加一列「Shelf Life｜室溫｜<老化時間範圍>」（第一個案例 4m–12m），放在結論表的最後一列：數值格兩行——第一行是這個產品的 shelf life「<N> 個月」（粗體加顏色），第二行是「未變差／變差｜Decap Time <老化卡匣的範圍>」（一般字；第一個案例 X1「12 個月／未變差｜Decap Time 120 MIN」、U2 ProS「12 個月／未變差｜Decap Time 30–120 MIN」）。（第二行原本是第一行，2026-12-10 看過第十四版後改成先寫幾個月）'
+  - '結論頁加一列「Shelf Life｜室溫｜<老化時間範圍>」（第一個案例 4m–12m），放在結論表的最後一列：只寫一個值——這個產品的 shelf life「<N> 個月」，一格跨所有機型的欄（粗體加顏色；第一個案例「12 個月」）。和原有比較的結果（未變差／變差）與老化卡匣的 Decap Time 寫在比較頁。（第十四版原本是每個機型一格寫「未變差／變差」與 Decap Time 範圍；2026-12-10 看過第十四版、第十五版後改成這樣）'
   - '測試總覽加入 Shelf Life（一個老化時間、一個機型一列；兩隻卡匣的日期與溫濕度用「／」連起來），分成三頁：(1/3) 表頭資訊與 OD／Decap／Working Frequency／Substrate、(2/3) 連續噴印、(3/3) Shelf Life（Shelf Life 放在最後，見下面 2026-12-10 的指示）。'
   - 'Shelf life 紙本沒有手寫機型時，依 Fire Parameter 判斷機型（第一個案例 PDF 第 6 頁：shelf life 2／6m 沒寫機型，參數是 X1 的「8.47V 1.9μs」→ X1）；Cartridge 寫得不清楚時照同一批其他頁的寫法（PDF 第 18 頁像「3.5SLV1」→ 305SLV1）。交付時說明做了這樣的認定。'
   - 'Shelf life 的補充噴印和 Decap 相同：Conclusion 照紙本圈選的寫；同一列另外印的、沒有標 re 的噴印當成補充噴印，放在該頁右下（「卡匣｜位置｜補充噴印（前段）｜直線判定」）。第一個案例 PDF 第 14 頁（X1／shelf life 2／9m）5 MIN：原位置的那一條像進紙偏了（直線判定 NG）、右邊另印一條（直線判定 OK），紙本圈 OK → Conclusion 寫 OK，右邊那一條當補充噴印。'
@@ -200,6 +200,8 @@ rules:
   # ---- 以下為使用者 2026-12-10 看過第十四版後的指示 ----
   - 'Shelf life 的測試結果要放在測試項目的最後面：內文是 OD → Decap → Working Frequency → Substrate → Continuous Printing → Shelf Life（比較頁＋各老化時間的明細頁）→ 測試總覽；結論表的 Shelf Life 那一列也放在最後（連續噴印之後），測試總覽的 Shelf Life 也放在最後一頁。'
   - '結論必須寫出這個產品的 shelf life 是幾個月（第一個案例：4m–12m 兩隻卡匣的 Decap 都沒有變差 → 12 個月）。'
+  # ---- 以下為使用者 2026-12-10 看過第十五版後的回覆 ----
+  - '這個產品的 shelf life 只寫一個值（不分機型）：結論表的 Shelf Life 列一格跨所有機型的欄，比較頁最後一列「Shelf Life」也是一格跨所有欄。'
 
 # 目前的排法（reports/20261209-001_OD與Decap測試/spec.json，第十二版。OD 與 Decap 的部分使用者看過後表示
 # 「目前先這樣」；Working Frequency 與 Substrate 是第五版加入的，使用者看過後指出「U2 S＝U2 Smart，不是 U2 ProS」
@@ -222,7 +224,7 @@ rules:
 #   → 結論（一張合併的表：表頭是墨水名稱，底下分兩欄 X1｜U2 ProS／U2 Smart；列依序是 OD 各解析度、
 #   Decap Time 高溫／室溫／低溫、Working Frequency、Substrate 的 3 sec／60 sec、Continuous Printing（一個噴印條件一列：
 #   條件欄寫「溫度／濕度｜速度」，數值格兩行——「最大計數 <號碼>」粗體加顏色、「墨匣消耗重量 <數值>」一般字）、
-#   Shelf Life（一列：「<N> 個月」粗體加顏色、「未變差｜Decap Time <範圍>」一般字）；
+#   Shelf Life（一列：這個產品的 shelf life「<N> 個月」，只寫一個值、跨所有機型的欄，粗體加顏色）；
 #   沒有做這項測試的寫「—」；表格下方不放附註；第十五版分兩頁：(1/2) OD～Substrate、(2/2) 連續噴印與 Shelf Life）
 #   → Resolution｜Optical Density（整條噴印＋C／M／Y／K 讀值＋最高值）
 #   → Decap Time｜結果總表 → Decap Time｜高溫／室溫／低溫（各一頁：兩個機型並排的前段噴印與 Conclusion，
@@ -235,7 +237,7 @@ rules:
 #   一頁 8 個圖形：「計數｜噴印」兩欄各 4 列，依計數由小到大、先左欄再右欄；有標註的號碼底下寫「擦拭」，
 #   它前一個寫「擦拭前」；右側是紙本手寫的資訊（含機型）、「墨匣初始重量｜噴印結束後的重量｜消耗重量」）
 #   → Shelf Life｜Decap Time 比較（列：原有（室溫）與各老化時間；欄：X1、U2 ProS 底下各分 shelf life 1／2；
-#   最後兩列「與原有比較」「Shelf Life」（幾個月））→ Shelf Life｜<機型>｜<老化時間>（依老化時間、同一個時間先 X1 再 U2 ProS：
+#   最後兩列「與原有比較」「Shelf Life」（幾個月，一格跨所有欄））→ Shelf Life｜<機型>｜<老化時間>（依老化時間、同一個時間先 X1 再 U2 ProS：
 #   兩隻卡匣並排的前段噴印與 Conclusion；右側是表頭資訊、「卡匣｜Testing Date｜Temp.／Humidity」、
 #   「｜Decap Time｜與原有比較」（原有（室溫）、shelf life 1、shelf life 2），有補充噴印時再加補充噴印表）
 #   → 測試總覽 (1/3) 表頭資訊與 OD／Decap／Working Frequency／Substrate、(2/3) 連續噴印（一個噴印條件一列）、
@@ -375,7 +377,9 @@ rules:
 # 第十五版（使用者 2026-12-10 看過第十四版後：Shelf life 放在最後、結論寫 shelf life 幾個月）的提案：
 #  51. 「這個產品的 shelf life 幾個月」的算法：從最短的老化時間連續算起，兩隻卡匣的 Decap 都沒有變差的最長老化時間
 #      （「4m」＝4 個月）；全部沒有變差就寫測到的最長老化時間（第一個案例 12 個月，不寫「≥」，和 Decap Time 的寫法一致）。
-#      一個機型一格（第一個案例 X1、U2 ProS 都是 12 個月）。最短的老化時間就變差、或變差之後更長的老化時間又沒有變差時，
-#      還沒遇到——make_spec.py 的 sl_months 會停下來，先問使用者怎麼寫
+#      最短的老化時間就變差、或變差之後更長的老化時間又沒有變差時，還沒遇到——make_spec.py 的 sl_months 會停下來，
+#      先問使用者怎麼寫。（使用者看過第十五版後回覆「只寫一個值」，寫進 rules：不分機型，只寫一個值。
+#      各機型的值不同時取較短的那一個——提問時舉的例子，第一個案例兩個機型都是 12 個月，還沒遇到不同的情況）
 #  52. 結論 (2/2) 放連續噴印 9 列＋Shelf Life 一列，兩行數值格的字級從 14／11 縮成 13／10（提案第 41 項的再縮小）才放得進一頁；
+#      （第十六版 Shelf Life 列改成只寫一個值、單行，連續噴印仍是 13／10）；
 #      Shelf Life 的條件欄維持「室溫｜4m–12m」，比較頁的最後一列「Shelf Life」也寫幾個月

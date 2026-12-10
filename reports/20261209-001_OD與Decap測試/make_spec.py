@@ -349,16 +349,19 @@ assert not any(sl_worse(t) for t in SHELF)             # 和原有的（X1 120 M
 
 
 def sl_months(model):
-    """這個產品的 shelf life（使用者 2026-12-10：結論必須寫 shelf life 幾個月）。
-    ＝從最短的老化時間連續算起，兩支卡匣的 Decap 都沒有變差的最長老化時間（「4m」＝老化 4 個月）。"""
+    """一個機型的 shelf life（月）＝從最短的老化時間連續算起，兩支卡匣的 Decap 都沒有變差的最長老化時間
+    （「4m」＝老化 4 個月）。"""
     kept = [not any(sl_worse(sl_test(age, model, cart)) for cart in SL_CARTS) for age in SL_AGES]
     n = kept.index(False) if False in kept else len(kept)
     assert n > 0, f"{model} 最短的老化時間就變差：shelf life 怎麼寫先問使用者"
     assert not any(kept[n:]), f"{model} 變差之後、更長的老化時間又沒有變差：shelf life 怎麼寫先問使用者"
-    return f"{int(SL_AGES[n - 1].rstrip('m'))} 個月"
+    return int(SL_AGES[n - 1].rstrip("m"))
 
 
-assert [sl_months(m) for m in MODELS] == ["12 個月", "12 個月"]   # 4m–12m 都沒有變差 → 測到的最長老化時間
+# 這個產品的 shelf life：結論必須寫幾個月（使用者 2026-12-10），而且只寫一個值（使用者 2026-12-10）
+# ——各機型的值取較短的那一個（提案；第一個案例兩個機型都是 12 個月，還沒遇到不同的情況）
+assert [sl_months(m) for m in MODELS] == [12, 12]       # 4m–12m 都沒有變差 → 測到的最長老化時間
+SL_SHELF_LIFE = f"{min(sl_months(m) for m in MODELS)} 個月"
 
 
 def short_dates(dates):
@@ -483,18 +486,7 @@ for i, cond in enumerate(DECAP):
     summary.append(row + values({m: decap_time(cond[m]["result"]) for m in MODELS}))
 
 
-CP_FONT = (13, 10)           # 結論表裡兩行的數值格（連續噴印、Shelf Life）：第一行／第二行的字級
-
-
-def sl_summary(model):
-    """Shelf Life 的結論：第一行是這個產品的 shelf life（幾個月，粗體加顏色；使用者 2026-12-10）；
-    第二行是和原有比較的結果（有一個變差就寫「變差」）與老化卡匣的 Decap Time 範圍。"""
-    tests = [t for t in SHELF if t["model"] == model]
-    found = sorted({sl_time(t) for t in tests}, key=TIMES.index)
-    span = found[0] if len(found) == 1 else f"{found[0].replace(' MIN', '')}–{found[-1]}"
-    verdict = "變差" if any(sl_worse(t) for t in tests) else "未變差"
-    return {"text": [{"text": sl_months(model), "tone": "key", "font_size": CP_FONT[0]},
-                     {"text": f"{verdict}｜Decap Time {span}", "font_size": CP_FONT[1]}]}
+CP_FONT = (13, 10)           # 結論表裡連續噴印兩行的數值格：第一行／第二行的字級
 
 
 summary.append([{"text": "Working Frequency"}, {"text": f"{FREQS[0]}–{FREQS[-1]}", "tone": "sub"}]
@@ -523,8 +515,9 @@ for i, label in enumerate(cp_labels):
     found = {test["model"]: cp_result(test) for test in CP_TESTS if cp_condition(test) == label}
     cp_summary.append(row + [{"text": label, "tone": "sub"}] + values(found))
 # Shelf Life 放在測試項目的最後面（使用者 2026-12-10），比較的基準是上面 Decap Time 的室溫那一列
-sl_summary_row = ([{"text": "Shelf Life"}, {"text": f"{SL_BASE}｜{SL_AGES[0]}–{SL_AGES[-1]}", "tone": "sub"}]
-                  + values({m: sl_summary(m) for m in MODELS}))
+# 只寫一個值：這個產品的 shelf life，跨所有機型的欄（使用者 2026-12-10）
+sl_summary_row = [{"text": "Shelf Life"}, {"text": f"{SL_BASE}｜{SL_AGES[0]}–{SL_AGES[-1]}", "tone": "sub"},
+                  dict(key(SL_SHELF_LIFE, 17), colspan=len(COLUMNS))]
 tail = cp_summary + [sl_summary_row]
 od_end = 2 + len(OD_GROUPS)
 decap_end = od_end + len(DECAP)
@@ -670,8 +663,8 @@ for model in MODELS:
         worse = any(sl_worse(sl_test(age, model, cart)) for age in SL_AGES)
         verdict_row.append({"text": "變差" if worse else "未變差", "tone": "ng" if worse else "ok"})
 sl_rows.append(verdict_row)
-# 最後一列：這個產品的 shelf life（幾個月；使用者 2026-12-10），一個機型一格
-sl_rows.append([{"text": "Shelf Life", "tone": "sub"}] + [dict(key(sl_months(m), 16), colspan=2) for m in MODELS])
+# 最後一列：這個產品的 shelf life（幾個月，只寫一個值；使用者 2026-12-10）
+sl_rows.append([{"text": "Shelf Life", "tone": "sub"}, dict(key(SL_SHELF_LIFE, 16), colspan=len(MODELS) * len(SL_CARTS))])
 # Shelf Life 放在測試項目的最後面（連續噴印之後、測試總覽之前；使用者 2026-12-10）
 sl_slides = []
 sl_slides.append({"type": "表格頁", "fields": {"標題": "Shelf Life｜Decap Time 比較"}, "extras": [

@@ -476,30 +476,10 @@
          "tone": "sub"
         },
         {
-         "text": [
-          {
-           "text": "12 個月",
-           "tone": "key",
-           "font_size": 13
-          },
-          {
-           "text": "未變差｜Decap Time 120 MIN",
-           "font_size": 10
-          }
-         ]
-        },
-        {
-         "text": [
-          {
-           "text": "12 個月",
-           "tone": "key",
-           "font_size": 13
-          },
-          {
-           "text": "未變差｜Decap Time 30–120 MIN",
-           "font_size": 10
-          }
-         ]
+         "text": "12 個月",
+         "tone": "key",
+         "font_size": 17,
+         "colspan": 2
         }
        ]
       ],
@@ -5780,13 +5760,7 @@
          "text": "12 個月",
          "tone": "key",
          "font_size": 16,
-         "colspan": 2
-        },
-        {
-         "text": "12 個月",
-         "tone": "key",
-         "font_size": 16,
-         "colspan": 2
+         "colspan": 4
         }
        ]
       ],
