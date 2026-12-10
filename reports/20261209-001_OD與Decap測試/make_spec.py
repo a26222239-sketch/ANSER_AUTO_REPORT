@@ -63,7 +63,7 @@ PANEL_X, PANEL_W = "20.25cm", "11.01cm"
 # （shelf life 1、2），老化 4m、6m、7m、9m、12m（照紙本寫），每個老化各測 X1 與 U2 ProS。
 # 表頭和原有的 Decap 相同：Cartridge 305SLV1、Ink batch 2025.11.24、Technician Benson；X1「8.47 V／1.9 μs」、
 # U2 ProS「12 . 0 . 84 . 0 . 15 . 4」；溫度 18.5–21.5°C、濕度 64–73%（都是室溫）。
-# 比較的基準（提案）：原有的 Decap Time｜室溫 20.5°C／62%（同一個機型）——老化後的 Decap Time 比原有的短＝變差。
+# 比較的基準（使用者 2026-12-10 確認）：原有的 Decap Time｜室溫 20.5°C／62%（同一個機型）——老化後的 Decap Time 比原有的短＝變差。
 # 掃描頁 134 沒有手寫機型：Fire Parameter 是 X1 的「8.47 V／1.9 μs」，排在 6m 的 X1 shelf life 2 → 當成 X1。
 # 掃描頁 146 的 Cartridge 寫得像「3.5SLV1」（中間的 0 很小）→ 305SLV1。
 # 掃描頁 142（9m X1 shelf life 2）的 5 MIN 那一列有兩條噴印：S3 在原位（直線區第 1 條是兩條疊在一起，
@@ -98,7 +98,7 @@ SHELF = [{"age": a, "model": m, "cart": SL_CARTS[c - 1], "page": pg, "date": d, 
          for a, m, c, pg, d, t, h, r in SHELF]
 SL_STRIPS = {142: [1, 2, 3, 5, 6, 7, 8, 9, 10]}          # 各 Testing Time 用第幾條噴印（142 頁的 S4 是補充噴印）
 SL_EXTRA = {142: [("5 MIN 右側", 4, "OK")]}               # 補充噴印：(位置, 第幾條, 直線判定)
-SL_BASE = "室溫"                                          # 比較的基準：原有的 Decap｜室溫（提案）
+SL_BASE = "室溫"                                          # 比較的基準：原有的 Decap｜室溫（使用者確認）
 assert len(SHELF) == 20 and len({(t["age"], t["model"], t["cart"]) for t in SHELF}) == 20
 assert all(len(t["result"]) == 9 for t in SHELF)
 
@@ -423,7 +423,7 @@ for i, age in enumerate(SL_AGES):
                                     "、".join(str(t["page"]) for t in tests)])
 decap_rows = rows[:2 + 2 * len(DECAP)]          # 表頭、OD、Decap
 other_rows = rows[len(decap_rows):]             # Working Frequency、Substrate
-# 測試總覽分三頁（提案）：(1/3) 表頭資訊、OD、Decap；(2/3) Shelf Life、Working Frequency、Substrate；(3/3) 連續噴印
+# 測試總覽分三頁（使用者 2026-12-10 確認）：(1/3) 表頭資訊、OD、Decap；(2/3) Shelf Life、Working Frequency、Substrate；(3/3) 連續噴印
 OVERVIEW_COLS_2 = {**OVERVIEW_COLS, "col_widths": [4.4, 3.5, 2.5, 4.2, 4.0, 3.0, 4.5, 3.1]}
 overviews = [
     {"type": "表格頁", "fields": {"標題": "測試總覽 (1/3)"}, "extras": [
@@ -471,7 +471,7 @@ for i, cond in enumerate(DECAP):
 
 
 def sl_summary(model):
-    """Shelf Life 的結論（提案）：所有老化、兩支卡匣和原有的比較——有一個變差就寫「變差」；第二行寫 Decap Time 的範圍。"""
+    """Shelf Life 的結論（使用者 2026-12-10 確認）：所有老化、兩支卡匣和原有的比較——有一個變差就寫「變差」；第二行寫 Decap Time 的範圍。"""
     tests = [t for t in SHELF if t["model"] == model]
     found = sorted({sl_time(t) for t in tests}, key=TIMES.index)
     span = found[0] if len(found) == 1 else f"{found[0].replace(' MIN', '')}–{found[-1]}"
