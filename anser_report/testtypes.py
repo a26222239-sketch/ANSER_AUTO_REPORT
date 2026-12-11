@@ -154,8 +154,8 @@ def _items(c: Criteria) -> dict[str, Item]:
         )),
         Item("wf", "Working Frequency", (
             f"每個頻率手寫 {len(c.wf_columns)} 個等級，依序是：{'｜'.join(c.wf_columns)}",
-            "每一條旁邊手寫的數字是頻率的 K 數（3＝3K）；等級分兩邊寫時，左邊三個字母＝ABC｜2 行 ABC｜4 行 ABC，"
-            "右邊一個字母＝QR code＋一維碼（使用者 2026-12-11 確認）",
+            "每一條旁邊手寫的數字是頻率的 K 數（3＝3K）；紙本沒有寫頻率時數噴印圖形，10 個就代表 3K–12K；"
+            "等級分兩邊寫時，左邊三個字母＝ABC｜2 行 ABC｜4 行 ABC，右邊一個字母＝QR code＋一維碼（使用者 2026-12-11）",
             f"等級：{grades}（照紙本寫，不自己看圖評等級）",
             f"Working Frequency＝{c.wf_columns[c.wf_judge]}達 {c.wf_pass[-1]} 以上的最高頻率；不寫各頻率的判定欄",
         ) + (() if not c.wf_inch else (
