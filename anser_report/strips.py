@@ -80,6 +80,7 @@ LINE_STATES = {"complete": "完整", "faint": "偏淡", "broken": "缺失或斷�
 CONTENT_GAP = 0.22      # 圖形內部各元素之間的空白不會超過這個寬度；比這寬＝這條噴印結束（旁邊是手寫字）
 CONTENT_MIN = 2.5       # 整條至少這麼長（不然只是剛好挨著別的東西的實心區塊）
 CONTENT_TOL = 0.12      # 同頁的圖文噴印，左右端的相對位置相差在這以內算一致
+CONTENT_SHORT = 0.96    # 實心區塊比同頁其他條矮超過這個比例＝這一條的上緣或下緣被紙邊切掉了（貼著紙邊印的第一條）
 HAND_SATURATION = 60    # 手寫字（藍筆、紅筆）的彩度門檻（最大通道 − 最小通道）；印出來的黑墨遠低於這個值
 
 _ALIASES = {
@@ -837,10 +838,15 @@ def _regularize_contents(strips: Sequence[Strip], width: int, height: int, pad: 
     for strip in strips:
         solid, bh, extent = strip.solid, strip.solid.h, strip.extent
         margin = max(3, int(round(pad * bh)))
+        # 相對位置以實心區塊的高度為單位。貼著紙邊印、上緣或下緣被紙邊切掉的那一條，實心區塊比較矮——用它自己的高度
+        # 當單位，左右端會被算得比實際窄（第一個一吋案例第 26、27 頁的 6K）：改用同頁其他條的高度當單位。
+        heights = [other.solid.h for other in strips if other is not strip]
+        typical = float(np.median(heights)) if heights else float(bh)
+        bh = typical if bh < CONTENT_SHORT * typical else float(bh)
         use: dict[str, float] = {}
         notes: list[str] = []
         for key, side in sides.items():
-            own = strip.rel[key]
+            own = strip.rel[key] * solid.h / bh
             peers = [other.rel[key] for other in strips if other is not strip]
             use[key] = own
             if not peers or any(abs(value - own) <= CONTENT_TOL for value in peers):

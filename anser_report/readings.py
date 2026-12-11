@@ -215,14 +215,29 @@ def normalize(raw: Any) -> dict[str, Any]:
         tests = []
         for test in wf["tests"]:
             _need(test, "wf｜tests", "model", "page", "grades")
-            where = f"wf｜{test['model']}"
+            where = f"wf｜{test['model']}｜第 {test['page']} 頁"
             letters = "".join(grade for grade, _, _ in crit.wf_grades)
-            grades = [text(g, where, f"[{letters}]{{{len(crit.wf_columns)}}}",
-                           f"每個頻率 {len(crit.wf_columns)} 個等級（{'｜'.join(crit.wf_columns)}），寫成 AABC")
+            # 一吋速度噴印（一吋的類型加測的圖形：只有 QR code 與一維碼）有自己的等級欄
+            inch = bool(test.get("print"))
+            if inch and text(test["print"], where) != "一吋":
+                _fail(where, f"print 只能寫「一吋」（{testtypes.WF_INCH}，一吋的類型加測的圖形）；一般的圖形不寫 print")
+            if inch and not crit.wf_inch:
+                _fail(where, f"{ttype.name}的 Working Frequency 沒有加測{testtypes.WF_INCH}：先問使用者這張紙本是什麼測試")
+            columns = crit.wf_inch if inch else crit.wf_columns
+            own = [text(f, where, r"\d+K", "頻率寫成 3K、12K") for f in test["freqs"]] if test.get("freqs") else freqs
+            # 「-」＝紙本上這個等級沒有寫（照紙本留空，不自己補）
+            grades = [text(g, where, f"[{letters}-]{{{len(columns)}}}",
+                           f"每個頻率 {len(columns)} 個等級（{'｜'.join(columns)}），寫成 {'AABC'[:len(columns)]}；"
+                           "紙本沒有寫的等級寫「-」")
                       for g in test["grades"]]
-            if len(grades) != len(freqs):
-                _fail(where, f"等級有 {len(grades)} 組，頻率有 {len(freqs)} 個：要一個頻率一組")
-            tests.append({"model": model(test["model"], where), "page": int(test["page"]), "grades": grades})
+            if len(grades) != len(own):
+                _fail(where, f"等級有 {len(grades)} 組，頻率有 {len(own)} 個：要一個頻率一組")
+            tests.append({"model": model(test["model"], where), "page": int(test["page"]), "grades": grades,
+                          # 這一張自己寫的（沒寫就省略）：頻率和 wf.freqs 不一樣時的頻率、日期、卡匣、噴印參數
+                          **({"freqs": own} if test.get("freqs") else {}),
+                          **({"inch": True} if inch else {}),
+                          **({"date": date(test["date"], where)} if test.get("date") else {}),
+                          **{key: text(test[key], f"{where}｜{key}") for key in ("cartridge", "fire") if test.get(key)}})
         out["wf"] = {"freqs": freqs, "tests": tests}
 
     # ---- Substrate ----

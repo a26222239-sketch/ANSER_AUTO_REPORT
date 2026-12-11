@@ -42,15 +42,23 @@ def test_there_is_no_default_type(written, message):
 
 
 def test_the_four_types_differ_only_where_the_user_said():
-    """使用者 2026-12-10 的說明：一吋＝連續噴印改大字；水性＝不測附著力、改測乾燥時間；其餘都相同。"""
+    """使用者 2026-12-10 的說明：一吋＝連續噴印改大字；水性＝不測附著力、改測乾燥時間；其餘都相同。
+    2026-12-11 補充：一吋卡匣測試的 Working Frequency 會加測一吋的速度噴印。"""
     half, one, water, water_one = (T.get(name) for name in (T.SOLVENT_HALF, T.SOLVENT_ONE, T.WATER_HALF, T.WATER_ONE))
-    large = dataclasses.replace(half.criteria, cp_text="large", cp_per_slide=6, cp_limit=12)      # 大字：每頁 6 個、最多 12 個
+    large = dataclasses.replace(half.criteria, cp_text="large", cp_per_slide=6, cp_limit=12,      # 大字：每頁 6 個、最多 12 個
+                                wf_inch=("QR code＋一維碼",))                                     # 加測一吋速度噴印：一個等級
     assert one.criteria == large and one.keys == half.keys
     assert water.criteria == half.criteria and water_one.criteria == large
     assert water.keys == water_one.keys == ("od", "decap", "wf", "dry", "cp", "shelf_life")       # 乾燥時間取代 Substrate
     assert water.criteria.dry_papers == ("銅板紙", "牛皮紙")
-    for key in ("od", "decap", "wf", "shelf_life"):                   # 其餘項目的判斷標準一字不差
+    for key in ("od", "decap", "shelf_life"):                         # 其餘項目的判斷標準一字不差
         assert one.item(key) == water.item(key) == water_one.item(key) == half.item(key)
+    # Working Frequency：半吋的兩個類型一樣；一吋的兩個類型多了加測一吋速度噴印，其餘一字不差
+    assert water.item("wf") == half.item("wf") and water_one.item("wf") == one.item("wf")
+    assert not half.criteria.wf_inch and not water.criteria.wf_inch
+    base, extra = half.item("wf").standards, one.item("wf").standards
+    assert extra[:len(base)] == base and T.WF_INCH in "".join(extra[len(base):])
+    assert T.WF_INCH in one.differs and T.WF_INCH in water_one.differs
     assert water.item("cp") == half.item("cp") and water_one.item("cp") == one.item("cp")
     # 還沒有收到過紙本的部分標成待確認：只剩水性的乾燥時間（大字的連續噴印 2026-12-11 收到紙本、已經做得出來）
     assert not half.pending and half.tried and not one.pending

@@ -457,6 +457,25 @@ def test_black_handwriting_touching_a_content_strip_is_cut_off():
     assert not found[0].notes and not found[2].notes
 
 
+def test_content_strip_cut_by_the_paper_edge_keeps_its_ends():
+    """貼著紙邊印的第一條，上緣被紙邊切掉（實心區塊比較矮）：左右端仍然照實際的位置，不會被算窄。
+
+    第一個一吋案例（DP-3K-2 的 Working Frequency）第 26、27 頁的 6K 就是這樣。
+    """
+    from PIL import Image
+
+    page = Image.new("RGB", (1500, 700), (255, 255, 255))
+    truth = [draw_content_strip(page, 300, 100 + 180 * n, seed=n) for n in range(3)]
+    whole = st.find_strips(np.asarray(page), dpi=200.0)
+    top = truth[0]["full"][1] + 20                                  # 紙邊切在第一條的上面五分之一
+    strips = st.find_strips(np.asarray(page.crop((0, top, 1500, 700))), dpi=200.0)
+    assert len(strips) == len(whole) == 3 and {s.kind for s in strips} == {"content"}
+    assert strips[0].solid.h < 0.9 * strips[1].solid.h              # 第一條的實心區塊被切矮了
+    for a, b in zip(strips, whole):
+        assert abs(a.full.x0 - b.full.x0) <= 3 and abs(a.full.x1 - b.full.x1) <= 3
+    assert not strips[0].notes                                       # 左右端和其他條一致：不必調整
+
+
 def test_blue_handwriting_touching_a_content_strip_is_left_out():
     """藍筆寫的字緊貼著圖形：靠顏色排除，不必靠其他條（只有一條時也一樣）。"""
     from PIL import Image, ImageDraw

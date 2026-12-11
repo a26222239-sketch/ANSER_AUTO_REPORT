@@ -46,6 +46,9 @@ IMAGE_SIZES = {"decap_front": ["3.9cm", "1.18cm"], "od_full": ["14.4cm", "1.35cm
                "wf_full": ["7.1cm", "1.0cm"], "count": ["5.4cm", "2.7cm"]}
 
 
+WF_INCH_SIZE = ["5.25cm", "1.35cm"]     # 一吋速度噴印（QR code＋實心區塊＋一維碼）的固定尺寸（第一個案例的長寬比 3.89）
+
+
 class ComposeError(JobError):
     """讀數對不上、或遇到排法還沒有定義的情況（訊息會直接印給操作的人看）。"""
 
@@ -107,6 +110,9 @@ class Composer:
 
     這是**溶劑半吋墨匣測試**的排法；判斷標準的數值從 ``self.c``（測試類型的 criteria）拿。
     """
+
+    WF_INCH_ROW = "1.55cm"      # 一吋速度噴印那一頁的列高（圖形 1.35 cm 高，上下各留 0.1 cm）
+    WF_INCH_ROWS = 8            # 一頁放得下的頻率數（第一個案例 5K–12K）
 
     def __init__(self, readings: dict[str, Any], test_type: testtypes.TestType | None = None):
         self.r = r = readings
@@ -188,12 +194,77 @@ class Composer:
 
         用第幾個等級、哪些等級算達標，是測試類型的判斷標準（``wf_judge``、``wf_pass``）。
         """
-        freqs = self.wf["freqs"]
-        passed = [i for i, grades in enumerate(test["grades"]) if grades[self.c.wf_judge] in self.c.wf_pass]
-        _require(passed == list(range(len(passed))),
-                 f"Working Frequency｜{test['model']}：有頻率沒達標、更高的頻率又達標"
+        freqs, judge, name = self.wf_freqs(test), self.wf_judge(test), self.wf_name(test)
+        marks = [grades[judge] for grades in test["grades"]]
+        passed = [i for i, mark in enumerate(marks) if mark in self.c.wf_pass]
+        failed = [i for i, mark in enumerate(marks) if mark != "-" and mark not in self.c.wf_pass]
+        _require(not passed or not failed or passed[-1] < failed[0],
+                 f"Working Frequency｜{name}：有頻率沒達標、更高的頻率又達標"
                  f"（達標：{'、'.join(freqs[i] for i in passed)}）——怎麼寫先問使用者")
+        # 「-」＝紙本上沒有寫等級：不算達標，也不算沒達標（第一個一吋案例只在較高的頻率寫等級）。
+        # 判定的等級一個都沒寫、或最高的達標頻率上面還有沒寫等級的頻率時，分不出最高頻率——停下來。
+        _require(passed or failed, f"Working Frequency｜{name}：紙本上沒有任何一個頻率寫了"
+                                   f"「{self.wf_columns(test)[judge]}」的等級——先問使用者")
+        _require(not passed or "-" not in marks[passed[-1] + 1:],
+                 f"Working Frequency｜{name}：達標的最高頻率（{freqs[passed[-1]] if passed else ''}）上面"
+                 "還有沒有寫等級的頻率，分不出最高頻率——先問使用者")
         return freqs[passed[-1]] if passed else "—"
+
+    def wf_freqs(self, test: dict[str, Any]) -> list[str]:
+        """這一張紙本測的頻率（自己寫的，否則是 ``wf.freqs``）。"""
+        return test.get("freqs") or self.wf["freqs"]
+
+    def wf_columns(self, test: dict[str, Any]) -> tuple[str, ...]:
+        """每個頻率的等級欄：一般的圖形 4 個；一吋速度噴印（只有 QR code 與一維碼）是這個類型的 ``wf_inch``。"""
+        return self.c.wf_inch if test.get("inch") else self.c.wf_columns
+
+    def wf_judge(self, test: dict[str, Any]) -> int:
+        return self.c.wf_inch_judge if test.get("inch") else self.c.wf_judge
+
+    def wf_tag(self, test: dict[str, Any]) -> str:
+        """同一個機型、同一種圖形有好幾張紙本時，依收到紙本的順序編號（#1、#2…）；只有一張的不編號。"""
+        def kind(t: dict[str, Any]) -> tuple[str, bool]:
+            return t["model"], bool(t.get("inch"))
+
+        same = [t for t in self.wf["tests"] if kind(t) == kind(test)]
+        return f"#{next(i for i, t in enumerate(same, start=1) if t is test)}" if len(same) > 1 else ""
+
+    def wf_name(self, test: dict[str, Any]) -> str:
+        """這一張紙本的名稱：機型（｜一吋速度噴印）（｜#編號）。"""
+        return "｜".join(part for part in (test["model"], testtypes.WF_INCH if test.get("inch") else "",
+                                          self.wf_tag(test)) if part)
+
+    def wf_range(self, test: dict[str, Any]) -> str:
+        freqs = self.wf_freqs(test)
+        return f"{freqs[0]}–{freqs[-1]}"
+
+    def wf_fire(self, test: dict[str, Any]) -> str:
+        """這一張自己寫的噴印參數（和 models 的不一樣時），否則是機型的參數。"""
+        if not test.get("fire"):
+            return self.fire[test["model"]]
+        return fire_text(test["model"], test["fire"], self.c.comma_params)
+
+    def wf_summary(self) -> list[tuple[str, dict[str, str]]]:
+        """結論表的 Working Frequency：一般的圖形一列，有加測一吋速度噴印時另外一列；一個機型一個值。
+
+        同一個機型有好幾張紙本時各張的結果要一樣、同一列各張測的頻率範圍也要一樣——不一樣時怎麼寫先問使用者。
+        """
+        rows: list[tuple[str, dict[str, str]]] = []
+        for inch in (False, True):
+            tests = [t for t in self.wf["tests"] if bool(t.get("inch")) == inch]
+            if not tests:
+                continue
+            values: dict[str, str] = {}
+            for test in tests:
+                value = self.working_frequency(test)
+                _require(values.setdefault(test["model"], value) == value,
+                         f"Working Frequency｜{test['model']}：好幾張紙本的結果不一樣"
+                         f"（{values[test['model']]}、{value}）——結論怎麼寫先問使用者")
+            ranges = list(dict.fromkeys(self.wf_range(test) for test in tests))
+            _require(len(ranges) == 1, f"Working Frequency：各張紙本測的頻率範圍不一樣（{'、'.join(ranges)}）"
+                                       "——結論怎麼寫先問使用者")
+            rows.append((f"{testtypes.WF_INCH}｜{ranges[0]}" if inch else ranges[0], values))
+        return rows
 
     # ---------------------------------------------------------- Substrate
     def adhesion(self, column: str) -> str:
@@ -375,6 +446,7 @@ class Composer:
         days = [self.od["date"]] if self.od and self.od["date"] else []
         days += [self.sub["date"]] if self.sub and self.sub["date"] else []
         days += [cond["date"] for cond in self.decap if cond["date"]]
+        days += [test["date"] for test in (self.wf or {}).get("tests", []) if test.get("date")]
         days += [test["date"] for test in self.cp if test["date"]]
         days += [test["date"] for test in (self.shelf or {}).get("tests", [])]
         return days
@@ -399,7 +471,7 @@ class Composer:
                 out[f"Decap Time｜{cond['label']}｜{model}"] = self.dt(cond["tests"][model]["result"])
         if self.wf:
             for test in self.wf["tests"]:
-                out[f"Working Frequency｜{test['model']}"] = self.working_frequency(test)
+                out[f"Working Frequency｜{self.wf_name(test)}"] = self.working_frequency(test)
         if self.sub:
             for column in self.c.substrate_columns:
                 out[f"Substrate｜{column}"] = self.adhesion(column)
@@ -451,9 +523,12 @@ class Composer:
                 rows.append(row + self.values({m: self.dt(cond["tests"][m]["result"]) for m in self.models}))
             groups.append(rows)
         if self.wf:
-            freqs = self.wf["freqs"]
-            groups.append([[{"text": "Working Frequency"}, {"text": f"{freqs[0]}–{freqs[-1]}", "tone": "sub"}]
-                           + self.values({test["model"]: self.working_frequency(test) for test in self.wf["tests"]})])
+            wf_rows = self.wf_summary()
+            groups.append([
+                ([{"text": "Working Frequency", **({"rowspan": len(wf_rows)} if len(wf_rows) > 1 else {})}]
+                 if i == 0 else [])
+                + [{"text": label, "tone": "sub"}] + self.values(values)
+                for i, (label, values) in enumerate(wf_rows)])
         if self.sub:
             groups.append([
                 ([{"text": "Substrate", "rowspan": len(self.c.substrate_columns)}] if i == 0 else [])
@@ -724,28 +799,43 @@ class Composer:
     def wf_slides(self) -> list[dict[str, Any]]:
         if not self.wf:
             return []
-        freqs = self.wf["freqs"]
-        columns, grade_text = self.c.wf_columns, self.c.wf_grades
-        _require(len(columns) == 4, f"Working Frequency 的版面目前只定義了 4 個等級欄（這個類型有 {len(columns)} 個）："
-                                    "先向使用者提案版面")
+        grade_text = self.c.wf_grades
+        _require(len(self.c.wf_columns) == 4,
+                 f"Working Frequency 的版面目前只定義了 4 個等級欄（這個類型有 {len(self.c.wf_columns)} 個）："
+                 "先向使用者提案版面")
         slides = []
         for test in self.wf["tests"]:
+            freqs, columns, inch = self.wf_freqs(test), self.wf_columns(test), bool(test.get("inch"))
+            _require(not inch or len(columns) == 1,
+                     f"{testtypes.WF_INCH}的版面目前只定義了 1 個等級欄（這個類型有 {len(columns)} 個）：先向使用者提案版面")
+            # 一吋速度噴印的圖形比較高：列高與圖形尺寸另外定；一頁放得下的頻率數有限
+            size, height, widths = (("wf_inch", self.WF_INCH_ROW, [2.5, 7.5, 7.7]) if inch
+                                    else ("wf_full", "1.2cm", [2.5, 7.5, 1.75, 1.75, 1.75, 2.45]))
+            _require(not inch or len(freqs) <= self.WF_INCH_ROWS,
+                     f"{testtypes.WF_INCH}一頁最多放 {self.WF_INCH_ROWS} 個頻率（這一張有 {len(freqs)} 個）：先向使用者提案版面")
             # 只寫出最高頻率，不寫各頻率的判定欄（使用者 2026-12-09）
             rows: list[Any] = [
                 [{"text": "Frequency", "rowspan": 2}, {"text": "噴印", "rowspan": 2},
                  {"text": "等級", "colspan": len(columns)}],
-                [two_lines(column) for column in columns],
+                [column if inch else two_lines(column) for column in columns],      # 一吋只有一欄，夠寬，不必拆成兩行
             ]
             for n, (freq, grades) in enumerate(zip(freqs, test["grades"]), start=1):
-                rows.append([freq, {"page": test["page"], "strip": n, "part": "full", "size": "wf_full"}] + list(grades))
-            info = [["Ink name", self.ink], ["機型", test["model"]], ["Fire Parameter", self.fire[test["model"]]],
-                    ["Frequency", f"{freqs[0]}–{freqs[-1]}"]]
+                # 紙本沒有寫的等級（「-」）照紙本留空：報告上寫「—」
+                rows.append([freq, {"page": test["page"], "strip": n, "part": "full", "size": size}]
+                            + ["—" if grade == "-" else grade for grade in grades])
+            info = [["Ink name", self.ink], ["機型", test["model"]], ["Fire Parameter", self.wf_fire(test)]]
+            if test.get("cartridge"):                               # 紙本沒有寫的不寫
+                info.append(["Cartridge", test["cartridge"]])
+            if test.get("date"):
+                info.append(["Testing Date", test["date"]])
+            info.append(["Frequency", self.wf_range(test)])
+            info_h = "3cm" if len(info) <= 4 else f"{len(info) * 0.66 + 0.1:.2f}cm"      # 紙本寫的項目多時跟著加高
             extras = [
                 {"box": ["2.05cm", "3.9cm", "17.7cm", "13.8cm"],
-                 "table": {"rows": rows, "header": 2, "col_widths": [2.5, 7.5, 1.75, 1.75, 1.75, 2.45],
-                           "font_size": 13, "header_font_size": 11, "header_height": "0.6cm", "row_height": "1.2cm",
+                 "table": {"rows": rows, "header": 2, "col_widths": widths,
+                           "font_size": 13, "header_font_size": 11, "header_height": "0.6cm", "row_height": height,
                            "tones": {grade: tone for grade, _, tone in grade_text}, "vrules": [2]}},
-                {"box": [PANEL_X, "3.9cm", PANEL_W, "3cm"],
+                {"box": [PANEL_X, "3.9cm", PANEL_W, info_h],
                  "table": {"rows": info, "header": 0, "variant": "info", "col_widths": [3.4, 7.61], "font_size": 11,
                            "row_height": "0.66cm", "align": ["left", "left"]}},
             ]
@@ -761,7 +851,7 @@ class Composer:
                            "table": {"rows": legend, "col_widths": [3.4, 7.61], "font_size": 11,
                                      "header_height": "0.66cm", "row_height": "0.66cm", "first_col": False,
                                      "align": ["center", "left"]}})
-            slides.append({"type": "表格頁", "fields": {"標題": f"Working Frequency｜{test['model']}"},
+            slides.append({"type": "表格頁", "fields": {"標題": f"Working Frequency｜{self.wf_name(test)}"},
                            "extras": extras})
         return slides
 
@@ -925,11 +1015,15 @@ class Composer:
                                          "、".join(str(p) for p in pages)])
             groups.append(rows)
         if self.wf:
-            tests, freqs = self.wf["tests"], self.wf["freqs"]
+            tests = self.wf["tests"]
+            # 條件欄：頻率範圍（一吋速度噴印、同一個機型好幾張時的編號寫在前後）；每一張都一樣時合併成一格
+            conds = ["｜".join(part for part in (testtypes.WF_INCH if test.get("inch") else "", self.wf_range(test),
+                                                self.wf_tag(test)) if part) for test in tests]
+            same = len(set(conds)) == 1
             groups.append([
-                ([{"text": "Working Frequency", "rowspan": len(tests)},
-                  {"text": f"{freqs[0]}–{freqs[-1]}", "rowspan": len(tests)}] if n == 0 else [])
-                + [test["model"], self.fire[test["model"]], none, none, none, str(test["page"])]
+                ([{"text": "Working Frequency", "rowspan": len(tests)}] if n == 0 else [])
+                + ([{"text": conds[0], "rowspan": len(tests)}] if same and n == 0 else [] if same else [conds[n]])
+                + [test["model"], self.wf_fire(test), none, none, test.get("date") or none, str(test["page"])]
                 for n, test in enumerate(tests)])
         if self.sub:
             sub = self.sub
@@ -1022,7 +1116,7 @@ class LargeTextComposer(Composer):
     COUNT_LARGE = ["9.8cm", "1.84cm"]         # 大字圖形的固定尺寸（第一個案例 71 個圖形的長寬比中位數 5.33）
 
     def image_sizes(self) -> dict[str, list[str]]:
-        return {**IMAGE_SIZES, "count_large": self.COUNT_LARGE}
+        return {**IMAGE_SIZES, "count_large": self.COUNT_LARGE, "wf_inch": WF_INCH_SIZE}
 
     def cp_table(self, chunk: list[dict[str, Any]], test: dict[str, Any]) -> dict[str, Any]:
         per_slide = self.c.cp_per_slide

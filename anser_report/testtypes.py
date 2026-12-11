@@ -70,6 +70,9 @@ class Criteria:
     # ---- 機型 ----
     siblings: tuple[tuple[str, ...], ...] = ()      # 結論表合併成一欄的兄弟機種
     comma_params: tuple[str, ...] = ()              # 機型名稱以這些字開頭的：噴印參數寫成「數字＋逗點＋空格」
+    # ---- Working Frequency 的加測（一吋的類型；使用者 2026-12-11） ----
+    wf_inch: tuple[str, ...] = ()                   # 一吋速度噴印每個頻率手寫的等級，依序是什麼；空的＝這個類型不加測
+    wf_inch_judge: int = 0                          # 一吋速度噴印用第幾個等級判定（0 起算）
 
 
 @dataclass(frozen=True)
@@ -153,7 +156,14 @@ def _items(c: Criteria) -> dict[str, Item]:
             f"每個頻率手寫 {len(c.wf_columns)} 個等級，依序是：{'｜'.join(c.wf_columns)}",
             f"等級：{grades}（照紙本寫，不自己看圖評等級）",
             f"Working Frequency＝{c.wf_columns[c.wf_judge]}達 {c.wf_pass[-1]} 以上的最高頻率；不寫各頻率的判定欄",
-        )),
+        ) + (() if not c.wf_inch else (
+            f"加測「{WF_INCH}」（使用者 2026-12-11：一吋卡匣測試的 Working Frequency 會加測一吋的速度噴印）："
+            "圖形是一吋高的 QR code＋實心區塊＋一維碼（沒有 ABC），每個頻率一條；"
+            f"手寫 {len(c.wf_inch)} 個等級（{'｜'.join(c.wf_inch)}）"
+            "〔等級的意思、達標的算法照一般的圖形類推，版面是提案第 77–78 項，使用者還沒有確認〕",
+            "紙本沒有寫等級的頻率照紙本留空（報告上寫「—」，不自己補等級）；同一個機型有好幾張時依掃描順序編號 #1、#2"
+            "〔提案第 79–80 項〕",
+        ))),
         Item("substrate", "Substrate（材質附著）", (
             f"每種材質有 {'、'.join(c.substrate_columns)} 兩個分數，0–{c.score_max} 分（{c.score_max} 分最高）",
             f"附著的材質數＝分數 {c.adhere} 分以上的材質數；分母＝有測試的材質數",
@@ -219,6 +229,7 @@ SOLVENT_HALF, SOLVENT_ONE = "溶劑半吋墨匣測試", "溶劑一吋墨匣測�
 WATER_HALF, WATER_ONE = "水性半吋墨匣測試", "水性一吋墨匣測試"
 SOLVENT_ITEMS = ("od", "decap", "wf", "substrate", "cp", "shelf_life")
 WATER_ITEMS = ("od", "decap", "wf", "dry", "cp", "shelf_life")       # 不測附著力（Substrate），改測乾燥時間
+WF_INCH = "一吋速度噴印"                                             # Working Frequency 的加測（一吋的類型）在報告上的名稱
 UNTRIED = "2026-12-10.0"                                             # 還沒有試做過的類型的邏輯版本
 
 
@@ -243,21 +254,24 @@ def _define() -> dict[str, TestType]:
         comma_params=("U2",),
     )
     # 大字噴印：每張投影片最多 6 個、一個噴印條件最多 12 個（使用者 2026-12-10 看過第十版後的指示）
-    one = replace(half, cp_text="large", cp_per_slide=6, cp_limit=12)
+    # Working Frequency 加測一吋的速度噴印（使用者 2026-12-11）：圖形只有 QR code 與一維碼，所以只有一個等級
+    one = replace(half, cp_text="large", cp_per_slide=6, cp_limit=12, wf_inch=("QR code＋一維碼",))
     said = "使用者 2026-12-10 的說明"
     types = [
         _make(SOLVENT_HALF, half, SOLVENT_ITEMS, logic="2026-12-10.17",
               defined="使用者 2026-12-10：把到第十七版為止確認的工作流定義成這個類型",
               tried="第一個案例 Sigma plus，卡匣 305SLV1：報告 20261209-001"),
         _make(SOLVENT_ONE, one, SOLVENT_ITEMS, logic=UNTRIED, defined=said,
-              differs=f"和{SOLVENT_HALF}幾乎相同，只有連續噴印噴印的是大字噴印，其餘都相同"),
+              differs=f"和{SOLVENT_HALF}幾乎相同，只有連續噴印噴印的是大字噴印，其餘都相同；"
+                      f"Working Frequency 加測{WF_INCH}（使用者 2026-12-11 補充）"),
         _make(WATER_HALF, half, WATER_ITEMS, logic=UNTRIED, defined=said,
               differs=f"和{SOLVENT_HALF}的差異只有：不測附著力（Substrate），改測乾燥時間——"
                       "水性墨水噴印在銅板紙與牛皮紙上，然後擦拭，測試乾燥時間"),
-        _make(WATER_ONE, one, WATER_ITEMS, logic="2026-12-11.2", defined=said,
-              differs=f"和{WATER_HALF}的差別只有：連續噴印使用大字噴印",
-              trial="第一個案例 DP-3K-2，卡匣 IUT308ANSV2、機型 U2SmartONE：只做了大字的連續噴印（報告 20261211-001），"
-                    "版面是提案、等使用者確認；其餘的項目還沒有收到紙本"),
+        _make(WATER_ONE, one, WATER_ITEMS, logic="2026-12-11.3", defined=said,
+              differs=f"和{WATER_HALF}的差別只有：連續噴印使用大字噴印；"
+                      f"Working Frequency 加測{WF_INCH}（使用者 2026-12-11 補充）",
+              trial="第一個案例 DP-3K-2，卡匣 IUT308ANSV2、機型 X1 與 U2SmartONE：做了大字的連續噴印與 Working Frequency"
+                    "（含一吋速度噴印的加測；報告 20261211-001），版面是提案、等使用者確認；其餘的項目還沒有收到紙本"),
     ]
     return {t.name: t for t in types}
 
