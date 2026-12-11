@@ -154,13 +154,15 @@ def _items(c: Criteria) -> dict[str, Item]:
         )),
         Item("wf", "Working Frequency", (
             f"每個頻率手寫 {len(c.wf_columns)} 個等級，依序是：{'｜'.join(c.wf_columns)}",
+            "每一條旁邊手寫的數字是頻率的 K 數（3＝3K）；等級分兩邊寫時，左邊三個字母＝ABC｜2 行 ABC｜4 行 ABC，"
+            "右邊一個字母＝QR code＋一維碼（使用者 2026-12-11 確認）",
             f"等級：{grades}（照紙本寫，不自己看圖評等級）",
             f"Working Frequency＝{c.wf_columns[c.wf_judge]}達 {c.wf_pass[-1]} 以上的最高頻率；不寫各頻率的判定欄",
         ) + (() if not c.wf_inch else (
             f"加測「{WF_INCH}」（使用者 2026-12-11：一吋卡匣測試的 Working Frequency 會加測一吋的速度噴印）："
             "圖形是一吋高的 QR code＋實心區塊＋一維碼（沒有 ABC），每個頻率一條；"
-            f"手寫 {len(c.wf_inch)} 個等級（{'｜'.join(c.wf_inch)}）"
-            "〔等級的意思、達標的算法照一般的圖形類推，版面是提案第 77–78 項，使用者還沒有確認〕",
+            f"手寫 {len(c.wf_inch)} 個等級（{'｜'.join(c.wf_inch)}），等級的意思與達標的算法和一般的圖形相同"
+            "（使用者 2026-12-11 確認）〔版面是提案第 78 項〕",
             "紙本沒有寫等級的頻率照紙本留空（報告上寫「—」，不自己補等級）；同一個機型有好幾張時依掃描順序編號 #1、#2"
             "〔提案第 79–80 項〕",
         ))),
