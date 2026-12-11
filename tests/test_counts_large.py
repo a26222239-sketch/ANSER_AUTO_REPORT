@@ -295,6 +295,10 @@ def test_large_layout_is_one_column_of_six():
     text = str(slides[0]) + str(slides[1])
     assert "20250625" in text and "MFG" in text                                               # 紙本有寫的才列
     assert "28, 0, 97, 0, 1…" in str(slides[1]) and "29, 0, 97, 0, 15, 4" in str(slides[0])   # 這一組自己的參數
+    blank = large_readings()                                    # 這一組的紙本沒有寫參數：寫「—」，不拿機型的參數來補
+    blank["cp"]["tests"][1]["fire"] = "—"
+    second = cp_slides(P.compose(normalize(blank))[0])[1]
+    assert "29, 0, 97" not in str(second) and "28, 0, 97" not in str(second) and "'Fire Parameter', '—'" in str(second)
     assert "44.00 g" in str(slides[0]) and "42.79 g" in str(slides[1])
     assert found["Continuous Printing｜平均噴印重量"] == "43.40 g"
     assert found["Continuous Printing｜最低噴印重量"] == "42.79 g（35°C／50%｜3P/1s｜#2）"
@@ -306,6 +310,28 @@ def test_large_layout_is_one_column_of_six():
     assert P.COMPOSERS[T.SOLVENT_HALF] is P.Composer and P.COMPOSERS[T.WATER_ONE] is P.LargeTextComposer
     with pytest.raises(P.ComposeError, match="取樣應該有 8 個"):
         P.compose(normalize(raw))
+
+
+def test_overview_widens_the_model_column_only_when_needed():
+    """機型名稱比較長（U2SmartONE：U2 Smart 用在一吋卡匣的機種）：測試總覽的機型欄加寬；放得下的不動。"""
+    def widths(model: str) -> list[float]:
+        raw = large_readings()
+        raw["models"] = {model: "29.0 97 0 15.4"}
+        for test in raw["cp"]["tests"]:
+            test["model"] = model
+        spec = P.compose(normalize(raw))[0]
+        overview = next(s for s in spec["slides"] if s["fields"].get("標題") == "測試總覽")
+        table = next(t for t in find_tables(overview) if t["rows"][0][0] == "測試項目")
+        assert model in str(table) and "29, 0, 97, 0, 15, 4" in str(table)        # U2 開頭的機型：參數照 U2 系列的寫法
+        return table["col_widths"]
+
+    base = [6.7, 3.6, 2.7, 4.7, 3.2, 2.5, 3.3, 2.5]
+    assert widths("U2 Smart") == base                                              # 已交付報告的欄寬不變
+    wide = widths("U2SmartONE")
+    assert wide[2] > base[2] and wide[1:2] + wide[3:] == base[1:2] + base[3:]      # 只有機型欄變寬
+    assert round(sum(wide), 1) == round(sum(base), 1)                              # 寬度從第一欄挪過來
+    from anser_report import textmetrics
+    assert textmetrics.text_width("U2SmartONE", 12) / 28.3465 + 0.4 <= wide[2]     # 放得下（左右邊距各 0.2 cm）
 
 
 def test_large_run_with_marks_uses_two_slides():

@@ -26,11 +26,12 @@
 
 from __future__ import annotations
 
+import math
 import re
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Callable, Sequence
 
-from . import testtypes
+from . import testtypes, textmetrics
 from .classify import page_ranges
 from .counts import END_MARK
 from .job import JobError
@@ -265,9 +266,12 @@ class Composer:
         return f" {unit}" if unit else ""
 
     def cp_fire(self, test: dict[str, Any]) -> str:
-        """這一組的噴印參數：紙本上這一組自己寫的（和 models 的不一樣時），否則是機型的參數。"""
+        """這一組的噴印參數：紙本上這一組自己寫的（和 models 的不一樣時），否則是機型的參數。
+        讀數寫「—」＝這一組的紙本上沒有寫（或沒有掃到）參數：報告上也寫「—」，不拿別組的來補。"""
         if not test.get("fire"):
             return self.fire[test["model"]]
+        if test["fire"].strip() == "—":
+            return "—"
         cut = "…" if test["fire"].rstrip().endswith("…") else ""           # 被紙邊切掉、讀不完整的照樣標出來
         return fire_text(test["model"], test["fire"], self.c.comma_params) + cut
 
@@ -874,6 +878,18 @@ class Composer:
         return slides
 
     # ---------------------------------------------------------- 測試總覽（放在最後，結束頁之前）
+    def model_widths(self, widths: list[float], size: float = 12) -> list[float]:
+        """測試總覽的機型欄（第 3 欄）放不下最長的機型名稱時加寬，寬度從第 1 欄挪過來；放得下就不動。
+
+        第一個案例的 X1、U2 ProS、U2 Smart 都放得下（欄寬不變）；「U2SmartONE」放不下（2026-12-11）。
+        """
+        longest = max((textmetrics.text_width(model, size) for model in self.r["models"]), default=0.0)
+        need = math.ceil((longest / 28.3465 + 0.6) * 10) / 10      # 左右邊距各 0.2 cm，再留 0.2 cm
+        extra = round(max(0.0, need - widths[2]), 1)
+        if not extra:
+            return widths
+        return [round(widths[0] - extra, 1), widths[1], round(widths[2] + extra, 1), *widths[3:]]
+
     def overview_slides(self) -> list[dict[str, Any]]:
         none = self.none
         header = ["測試項目", "條件", "機型", "Fire Parameter", "Temperature", "Humidity", "Testing Date", "掃描頁"]
@@ -906,7 +922,8 @@ class Composer:
             sub = self.sub
             groups.append([["Substrate", "／".join(self.c.substrate_columns), sub["model"], self.fire[sub["model"]], sub["temp"] or none,
                             sub["hum"] or none, sub["date"] or none, str(sub["page"])]])
-        cols = {"col_widths": [6.7, 3.6, 2.7, 4.7, 3.2, 2.5, 3.3, 2.5], "font_size": 12, "row_height": "0.84cm"}
+        cols = {"col_widths": self.model_widths([6.7, 3.6, 2.7, 4.7, 3.2, 2.5, 3.3, 2.5]), "font_size": 12,
+                "row_height": "0.84cm"}
         docs = [(name, doc) for name, doc in (("Resolution", (self.od or {}).get("doc")),
                                               ("Decap Time", (self.r.get("decap") or {}).get("doc")),
                                               ("Substrate", (self.sub or {}).get("doc"))) if doc]
@@ -952,7 +969,7 @@ class Composer:
                                             "／".join(t["hum"] for t in tests),
                                             short_dates([t["date"] for t in tests]),
                                             "、".join(str(t["page"]) for t in tests)])
-            cols_2 = {**cols, "col_widths": [4.4, 3.5, 2.5, 4.2, 4.0, 3.0, 4.5, 3.1]}
+            cols_2 = {**cols, "col_widths": self.model_widths([4.4, 3.5, 2.5, 4.2, 4.0, 3.0, 4.5, 3.1])}
             pages.append([{"box": ["2.05cm", "3.9cm", "29.2cm", "13.6cm"],
                            "table": {"rows": [header] + sl_rows, **cols_2, "vrules": [2]}}])
         total = len(pages)

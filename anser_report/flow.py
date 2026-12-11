@@ -125,7 +125,8 @@ def _ingest(job: Job, ctx: dict[str, Any]) -> str:
         ctx["type"] = job_type(job)
     except testtypes.TestTypeError as exc:
         raise NotDone(f"anser-report types --set <測試類型>\n  {exc}") from exc
-    note = "" if ctx["type"].tried else "（這個類型還沒有試做過）"
+    kind = ctx["type"]
+    note = "" if kind.tried else "（這個類型試做過一部分，還沒有整個確認）" if kind.trial else "（這個類型還沒有試做過）"
     return f"{len(job.pages)} 頁（{len(job.data.get('sources', []))} 份掃描檔）・{ctx['type'].name}{note}"
 
 

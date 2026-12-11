@@ -57,6 +57,8 @@ def test_the_four_types_differ_only_where_the_user_said():
     assert [text.split("：")[0] for text in water.pending] == ["乾燥時間"]
     assert [text.split("：")[0] for text in water_one.pending] == ["乾燥時間"]
     assert not (one.tried or water.tried or water_one.tried)           # 整個類型確認過的只有溶劑半吋
+    assert water_one.trial and water_one.status.startswith("試做中") and not (one.trial or water.trial)
+    assert water_one.logic != T.UNTRIED and one.logic == water.logic == T.UNTRIED
     assert "沒墨" in "".join(half.item("cp").standards) and "一欄" in "".join(one.item("cp").standards)
 
 

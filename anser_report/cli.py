@@ -800,7 +800,10 @@ def _print_type_notes(test_type: Any) -> None:
     """還沒有試做過的類型：提醒哪些部分要等看到紙本才能定。"""
     if test_type is None or test_type.tried:
         return
-    print(f"  這個類型還沒有用實際的紙本試做過（{test_type.differs}）。")
+    if test_type.trial:
+        print(f"  這個類型只試做過一部分，還沒有整個確認（{test_type.trial}）。")
+    else:
+        print(f"  這個類型還沒有用實際的紙本試做過（{test_type.differs}）。")
     for text in test_type.pending:
         print(f"  待確認｜{text}")
     print("  其餘的測試項目照定義做；判定與成品要特別仔細目視確認，和定義不合的地方向使用者回報。")
@@ -1083,8 +1086,10 @@ def cmd_doctor(cfg: Config, args: argparse.Namespace) -> int:
     from . import testtypes
 
     tried = [t.name for t in testtypes.DEFINED.values() if t.tried]
-    untried = [t.name for t in testtypes.DEFINED.values() if not t.tried]
-    print(f"  ✓ 測試類型：{'、'.join(tried)}" + (f"（已定義、還沒有試做：{'、'.join(untried)}）" if untried else ""))
+    trial = [t.name for t in testtypes.DEFINED.values() if t.trial and not t.tried]
+    untried = [t.name for t in testtypes.DEFINED.values() if not (t.tried or t.trial)]
+    print(f"  ✓ 測試類型：{'、'.join(tried)}" + (f"（試做中：{'、'.join(trial)}）" if trial else "")
+          + (f"（已定義、還沒有試做：{'、'.join(untried)}）" if untried else ""))
     formats = list_formats(cfg)
     print(f"  {'✓' if formats else '⚠'} 報告格式：{'、'.join(formats) if formats else '尚未匯入母片'}"
           + (f"（預設：{cfg.get('default_format')}）" if cfg.get("default_format") else ""))

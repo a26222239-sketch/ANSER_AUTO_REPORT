@@ -252,8 +252,10 @@ def _define() -> dict[str, TestType]:
         _make(WATER_HALF, half, WATER_ITEMS, logic=UNTRIED, defined=said,
               differs=f"和{SOLVENT_HALF}的差異只有：不測附著力（Substrate），改測乾燥時間——"
                       "水性墨水噴印在銅板紙與牛皮紙上，然後擦拭，測試乾燥時間"),
-        _make(WATER_ONE, one, WATER_ITEMS, logic=UNTRIED, defined=said,
-              differs=f"和{WATER_HALF}的差別只有：連續噴印使用大字噴印"),
+        _make(WATER_ONE, one, WATER_ITEMS, logic="2026-12-11.1", defined=said,
+              differs=f"和{WATER_HALF}的差別只有：連續噴印使用大字噴印",
+              trial="第一個案例 DP-3K-2，卡匣 IUT308ANSV2、機型 U2SmartONE：只做了大字的連續噴印（報告 20261211-001），"
+                    "版面是提案、等使用者確認；其餘的項目還沒有收到紙本"),
     ]
     return {t.name: t for t in types}
 
