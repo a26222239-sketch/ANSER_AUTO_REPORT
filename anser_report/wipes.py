@@ -47,6 +47,10 @@ MARGIN = 0.22               # 切圖時上下左右留的邊（以圖形高度�
 SMEAR_GAP = 0.30            # 灰影中間的空隙不超過這個寬度（以高度為單位）；再遠的墨跡是手寫的標記
 SMEAR_MAX = 3.2             # 灰影最多往外延伸這麼長（以高度為單位）
 SMEARED = 0.18              # 抹開這麼長（以高度為單位）以上＝看得出被抹開
+BLURRED = 0.12              # 條碼的空隙變灰這個比例以上＝略為模糊（第一個案例：清楚的 0.00–0.06，10s 的 0.16–0.19，
+                            # 3s、5s 的 0.58–0.63）
+BAR_BAND = (1.75, 0.05, 0.08, 0.62)   # 量模糊的範圍：條碼那一段（離 QR code 那一端幾個高度起、離末端幾個高度止）、
+                                      # 由上緣算起的高度範圍（下面那一行數字不看）
 CLEAN_TAIL = 4.45           # 沒被抹開的圖形大約這麼長（以高度為單位；第一個案例 4.33–4.38）；一頁只有一個圖形時用
 KRAFT = 28                  # 紙的底色三個色版相差超過這個數＝有底色的紙（牛皮紙）
 
@@ -61,6 +65,7 @@ class Wipe:
     angle: float = 0.0                      # 轉正要轉的角度（倒著印的含 180°）
     flipped: bool = False                   # 倒著印（QR code 在右邊）
     smear: float = 0.0                      # 被抹開多長（以高度為單位）
+    blur: float = 0.0                       # 條碼的空隙變灰的程度（0＝黑白分明，1＝空隙和線條一樣黑）
     paper: str = "white"                    # 紙的底色：white（白紙）／kraft（有底色的紙）
     tail: float = 0.0                       # 整個圖形連同灰影有多長（以高度為單位）
     notes: list[str] = field(default_factory=list)
@@ -235,10 +240,37 @@ def _extent(gray: np.ndarray, pen: np.ndarray, y0: int, y1: int, start: int, ste
     return last
 
 
+def _blur(gray: np.ndarray, core: Box) -> float:
+    """條碼有多模糊：條碼那一段「線條之間的空隙」比紙的底色暗了多少（0＝空隙是白的，越大越糊）。
+
+    ``gray`` 是轉正之後的灰階（QR code 在左邊、條碼下面是一行數字）。空隙的亮度取這一段第 80 百分位的亮度
+    （線條大約佔一半，所以這個位置落在空隙裡）；紙的底色取這一段正上方、正下方的紙。
+    擦拭時還沒乾的墨水被抹進空隙，空隙就變灰——使用者 2026-12-11：代表取模糊最明顯的，Baseline 取最清楚的。
+    """
+    start, stop, top, bottom = BAR_BAND
+    ch = core.h
+    x0, x1 = int(core.x0 + start * ch), int(core.x1 - stop * ch)
+    y0, y1 = int(core.y0 + top * ch), int(core.y0 + bottom * ch)
+    height = gray.shape[0]
+    if x1 - x0 < ch or y1 <= y0:
+        return 0.0
+    band = gray[max(0, y0):y1, max(0, x0):x1]
+    refs = np.concatenate((gray[max(0, core.y0 - int(0.55 * ch)):max(0, core.y0 - int(0.25 * ch)), max(0, x0):x1].ravel(),
+                           gray[min(height, core.y1 + int(0.25 * ch)):min(height, core.y1 + int(0.55 * ch)),
+                                max(0, x0):x1].ravel()))
+    if band.size == 0 or refs.size == 0:
+        return 0.0
+    paper = float(np.median(refs))
+    if paper <= 1:
+        return 0.0
+    return float(np.clip(1.0 - float(np.percentile(band, 80)) / paper, 0.0, 1.0))
+
+
 def find_wipes(img: np.ndarray, dpi: float = 300.0) -> list[Wipe]:
     """找出頁面上的擦拭圖形（由上到下）。不是乾燥時間的紙本時回傳空的清單。"""
     dark, pen, level = masks(img, dpi)
-    soft = cv2.blur(to_gray(img), (5, 5))                    # 紙的紋路先糊掉，才不會被當成灰影
+    gray = to_gray(img)
+    soft = cv2.blur(gray, (5, 5))                            # 紙的紋路先糊掉，才不會被當成灰影
     height, width = dark.shape
     unit = 0.5 * dpi
     joined = cv2.morphologyEx(dark, cv2.MORPH_CLOSE, np.ones((1, _odd(0.2 * unit)), np.uint8))
@@ -293,6 +325,7 @@ def find_wipes(img: np.ndarray, dpi: float = 300.0) -> list[Wipe]:
         wipe = Wipe(core=core, full=full, center=(round(center[0], 1), round(center[1], 1)), angle=round(angle, 2),
                     flipped=flipped, smear=round(float(smear), 2), paper=_paper(img, core, sample))
         wipe.tail = float(tail)
+        wipe.blur = round(_blur(_rotate(gray, center, angle, fill=255, smooth=True) if turned else gray, core), 2)
         found.append(wipe)
     # 抹開了多少：比同一頁最短的那一個（沒被抹開的）長出多少
     if found:
@@ -350,6 +383,7 @@ def wipe_records(items: Sequence[Wipe], width: int, height: int) -> list[dict[st
             "flipped": bool(item.flipped),
             "smear": float(item.smear),
             "smeared": bool(item.smeared),
+            "blur": float(item.blur),
             "paper": item.paper,
         })
     return records
@@ -361,8 +395,10 @@ PAPERS = {"white": "白紙", "kraft": "有底色的紙（牛皮紙）"}
 def describe(record: dict[str, Any]) -> str:
     """一行文字說明（給 ``anser-report strips`` 印出來）。"""
     turn = "倒著印（已轉 180°）" if record.get("flipped") else "正的"
-    smear = f"被抹開（灰影長 {record.get('smear', 0):.1f} 個圖形高度）" if record.get("smeared") else "沒有明顯抹開"
-    return f"擦拭圖形 {PAPERS.get(record.get('paper', 'white'), '')}｜{turn}｜{smear}"
+    blur = float(record.get("blur") or 0.0)
+    smear = f"被抹開（灰影長 {record.get('smear', 0):.1f} 個圖形高度）" if record.get("smeared") \
+        else "略為模糊" if blur >= BLURRED else "沒有明顯抹開"
+    return f"擦拭圖形 {PAPERS.get(record.get('paper', 'white'), '')}｜{turn}｜{smear}｜模糊 {blur:.0%}"
 
 
 __all__ = ["Wipe", "find_wipes", "is_wipe_page", "wipe_records", "describe", "masks", "paper_level"]

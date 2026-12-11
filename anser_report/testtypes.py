@@ -162,6 +162,9 @@ def _items(c: Criteria) -> dict[str, Item]:
             "每一條旁邊手寫的數字是頻率的 K 數（3＝3K）；紙本沒有寫頻率時數噴印圖形，10 個就代表 3K–12K；"
             "等級分兩邊寫時，左邊三個字母＝ABC｜2 行 ABC｜4 行 ABC，右邊一個字母＝QR code＋一維碼（使用者 2026-12-11）",
             f"等級：{grades}（照紙本寫，不自己看圖評等級）",
+            f"快速噴印都能保持 {c.wf_grades[0][0]} 時，慢速噴印一定也會是 {c.wf_grades[0][0]}：某個頻率的等級是 "
+            f"{c.wf_grades[0][0]}，比它慢的頻率也必為 {c.wf_grades[0][0]}（使用者 2026-12-11）——每個等級欄各自看，"
+            f"比 {c.wf_grades[0][0]} 慢、紙本沒有寫等級的頻率補成 {c.wf_grades[0][0]}",
             f"Working Frequency＝{c.wf_columns[c.wf_judge]}達 {c.wf_pass[-1]} 以上的最高頻率；不寫各頻率的判定欄",
         ) + (() if not c.wf_inch else (
             f"加測「{WF_INCH}」（使用者 2026-12-11：一吋卡匣測試的 Working Frequency 會加測一吋的速度噴印）："
@@ -184,16 +187,16 @@ def _items(c: Criteria) -> dict[str, Item]:
             f"每個圖形旁邊手寫的標記：{c.dry_baseline}＝Baseline（沒有擦拭的初始圖形）；3s、5s、10s、20s…＝噴印後過 n 秒"
             "擦拭的結果（例：3s 的圖形就是噴印後經過 3 秒擦拭後的樣子）",
             "圖形截下來放進報告：由 Baseline 開始、依秒數由小到大、由上往下排（不是左右交錯）；"
-            "最大的秒數全部的圖都放，前面的秒數選一個做代表（使用者 2026-12-11 看過第五版後）"
-            "〔Baseline 也只放一個、代表取紙本上的第一個，是提案第 97 項〕",
-            "同一隻卡匣的好幾張紙本合成一個序列（B、3 sec、5 sec…依序往下）",
+            "最大的秒數全部的圖都放，前面的秒數選一個做代表（使用者 2026-12-11 看過第五版後）",
+            "代表取模糊最明顯的；Baseline 取最清楚的（只放一個）（使用者 2026-12-11 看過第六版後）",
+            "同一隻卡匣的好幾張紙本合成一個序列（B、3 sec、5 sec…依序往下）；同一種紙、同一個機型的紙本當成同一隻卡匣",
             f"{'與'.join(c.dry_papers)}放在同一個表格，分成兩個欄呈現",
             "乾燥時間＝紙本上最大的秒數（最大的秒數才是合格的：例如 3s、5s、10s → 10 秒）；一種紙、一個機型一個值",
             f"報告上秒數的單位寫 {c.dry_unit}（不寫 s）",
         ), paper="一小張牛皮紙或銅板紙：上面幾個「擦拭圖形」（QR code＋實心區塊＋條碼，約半吋高，有正有倒），"
                  "旁邊手寫 B 或秒數；紙上另外手寫墨水名稱、卡匣型號、機型",
             report=f"「Dry Time｜<機型>」一張表：每種紙一欄，由 Baseline 開始依秒數由上往下（一頁 {c.dry_per_slide} 列）、"
-                   "圖形等比例顯示〔細節是提案第 90–93、96–98 項〕；結論表的 Dry Time 一種紙一列"),
+                   "圖形等比例顯示〔細節是提案第 90–93 項〕；結論表的 Dry Time 一種紙一列"),
         Item("cp", "Continuous Printing（連續噴印）", (
             f"計數噴印是{CP_TEXT[c.cp_text]}",
             "取樣：最小的號碼是第一個圖、最大的是最後一個圖；寫了「擦拭」「抽墨」的與它前面一個一定要取；"
@@ -291,7 +294,7 @@ def _define() -> dict[str, TestType]:
         _make(WATER_HALF, half, WATER_ITEMS, logic=UNTRIED, defined=said,
               differs=f"和{SOLVENT_HALF}的差異只有：不測附著力（Substrate），改測乾燥時間——"
                       "水性墨水噴印在銅板紙與牛皮紙上，然後擦拭，測試乾燥時間"),
-        _make(WATER_ONE, one, WATER_ITEMS, logic="2026-12-11.5", defined=said,
+        _make(WATER_ONE, one, WATER_ITEMS, logic="2026-12-11.6", defined=said,
               differs=f"和{WATER_HALF}的差別只有：連續噴印使用大字噴印；"
                       f"Working Frequency 加測{WF_INCH}（使用者 2026-12-11 補充）",
               trial="第一個案例 DP-3K-2，卡匣 IUT308ANSV2、機型 X1 與 U2SmartONE：做了 Working Frequency（含一吋速度噴印的"

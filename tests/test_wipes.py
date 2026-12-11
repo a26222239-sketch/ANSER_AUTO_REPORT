@@ -212,10 +212,12 @@ def dry_readings() -> dict:
         "pages": {"1": "dry", "2-4": "dry"},
         "dry": {"tests": [
             {"model": "X1", "paper": "牛皮紙", "page": 1, "prints": [["B", 1], ["3s", 2], ["3s", 3], ["3s", 4]]},
-            {"model": "X1", "paper": "銅板紙", "page": 2, "prints": [["3s", 1], ["3s", 2], ["5s", 3], ["5s", 4], ["B", 5]]},
+            # 同一個秒數有好幾個圖形時，選來放進報告的那一個標「代表」（模糊最明顯的；Baseline 是最清楚的）
+            {"model": "X1", "paper": "銅板紙", "page": 2,
+             "prints": [["3s", 1], ["3s", 2, "代表"], ["5s", 3, "代表"], ["5s", 4], ["B", 5]]},
             {"model": "X1", "paper": "銅板紙", "page": 3,
-             "prints": [["30s", 1], ["30s", 2], ["20s", 3], ["20s", 4], ["10s", 5], ["10s", 6]]},
-            {"model": "X1", "paper": "銅板紙", "page": 4, "prints": [["B", 1], ["50s", 2], ["60s", 3], ["60s", 4]]},
+             "prints": [["30s", 1, "代表"], ["30s", 2], ["20s", 3], ["20s", 4, "代表"], ["10s", 5, "代表"], ["10s", 6]]},
+            {"model": "X1", "paper": "銅板紙", "page": 4, "prints": [["B", 1, "代表"], ["50s", 2], ["60s", 3], ["60s", 4]]},
         ]},
     }
 
@@ -224,7 +226,8 @@ def test_readings_keep_marks_as_written():
     tests = normalize(dry_readings())["dry"]["tests"]
     assert [t["paper"] for t in tests] == ["牛皮紙", "銅板紙", "銅板紙", "銅板紙"]
     assert tests[0]["prints"][0] == {"mark": "B", "strip": 1, "seconds": None}        # B＝Baseline：沒有秒數
-    assert tests[2]["prints"][0] == {"mark": "30s", "strip": 1, "seconds": 30}
+    assert tests[2]["prints"][0] == {"mark": "30s", "strip": 1, "seconds": 30, "pick": True}      # 標了「代表」
+    assert tests[2]["prints"][1] == {"mark": "30s", "strip": 2, "seconds": 30}
 
 
 @pytest.mark.parametrize("change, message", [
@@ -233,6 +236,7 @@ def test_readings_keep_marks_as_written():
     (lambda r: r["dry"]["tests"][0]["prints"].__setitem__(1, ["3s", 1]), "重複的圖形編號"),
     (lambda r: r["dry"]["tests"][0].update(prints=[]), "prints 是空的"),
     (lambda r: r["dry"]["tests"][0]["prints"].__setitem__(1, "3s"), r"要寫成 \[標記, 第幾個圖形\]"),
+    (lambda r: r["dry"]["tests"][0]["prints"].__setitem__(1, ["3s", 2, "最模糊"]), "第三項只能寫「代表」"),
     (lambda r: r["dry"]["tests"][0].update(model="U2 ProS"), "models"),
     (lambda r: r["dry"]["tests"].pop(), "第 4 頁分到 dry，但沒有用在報告裡"),
     (lambda r: r.update(test_type=T.SOLVENT_HALF), "沒有這個測試項目"),                         # 溶劑的類型不測乾燥時間
@@ -293,8 +297,8 @@ def test_one_table_per_machine_top_to_bottom():
     assert header == ["擦拭時間", "銅板紙（Copper paper）", "擦拭時間", "牛皮紙（Kraft paper）"]
     # 銅板紙：三張紙（第 2–4 頁）合成一個序列；60 sec 是最大的秒數，兩個都放，其餘各一個
     assert labels[0] == ["Baseline", "3 sec", "5 sec", "10 sec", "20 sec", "30 sec", "50 sec", "60 sec", "60 sec"]
-    assert [(i["page"], i["strip"]) for i in images[0]] == [(2, 5), (2, 1), (2, 3), (3, 5), (3, 3), (3, 1), (4, 2),
-                                                           (4, 3), (4, 4)]           # 代表＝紙本上的第一個
+    assert [(i["page"], i["strip"]) for i in images[0]] == [(4, 1), (2, 2), (2, 3), (3, 5), (3, 4), (3, 1), (4, 2),
+                                                           (4, 3), (4, 4)]           # 代表＝讀數檔標的那一個
     # 牛皮紙：最大的秒數就是 3 sec，三個都放
     assert labels[1] == ["Baseline", "3 sec", "3 sec", "3 sec"]
     assert [(i["page"], i["strip"]) for i in images[1]] == [(1, 1), (1, 2), (1, 3), (1, 4)]
@@ -311,15 +315,44 @@ def test_one_table_per_machine_top_to_bottom():
     assert [(row[0], row[1]["text"]) for row in result[1:]] == [("銅板紙", "60 sec"), ("牛皮紙", "3 sec")]
 
 
-def test_representative_is_the_first_one_written():
-    """前面的秒數只放一個代表：讀數檔裡這個秒數的第一個。要換別的當代表，就把它寫在前面。"""
+def test_representative_must_be_chosen_by_eye():
+    """使用者 2026-12-11：代表取模糊最明顯的，Baseline 取最清楚的。哪一個最模糊要看圖——
+    同一個秒數有好幾個圖形而讀數檔沒有標「代表」時停下來，不替人選。"""
     raw = dry_readings()
-    raw["dry"]["tests"][1]["prints"] = [["3s", 2], ["3s", 1], ["5s", 4], ["5s", 3], ["B", 5]]
+    raw["dry"]["tests"][1]["prints"] = [["3s", 1], ["3s", 2], ["5s", 3, "代表"], ["5s", 4], ["B", 5]]
+    with pytest.raises(P.ComposeError, match=r"3 sec 有 2 個圖形（第 2 頁 S1、第 2 頁 S2）.*模糊最明顯的.*代表"):
+        P.compose(normalize(raw))
+    raw = dry_readings()
+    raw["dry"]["tests"][3]["prints"][0] = ["B", 1]                   # Baseline 有兩個（第 2、4 頁），都沒有標
+    with pytest.raises(P.ComposeError, match=r"Baseline 有 2 個圖形.*最清楚的"):
+        P.compose(normalize(raw))
+    raw = dry_readings()
+    raw["dry"]["tests"][1]["prints"][0] = ["3s", 1, "代表"]           # 同一個秒數標了兩個
+    with pytest.raises(P.ComposeError, match="3 sec 標了 2 個「代表」，只能選一個"):
+        P.compose(normalize(raw))
+    # 換一個當代表：報告上放的就是標的那一個
+    raw = dry_readings()
+    raw["dry"]["tests"][1]["prints"] = [["3s", 1, "代表"], ["3s", 2], ["5s", 3], ["5s", 4, "代表"], ["B", 5, "代表"]]
+    raw["dry"]["tests"][3]["prints"][0] = ["B", 1]
     _, labels, images = dry_columns(P.compose(normalize(raw))[0]["slides"][2])
-    assert labels[0][:3] == ["Baseline", "3 sec", "5 sec"]
-    assert [(i["page"], i["strip"]) for i in images[0][:3]] == [(2, 5), (2, 2), (2, 4)]
-    # Baseline 有兩個（第 2、4 頁各一個）：也只放一個
-    assert labels[0].count("Baseline") == 1
+    assert labels[0][:3] == ["Baseline", "3 sec", "5 sec"] and labels[0].count("Baseline") == 1
+    assert [(i["page"], i["strip"]) for i in images[0][:3]] == [(2, 5), (2, 1), (2, 4)]
+    # 只有一個圖形的秒數不用標；最大的秒數全部都放（標了也一樣）
+    raw = dry_readings()
+    raw["dry"]["tests"][3]["prints"][3] = ["60s", 4, "代表"]
+    assert dry_columns(P.compose(normalize(raw))[0]["slides"][2])[1][0][-2:] == ["60 sec", "60 sec"]
+
+
+def test_tool_measures_how_blurred_each_print_is(white_page, kraft_page):
+    """工具量的模糊程度只是選代表時的參考：被抹開的明顯比沒抹開的高；牛皮紙的紋路不算模糊。"""
+    img, truth = white_page
+    found = W.find_wipes(img, 200.0)
+    smeared = [nearest(found, real).blur for real in truth if real["smear"]]
+    clean = [nearest(found, real).blur for real in truth if not real["smear"]]
+    assert min(smeared) >= W.BLURRED > 0.06 >= max(clean)
+    assert all(item.blur < W.BLURRED for item in W.find_wipes(kraft_page[0], 200.0))
+    record = W.wipe_records(found, img.shape[1], img.shape[0])[0]
+    assert record["blur"] == found[0].blur and "模糊" in W.describe(record)
 
 
 def test_only_the_papers_that_were_tested_get_a_column():

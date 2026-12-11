@@ -105,12 +105,21 @@ def test_each_sheet_gets_a_page_and_the_conclusion_has_two_rows():
     assert str(wf[0]).count("12K") == 3 and str(wf[1]).count("12K") == 2         # 一吋只有 X1 做：U2SmartONE 寫「—」
 
 
-def test_blank_grades_stay_blank_and_the_one_inch_page_has_one_grade():
+def test_slower_than_an_a_is_an_a_and_the_one_inch_page_has_one_grade():
+    """使用者 2026-12-11：快速噴印都能保持 A 時，慢速噴印一定也會是 A——A 對應的速度，比它慢的也必為 A。
+    紙本只在部分頻率寫了等級：每個等級欄各自看，寫了 A 的最高頻率以下、沒寫的都補成 A。"""
     spec, _ = P.compose(normalize(wf_readings()))
     first = tables(slide(spec, "Working Frequency｜X1｜#1"))
     grid = first[0]["rows"]
-    assert grid[2][2:] == ["—", "—", "—", "—"] and grid[6][2:] == ["—", "—", "—", "B"]    # 沒寫的照紙本留空
+    # 紙本：6K–8K 沒寫、9K AAAA、10K 與 11K 只寫 QR 的 B、12K AAAB
+    assert grid[2][2:] == ["A", "A", "A", "A"] and grid[4][2:] == ["A", "A", "A", "A"]     # 9K 是 A：6K–8K 也是 A
+    assert grid[6][2:] == ["A", "A", "A", "B"] and grid[7][2:] == ["A", "A", "A", "B"]     # 12K 的 ABC 是 A：10K、11K 也是
     assert grid[5][2:] == ["A", "A", "A", "A"] and grid[2][1]["size"] == "wf_full"
+    second = tables(slide(spec, "Working Frequency｜U2SmartONE"))[0]["rows"]
+    assert second[2][2:] == ["A", "A", "A", "A"] and second[3][2:] == ["A", "A", "A", "A"]  # 8K AAAA：6K、7K 也是
+    assert second[5][2:] == ["A", "A", "B", "B"] and second[8][2:] == ["A", "B", "C", "B"]  # 紙本寫的照舊
+    lone = tables(slide(spec, "Working Frequency｜X1｜#2"))[0]["rows"]                       # 只有 12K 寫了 AAAA
+    assert all(row[2:] == ["A", "A", "A", "A"] for row in lone[2:])
     info = dict(first[1]["rows"])
     assert info["Fire Parameter"] == "待確認" and info["Testing Date"] == "2025.06.27"
     assert info["Cartridge"] == "IUT308ANSV2" and info["Frequency"] == "6K–12K"
@@ -120,7 +129,7 @@ def test_blank_grades_stay_blank_and_the_one_inch_page_has_one_grade():
     inch = tables(slide(spec, "Working Frequency｜X1｜一吋速度噴印"))[0]
     assert inch["rows"][1] == ["QR code＋一維碼"] and len(inch["rows"]) == 2 + 8           # 一個等級欄、8 個頻率
     assert [row[0] for row in inch["rows"][2:]] == ["5K", "6K", "7K", "8K", "9K", "10K", "11K", "12K"]
-    assert inch["rows"][2][2] == "—" and inch["rows"][-1][2] == "A"
+    assert inch["rows"][2][2] == "A" and inch["rows"][-1][2] == "A"                      # 12K 是 A：5K–11K 也是 A
     assert {row[1]["size"] for row in inch["rows"][2:]} == {"wf_inch"}
     assert spec["options"]["image_sizes"]["wf_inch"] == P.WF_INCH_SIZE
 
@@ -150,6 +159,28 @@ def test_unclear_cases_stop(change, message):
     raw = wf_readings()
     change(raw["wf"]["tests"])
     with pytest.raises(P.ComposeError, match=message):
+        P.compose(normalize(raw))
+
+
+def test_grades_that_cannot_be_derived_stay_blank():
+    """沒有寫、也推不出來的等級留空（「—」）：這一欄沒有任何頻率是 A，或沒寫的頻率比 A 還快。"""
+    raw = wf_readings()
+    raw["wf"]["tests"] = [copy.deepcopy(raw["wf"]["tests"][1])]
+    raw["wf"]["tests"][0]["grades"] = ["----", "---B", "AA-B", "AABB", "AABC", "ABBC", "ABCC"]
+    raw["pages"] = {1: "skip", 2: "wf", 3: "skip", 4: "skip"}
+    raw["unused"] = {1: "測試", 3: "測試", 4: "測試"}
+    spec, found = P.compose(normalize(raw))
+    rows = tables(slide(spec, "Working Frequency｜U2SmartONE"))[0]["rows"][2:]
+    assert [row[2:] for row in rows[:3]] == [["A", "A", "—", "—"], ["A", "A", "—", "B"], ["A", "A", "—", "B"]]
+    assert found["Working Frequency｜U2SmartONE"] == "9K"
+    assert raw["wf"]["tests"][0]["grades"][0] == "----"              # 讀數照紙本留空，推得的只在報告上補
+
+
+def test_a_slower_frequency_below_an_a_must_be_an_a():
+    """紙本上比 A 慢的頻率卻寫了別的等級：和使用者說的規則不合，停下來問。"""
+    raw = wf_readings()
+    raw["wf"]["tests"][1]["grades"] = ["----", "----", "AABA", "AAAA", "AABB", "ABBB", "ABCB"]     # 8K 的 4 行 ABC 是 B、9K 是 A
+    with pytest.raises(P.ComposeError, match="「4 行 ABC」在 9K 是 A，比它慢的 8K 紙本卻不是 A.*先問使用者"):
         P.compose(normalize(raw))
 
 

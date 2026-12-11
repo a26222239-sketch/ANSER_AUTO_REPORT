@@ -200,7 +200,7 @@ class Composer:
         用第幾個等級、哪些等級算達標，是測試類型的判斷標準（``wf_judge``、``wf_pass``）。
         """
         freqs, judge, name = self.wf_freqs(test), self.wf_judge(test), self.wf_name(test)
-        marks = [grades[judge] for grades in test["grades"]]
+        marks = [grades[judge] for grades in self.wf_grades(test)]
         passed = [i for i, mark in enumerate(marks) if mark in self.c.wf_pass]
         failed = [i for i, mark in enumerate(marks) if mark != "-" and mark not in self.c.wf_pass]
         _require(not passed or not failed or passed[-1] < failed[0],
@@ -214,6 +214,29 @@ class Composer:
                  f"Working Frequency｜{name}：達標的最高頻率（{freqs[passed[-1]] if passed else ''}）上面"
                  "還有沒有寫等級的頻率，分不出最高頻率——先問使用者")
         return freqs[passed[-1]] if passed else "—"
+
+    def wf_grades(self, test: dict[str, Any]) -> list[str]:
+        """各頻率的等級，補上推得出來的（使用者 2026-12-11）：**快速噴印都能保持 A 時，慢速噴印一定也會是 A——
+        某個頻率的等級是 A，比它慢的頻率也必為 A**。所以每一個等級欄各自看：寫了 A 的最高頻率以下、
+        紙本沒有寫等級（「-」）的頻率都是 A。讀數檔照紙本留空，推得的等級只在這裡補。
+
+        比 A 慢的頻率紙本卻寫了別的等級，和這條規則不合——停下來問使用者。A 以上沒寫的頻率推不出來，仍然留空。
+        """
+        best = self.c.wf_grades[0][0]                         # 最高的等級（A）
+        freqs, columns, name = self.wf_freqs(test), self.wf_columns(test), self.wf_name(test)
+        rows = [list(grades) for grades in test["grades"]]
+        for column in range(len(columns)):
+            marks = [row[column] for row in rows]
+            if best not in marks:
+                continue
+            top = max(i for i, mark in enumerate(marks) if mark == best)
+            odd = [freqs[i] for i in range(top) if marks[i] not in (best, "-")]
+            _require(not odd, f"Working Frequency｜{name}：「{columns[column]}」在 {freqs[top]} 是 {best}，"
+                              f"比它慢的 {'、'.join(odd)} 紙本卻不是 {best}——和「{best} 對應的速度，比它慢的也必為 {best}」"
+                              "不合，先問使用者")
+            for i in range(top):
+                rows[i][column] = best
+        return ["".join(row) for row in rows]
 
     def wf_freqs(self, test: dict[str, Any]) -> list[str]:
         """這一張紙本測的頻率（自己寫的，否則是 ``wf.freqs``）。"""
@@ -299,21 +322,32 @@ class Composer:
         return f"{max(seconds)} {self.c.dry_unit}"
 
     def dry_shown(self, paper: str, model: str) -> list[dict[str, Any]]:
-        """報告上放的圖形（使用者 2026-12-11 看過第五版後）：Baseline 在最前面，接著依秒數由小到大、由上往下；
-        **最大的秒數全部的圖都放，前面的秒數選一個做代表**（Baseline 也只放一個——我們的認定）。
+        """報告上放的圖形（使用者 2026-12-11 看過第五、六版後）：Baseline 在最前面，接著依秒數由小到大、由上往下；
+        **最大的秒數全部的圖都放，前面的秒數選一個做代表——代表取模糊最明顯的；Baseline 取最清楚的。**
 
-        同一隻卡匣的好幾張紙本合成一個序列（``dry_prints``）。代表＝讀數檔裡這個秒數的第一個
-        （依掃描頁、``prints`` 寫的順序）；要換別的當代表，就在 ``readings.yaml`` 把它寫在前面。
+        同一隻卡匣的好幾張紙本合成一個序列（``dry_prints``）。哪一個最模糊（最清楚）是看圖決定的，
+        所以同一個秒數有好幾個圖形時，讀數檔要標出選了哪一個（``[標記, 第幾個圖形, 代表]``）——沒有標就停下來，不替人選。
         """
         prints = self.dry_prints(paper, model)
+        where = f"Dry Time｜{paper}｜{model}"
         seconds = [item["seconds"] for item in prints if item["seconds"] is not None]
         top = max(seconds) if seconds else None
         shown: list[dict[str, Any]] = []
-        seen: set[Any] = set()
-        for item in prints:
-            if (item["seconds"] is not None and item["seconds"] == top) or item["seconds"] not in seen:
-                shown.append(item)
-            seen.add(item["seconds"])
+        for value in dict.fromkeys(item["seconds"] for item in prints):
+            group = [item for item in prints if item["seconds"] == value]
+            name = self.dry_label(group[0])
+            picked = [item for item in group if item.get("pick")]
+            if value is not None and value == top:           # 最大的秒數：全部都放（標了「代表」也一樣）
+                shown += group
+                continue
+            rule = "最清楚的" if value is None else "模糊最明顯的"
+            _require(len(picked) <= 1, f"{where}：{name} 標了 {len(picked)} 個「代表」，只能選一個（{rule}）")
+            _require(len(group) == 1 or picked,
+                     f"{where}：{name} 有 {len(group)} 個圖形（"
+                     + "、".join(f"第 {item['page']} 頁 S{item['strip']}" for item in group)
+                     + f"），報告上只放一個——看圖選{rule}那一個，在 readings.yaml 寫成 [標記, 第幾個圖形, 代表]"
+                       "（anser-report strips 會印出每個圖形被抹開的長度與模糊的程度，可以參考）")
+            shown.append(picked[0] if picked else group[0])
         return shown
 
     def dry_slides(self) -> list[dict[str, Any]]:
@@ -939,8 +973,8 @@ class Composer:
                  {"text": "等級", "colspan": len(columns)}],
                 [column if inch else two_lines(column) for column in columns],      # 一吋只有一欄，夠寬，不必拆成兩行
             ]
-            for n, (freq, grades) in enumerate(zip(freqs, test["grades"]), start=1):
-                # 紙本沒有寫的等級（「-」）照紙本留空：報告上寫「—」
+            for n, (freq, grades) in enumerate(zip(freqs, self.wf_grades(test)), start=1):
+                # 紙本沒有寫、也推不出來的等級（「-」）留空：報告上寫「—」（比 A 慢的頻率已經補成 A）
                 rows.append([freq, {"page": test["page"], "strip": n, "part": "full", "size": size}]
                             + ["—" if grade == "-" else grade for grade in grades])
             info = [["Ink name", self.ink], ["機型", test["model"]], ["Fire Parameter", self.wf_fire(test)]]

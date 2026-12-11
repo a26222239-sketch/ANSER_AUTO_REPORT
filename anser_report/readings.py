@@ -29,6 +29,7 @@ from .job import JobError
 READINGS = "readings.yaml"
 SCHEMA = "anser-report/readings@1"
 TEST_KEYS = ("od", "decap", "wf", "substrate", "dry", "cp", "shelf_life")    # 測試項目（每個測試類型用其中幾個）
+DRY_PICK = "代表"                    # 乾燥時間：同一個秒數有好幾個圖形時，選來放進報告的那一個
 NO_SCHEMA: tuple[str, ...] = ()      # 還沒有定義讀數寫法的項目（還沒有收到過紙本）：寫了會停下來，先問使用者
 PAGE_KINDS = TEST_KEYS + ("skip",)   # pages 可以寫的值（還要是這個測試類型有的項目）
 
@@ -254,12 +255,15 @@ def normalize(raw: Any) -> dict[str, Any]:
                              f"收到 {paper!r}——別種紙先問使用者")
             prints = []
             for item in test["prints"]:
-                if not isinstance(item, (list, tuple)) or len(item) != 2:
-                    _fail(where, f"prints 的每一項要寫成 [標記, 第幾個圖形]：{item!r}")
+                if not isinstance(item, (list, tuple)) or len(item) not in (2, 3):
+                    _fail(where, f"prints 的每一項要寫成 [標記, 第幾個圖形]（選來當代表的再加「{DRY_PICK}」）：{item!r}")
                 mark = text(item[0], where, rf"{re.escape(crit.dry_baseline)}|\d+s",
                             f"標記照紙本寫：{crit.dry_baseline}（Baseline）或秒數（3s、10s…）")
+                if len(item) == 3 and str(item[2]) != DRY_PICK:
+                    _fail(where, f"prints 的第三項只能寫「{DRY_PICK}」（這個秒數放進報告的那一個）：{item!r}")
                 prints.append({"mark": mark, "strip": int(item[1]),
-                               "seconds": None if mark == crit.dry_baseline else int(mark[:-1])})
+                               "seconds": None if mark == crit.dry_baseline else int(mark[:-1]),
+                               **({"pick": True} if len(item) == 3 else {})})
             if not prints:
                 _fail(where, "prints 是空的：這一張紙上的每個圖形都要寫")
             numbers = [p["strip"] for p in prints]

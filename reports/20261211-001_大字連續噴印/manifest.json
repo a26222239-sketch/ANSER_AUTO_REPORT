@@ -3,7 +3,7 @@
  "report_id": "20261211-001_大字連續噴印",
  "title": "DP-3K-2 墨水測試報告",
  "created_at": "2026-12-11T09:58:46+08:00",
- "finalized_at": "2026-12-11T16:08:46+08:00",
+ "finalized_at": "2026-12-11T16:46:27+08:00",
  "generator": {
   "name": "anser-report",
   "version": "0.1.0"
@@ -2182,63 +2182,32 @@
    ]
   },
   {
-   "file": "crops/p030_S3-full.png",
+   "file": "crops/p030_S4-full.png",
    "page": 30,
    "source_name": "DryTime_20261211132543264.pdf",
    "source_page": 2,
-   "region": "S3-full",
+   "region": "S4-full",
    "kind": "strip",
    "norm": [
-    159,
-    317,
-    369,
-    401
+    145,
+    514,
+    357,
+    599
    ],
    "bbox": [
-    558,
-    786,
-    1294,
-    996
+    508,
+    1275,
+    1252,
+    1485
    ],
-   "width": 736,
+   "width": 744,
    "height": 210,
-   "rotated": 178.96,
+   "rotated": 178.42,
    "pivot": [
-    912.0,
-    891.0
+    865.0,
+    1382.0
    ],
-   "sha256": "d8a1a39e390bb751bb33b17f635a3e44d72b7344316d7e3b7d60e5bb6f1826a3",
-   "slides": [
-    7
-   ]
-  },
-  {
-   "file": "crops/p030_S5-full.png",
-   "page": 30,
-   "source_name": "DryTime_20261211132543264.pdf",
-   "source_page": 2,
-   "region": "S5-full",
-   "kind": "strip",
-   "norm": [
-    70,
-    626,
-    270,
-    711
-   ],
-   "bbox": [
-    247,
-    1554,
-    948,
-    1764
-   ],
-   "width": 701,
-   "height": 210,
-   "rotated": -0.57,
-   "pivot": [
-    597.5,
-    1661.5
-   ],
-   "sha256": "d5b38ad7db3da952f1237730c5d01ede274244b18763717915fefca1632903be",
+   "sha256": "81736e3eaa8685de769f5a23c8114ff46d9f20a6db0e5fe649851ccd65436478",
    "slides": [
     7
    ]
@@ -2275,63 +2244,94 @@
    ]
   },
   {
-   "file": "crops/p031_S3-full.png",
+   "file": "crops/p031_S4-full.png",
    "page": 31,
    "source_name": "DryTime_20261211132543264.pdf",
    "source_page": 3,
-   "region": "S3-full",
+   "region": "S4-full",
    "kind": "strip",
    "norm": [
-    51,
-    251,
-    250,
-    335
+    37,
+    376,
+    236,
+    460
    ],
    "bbox": [
-    179,
-    626,
-    880,
-    837
+    130,
+    940,
+    832,
+    1150
    ],
-   "width": 701,
-   "height": 211,
-   "rotated": -2.07,
+   "width": 702,
+   "height": 210,
+   "rotated": -1.51,
    "pivot": [
-    529.5,
-    735.0
+    480.5,
+    1046.5
    ],
-   "sha256": "de20b188c335228846828dd88f05eb32484d1896481dccd72492b75cef60e99a",
+   "sha256": "f681d43499b75a0d07a0e7e005448d31f2865467590e7018665c8f12763f5f08",
    "slides": [
     7
    ]
   },
   {
-   "file": "crops/p031_S5-full.png",
+   "file": "crops/p031_S6-full.png",
    "page": 31,
    "source_name": "DryTime_20261211132543264.pdf",
    "source_page": 3,
-   "region": "S5-full",
+   "region": "S6-full",
    "kind": "strip",
    "norm": [
-    50,
-    505,
+    49,
+    628,
     250,
-    589
+    712
    ],
    "bbox": [
-    175,
-    1261,
-    882,
-    1471
+    172,
+    1569,
+    880,
+    1779
    ],
-   "width": 707,
+   "width": 708,
    "height": 210,
-   "rotated": -1.69,
+   "rotated": -1.4,
    "pivot": [
-    526.0,
-    1369.0
+    522.0,
+    1677.0
    ],
-   "sha256": "4367a53bb5deea99e18f5ad342a362934378bbc5a3347f9052a52f6d7376718e",
+   "sha256": "9dcb12111bb594bd125be52ea5721cbd99fc9a818b16bf1e6b18bf2ca9d3cf1e",
+   "slides": [
+    7
+   ]
+  },
+  {
+   "file": "crops/p032_S1-full.png",
+   "page": 32,
+   "source_name": "DryTime_20261211132543264.pdf",
+   "source_page": 4,
+   "region": "S1-full",
+   "kind": "strip",
+   "norm": [
+    99,
+    41,
+    298,
+    125
+   ],
+   "bbox": [
+    349,
+    103,
+    1051,
+    312
+   ],
+   "width": 702,
+   "height": 209,
+   "rotated": 179.81,
+   "pivot": [
+    699.0,
+    206.5
+   ],
+   "sha256": "2e93a71bdd01270e1957c8f2772ef6b66d8ebcc562b1682eb3aafb35a4f1836c",
    "slides": [
     7
    ]
@@ -2512,15 +2512,15 @@
    "layout": "4.表格空白頁",
    "clone": null,
    "crops": [
-    "crops/p030_S5-full.png",
+    "crops/p032_S1-full.png",
     "crops/p029_S1-full.png",
     "crops/p030_S1-full.png",
     "crops/p029_S2-full.png",
-    "crops/p030_S3-full.png",
+    "crops/p030_S4-full.png",
     "crops/p029_S3-full.png",
-    "crops/p031_S5-full.png",
+    "crops/p031_S6-full.png",
     "crops/p029_S4-full.png",
-    "crops/p031_S3-full.png",
+    "crops/p031_S4-full.png",
     "crops/p031_S1-full.png",
     "crops/p032_S2-full.png",
     "crops/p032_S3-full.png",
@@ -2607,17 +2607,17 @@
  ],
  "output": {
   "file": "20261211-001_大字連續噴印.pptx",
-  "bytes": 12794789,
-  "sha256": "e8c8c3a221f6664149d94f94cdf6c8dcaa9bb2e7eaca8cc3e6a8e7a1ab9fbe53",
+  "bytes": 12807793,
+  "sha256": "de4580475479b6766b139347123a4e8ea5dbdb0f1b76e1eba12ea16a5da53c9c",
   "slides": 14
  },
  "workflow": {
   "test_type": "水性一吋墨匣測試",
   "readings": {
    "file": "readings.yaml",
-   "sha256": "fe4e73dd5508a204ab2cced80d72e5010a065461c255708a0e501880f467ce18"
+   "sha256": "67bac49cc711af2efc0c9b95a4f000c8f12acc9c7b04ebc11b58efd3f05e5f20"
   },
-  "logic": "2026-12-11.5",
+  "logic": "2026-12-11.6",
   "classify_version": 3,
   "pages_by_test": {
    "cp": "1–24",
@@ -2641,7 +2641,7 @@
    "Continuous Printing｜擦拭次數（合計）": "0 次",
    "Continuous Printing｜抽墨次數（合計）": "3 次"
   },
-  "reviewed_at": "2026-12-11T16:08:45+08:00"
+  "reviewed_at": "2026-12-11T16:46:27+08:00"
  },
  "preview": "preview/sheet.jpg",
  "delivered_to": null,
