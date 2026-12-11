@@ -26,6 +26,10 @@
    "wf_inch": [
     "5.25cm",
     "1.35cm"
+   ],
+   "wipe": [
+    "6.2cm",
+    "1.62cm"
    ]
   }
  },
@@ -95,6 +99,40 @@
         },
         {
          "text": "12K",
+         "tone": "key",
+         "font_size": 17
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        }
+       ],
+       [
+        {
+         "text": "Dry Time",
+         "rowspan": 2
+        },
+        {
+         "text": "銅板紙",
+         "tone": "sub"
+        },
+        {
+         "text": "60 sec",
+         "tone": "key",
+         "font_size": 17
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        }
+       ],
+       [
+        {
+         "text": "牛皮紙",
+         "tone": "sub"
+        },
+        {
+         "text": "3 sec",
          "tone": "key",
          "font_size": 17
         },
@@ -208,7 +246,8 @@
        3
       ],
       "hrules": [
-       4
+       4,
+       6
       ]
      }
     }
@@ -1355,6 +1394,622 @@
   {
    "type": "表格頁",
    "fields": {
+    "標題": "Dry Time｜X1｜銅板紙 (1/2)"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "17.7cm",
+      "13.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "擦拭時間",
+        "噴印",
+        "擦拭時間",
+        "噴印"
+       ],
+       [
+        {
+         "text": "Baseline",
+         "tone": "sub"
+        },
+        {
+         "page": 30,
+         "strip": 5,
+         "part": "full",
+         "size": "wipe",
+         "fit": "contain",
+         "align": "left"
+        },
+        {
+         "text": "5 sec",
+         "tone": "sub"
+        },
+        {
+         "page": 30,
+         "strip": 3,
+         "part": "full",
+         "size": "wipe",
+         "fit": "contain",
+         "align": "left"
+        }
+       ],
+       [
+        {
+         "text": "Baseline",
+         "tone": "sub"
+        },
+        {
+         "page": 32,
+         "strip": 1,
+         "part": "full",
+         "size": "wipe",
+         "fit": "contain",
+         "align": "left"
+        },
+        {
+         "text": "5 sec",
+         "tone": "sub"
+        },
+        {
+         "page": 30,
+         "strip": 4,
+         "part": "full",
+         "size": "wipe",
+         "fit": "contain",
+         "align": "left"
+        }
+       ],
+       [
+        {
+         "text": "3 sec",
+         "tone": "sub"
+        },
+        {
+         "page": 30,
+         "strip": 1,
+         "part": "full",
+         "size": "wipe",
+         "fit": "contain",
+         "align": "left"
+        },
+        {
+         "text": "10 sec",
+         "tone": "sub"
+        },
+        {
+         "page": 31,
+         "strip": 5,
+         "part": "full",
+         "size": "wipe",
+         "fit": "contain",
+         "align": "left"
+        }
+       ],
+       [
+        {
+         "text": "3 sec",
+         "tone": "sub"
+        },
+        {
+         "page": 30,
+         "strip": 2,
+         "part": "full",
+         "size": "wipe",
+         "fit": "contain",
+         "align": "left"
+        },
+        {
+         "text": "10 sec",
+         "tone": "sub"
+        },
+        {
+         "page": 31,
+         "strip": 6,
+         "part": "full",
+         "size": "wipe",
+         "fit": "contain",
+         "align": "left"
+        }
+       ]
+      ],
+      "col_widths": [
+       2.5,
+       6.35,
+       2.5,
+       6.35
+      ],
+      "font_size": 13,
+      "header_font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "2.6cm",
+      "first_col": false,
+      "vrules": [
+       2
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "3.9cm",
+      "11.01cm",
+      "4.06cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "DP-3K-2"
+       ],
+       [
+        "機型",
+        "X1"
+       ],
+       [
+        "Fire Parameter",
+        "11.09 V／2.2 μs"
+       ],
+       [
+        "Cartridge",
+        "IUT308ANSV2"
+       ],
+       [
+        "底材",
+        "銅板紙（Copper paper）"
+       ],
+       [
+        "擦拭時間",
+        "3、5、10、20、30、50、60 sec"
+       ]
+      ],
+      "header": 0,
+      "variant": "info",
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 11,
+      "row_height": "0.66cm",
+      "align": [
+       "left",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "8.31cm",
+      "11.01cm",
+      "2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "底材",
+        "Dry Time"
+       ],
+       [
+        "銅板紙",
+        {
+         "text": "60 sec",
+         "tone": "key",
+         "font_size": 17
+        }
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 12,
+      "header_height": "0.7cm",
+      "row_height": "0.95cm",
+      "vrules": [
+       1
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "Dry Time｜X1｜銅板紙 (2/2)"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "17.7cm",
+      "13.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "擦拭時間",
+        "噴印",
+        "擦拭時間",
+        "噴印"
+       ],
+       [
+        {
+         "text": "20 sec",
+         "tone": "sub"
+        },
+        {
+         "page": 31,
+         "strip": 3,
+         "part": "full",
+         "size": "wipe",
+         "fit": "contain",
+         "align": "left"
+        },
+        {
+         "text": "50 sec",
+         "tone": "sub"
+        },
+        {
+         "page": 32,
+         "strip": 2,
+         "part": "full",
+         "size": "wipe",
+         "fit": "contain",
+         "align": "left"
+        }
+       ],
+       [
+        {
+         "text": "20 sec",
+         "tone": "sub"
+        },
+        {
+         "page": 31,
+         "strip": 4,
+         "part": "full",
+         "size": "wipe",
+         "fit": "contain",
+         "align": "left"
+        },
+        {
+         "text": "60 sec",
+         "tone": "sub"
+        },
+        {
+         "page": 32,
+         "strip": 3,
+         "part": "full",
+         "size": "wipe",
+         "fit": "contain",
+         "align": "left"
+        }
+       ],
+       [
+        {
+         "text": "30 sec",
+         "tone": "sub"
+        },
+        {
+         "page": 31,
+         "strip": 1,
+         "part": "full",
+         "size": "wipe",
+         "fit": "contain",
+         "align": "left"
+        },
+        {
+         "text": "60 sec",
+         "tone": "sub"
+        },
+        {
+         "page": 32,
+         "strip": 4,
+         "part": "full",
+         "size": "wipe",
+         "fit": "contain",
+         "align": "left"
+        }
+       ],
+       [
+        {
+         "text": "30 sec",
+         "tone": "sub"
+        },
+        {
+         "page": 31,
+         "strip": 2,
+         "part": "full",
+         "size": "wipe",
+         "fit": "contain",
+         "align": "left"
+        },
+        null,
+        null
+       ]
+      ],
+      "col_widths": [
+       2.5,
+       6.35,
+       2.5,
+       6.35
+      ],
+      "font_size": 13,
+      "header_font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "2.6cm",
+      "first_col": false,
+      "vrules": [
+       2
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "3.9cm",
+      "11.01cm",
+      "4.06cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "DP-3K-2"
+       ],
+       [
+        "機型",
+        "X1"
+       ],
+       [
+        "Fire Parameter",
+        "11.09 V／2.2 μs"
+       ],
+       [
+        "Cartridge",
+        "IUT308ANSV2"
+       ],
+       [
+        "底材",
+        "銅板紙（Copper paper）"
+       ],
+       [
+        "擦拭時間",
+        "3、5、10、20、30、50、60 sec"
+       ]
+      ],
+      "header": 0,
+      "variant": "info",
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 11,
+      "row_height": "0.66cm",
+      "align": [
+       "left",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "8.31cm",
+      "11.01cm",
+      "2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "底材",
+        "Dry Time"
+       ],
+       [
+        "銅板紙",
+        {
+         "text": "60 sec",
+         "tone": "key",
+         "font_size": 17
+        }
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 12,
+      "header_height": "0.7cm",
+      "row_height": "0.95cm",
+      "vrules": [
+       1
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "Dry Time｜X1｜牛皮紙"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "17.7cm",
+      "13.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "擦拭時間",
+        "噴印",
+        "擦拭時間",
+        "噴印"
+       ],
+       [
+        {
+         "text": "Baseline",
+         "tone": "sub"
+        },
+        {
+         "page": 29,
+         "strip": 1,
+         "part": "full",
+         "size": "wipe",
+         "fit": "contain",
+         "align": "left"
+        },
+        {
+         "text": "3 sec",
+         "tone": "sub"
+        },
+        {
+         "page": 29,
+         "strip": 3,
+         "part": "full",
+         "size": "wipe",
+         "fit": "contain",
+         "align": "left"
+        }
+       ],
+       [
+        {
+         "text": "3 sec",
+         "tone": "sub"
+        },
+        {
+         "page": 29,
+         "strip": 2,
+         "part": "full",
+         "size": "wipe",
+         "fit": "contain",
+         "align": "left"
+        },
+        {
+         "text": "3 sec",
+         "tone": "sub"
+        },
+        {
+         "page": 29,
+         "strip": 4,
+         "part": "full",
+         "size": "wipe",
+         "fit": "contain",
+         "align": "left"
+        }
+       ]
+      ],
+      "col_widths": [
+       2.5,
+       6.35,
+       2.5,
+       6.35
+      ],
+      "font_size": 13,
+      "header_font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "2.6cm",
+      "first_col": false,
+      "vrules": [
+       2
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "3.9cm",
+      "11.01cm",
+      "4.06cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "DP-3K-2"
+       ],
+       [
+        "機型",
+        "X1"
+       ],
+       [
+        "Fire Parameter",
+        "11.09 V／2.2 μs"
+       ],
+       [
+        "Cartridge",
+        "IUT308ANSV2"
+       ],
+       [
+        "底材",
+        "牛皮紙（Kraft paper）"
+       ],
+       [
+        "擦拭時間",
+        "3 sec"
+       ]
+      ],
+      "header": 0,
+      "variant": "info",
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 11,
+      "row_height": "0.66cm",
+      "align": [
+       "left",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "8.31cm",
+      "11.01cm",
+      "2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "底材",
+        "Dry Time"
+       ],
+       [
+        "牛皮紙",
+        {
+         "text": "3 sec",
+         "tone": "key",
+         "font_size": 17
+        }
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 12,
+      "header_height": "0.7cm",
+      "row_height": "0.95cm",
+      "vrules": [
+       1
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
     "標題": "Continuous Printing｜35°C｜3P/1s｜#1"
    },
    "extras": [
@@ -2335,6 +2990,46 @@
         },
         "2025.03.10",
         "28"
+       ],
+       [
+        {
+         "text": "Dry Time",
+         "rowspan": 2
+        },
+        "銅板紙",
+        "X1",
+        "11.09 V／2.2 μs",
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        "30–32"
+       ],
+       [
+        "牛皮紙",
+        "X1",
+        "11.09 V／2.2 μs",
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        "29"
        ]
       ],
       "col_widths": [
@@ -2352,7 +3047,9 @@
       "vrules": [
        2
       ],
-      "hrules": []
+      "hrules": [
+       5
+      ]
      }
     }
    ]

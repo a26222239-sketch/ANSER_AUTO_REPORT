@@ -868,6 +868,121 @@ def page_counts_large(last: bool = False) -> tuple[Image.Image, list[dict[str, A
     return img, truth
 
 
+def draw_wipe_print(page: Image.Image, x: int, y: int, swath: int = 100, flipped: bool = False, smear: float = 0.0,
+                    angle: float = 0.0, seed: int = 0, label: str | None = None,
+                    pen: tuple[int, int, int] = (40, 60, 175)) -> dict[str, Any]:
+    """在頁面上畫一個「擦拭圖形」（乾燥時間測試用的圖形）：
+
+        QR code → 實心區塊 → 一維條碼（下方有數字）；沒有 ABC
+
+    ``flipped``：倒著印（整個圖形轉 180°，QR code 在右邊）。
+    ``smear``：被抹開的灰影從條碼的末端往外拖多長（以圖形高度為單位）；條碼本身也會糊掉一些。
+    ``label``：旁邊手寫的標記（B、3s、10s…；正的寫在右邊，倒的寫在左邊），顏色為 ``pen``。
+    ``angle``：整個圖形的傾斜角（度）。墨跡是「乘」上去的，所以有底色的紙（牛皮紙）也畫得出來。
+    回傳圖形本體的方框（不含灰影；轉正前的座標）、方向與灰影的長度。
+    """
+    rng = np.random.default_rng(seed + 900)
+    cells = 21
+    qr_w, gap, solid_w, code_w = int(0.76 * swath), max(2, swath // 30), int(0.8 * swath), int(2.72 * swath)
+    width = qr_w + gap + solid_w + 3 + code_w
+    tail = int(round(smear * swath))
+    margin = 40 + tail
+    patch = Image.new("L", (width + 2 * margin, swath + 2 * margin), 255)
+    draw = ImageDraw.Draw(patch)
+    ox, oy = margin, margin
+    grid = rng.random((cells, cells)) < 0.5                                       # QR code：三個定位圖形＋隨機模組
+    for cy, cx in ((0, 0), (0, cells - 7), (cells - 7, 0)):
+        grid[cy:cy + 7, cx:cx + 7] = True
+        grid[cy + 1:cy + 6, cx + 1:cx + 6] = False
+        grid[cy + 2:cy + 5, cx + 2:cx + 5] = True
+    for r in range(cells):
+        for c in range(cells):
+            if grid[r, c]:
+                draw.rectangle([ox + round(c * qr_w / cells), oy + round(r * swath / cells),
+                                ox + round((c + 1) * qr_w / cells) - 1, oy + round((r + 1) * swath / cells) - 1], fill=40)
+    solid_x = ox + qr_w + gap                                                     # 實心區塊
+    draw.rectangle([solid_x, oy, solid_x + solid_w - 1, oy + swath - 1], fill=45)
+    code_x, bars_h = solid_x + solid_w + 3, int(0.78 * swath)                     # 一維條碼
+    pos = code_x
+    while pos < code_x + code_w - 4:
+        bar = int(rng.integers(1, 4)) * 3
+        draw.rectangle([pos, oy, min(code_x + code_w - 1, pos + bar - 1), oy + bars_h - 1], fill=40)
+        pos += bar + int(rng.integers(1, 4)) * 3
+    draw.rectangle([code_x + code_w - 3, oy, code_x + code_w - 1, oy + bars_h - 1], fill=40)
+    digits = _fit_text("1234567890", int(0.42 * code_w), swath - bars_h - 5)
+    patch.paste(digits, (code_x + int(0.45 * code_w), oy + bars_h + 4))
+    arr = np.asarray(patch).astype(np.float32)
+    if tail:                                                                      # 被抹開：條碼糊掉，末端拖出一片灰影
+        streaks = rng.uniform(0.55, 1.0, (bars_h, 1)).astype(np.float32)
+        streaks = cv2.blur(streaks, (1, 5))
+        bars = arr[oy:oy + bars_h, code_x:code_x + code_w]
+        arr[oy:oy + bars_h, code_x:code_x + code_w] = np.minimum(bars, 255 - 95 * streaks)
+        fade = np.linspace(1.0, 0.25, tail, dtype=np.float32)[None, :]
+        end = code_x + code_w
+        arr[oy:oy + bars_h, end:end + tail] = 255 - 110 * streaks * fade
+    if flipped:
+        arr = arr[::-1, ::-1]
+    pivot = (patch.width / 2.0, patch.height / 2.0)
+    if abs(angle) > 1e-6:
+        matrix = cv2.getRotationMatrix2D(pivot, -angle, 1.0)
+        arr = cv2.warpAffine(arr, matrix, (patch.width, patch.height), flags=cv2.INTER_CUBIC,
+                             borderMode=cv2.BORDER_CONSTANT, borderValue=255)
+    px, py = x - margin, y - margin
+    region = np.asarray(page.crop((px, py, px + patch.width, py + patch.height)).convert("RGB")).astype(np.float32)
+    region = region * (np.clip(arr, 0, 255) / 255.0)[..., None]
+    page.paste(Image.fromarray(region.round().astype(np.uint8)), (px, py))
+    if label:
+        hand = ImageDraw.Draw(page)
+        note = _font(int(0.5 * swath))
+        at = x - tail - int(note.getlength(label)) - int(0.9 * swath) if flipped else x + width + tail + int(0.9 * swath)
+        hand.text((at, y + int(0.25 * swath)), label, font=note, fill=pen)
+    return {
+        "body": [x, y, x + width, y + swath],
+        # 灰影從條碼的末端往外：正的在右邊，倒著印的在左邊
+        "full": [x - tail, y, x + width, y + swath] if flipped else [x, y, x + width + tail, y + swath],
+        "center": (x + width / 2.0, y + swath / 2.0),
+        "flipped": flipped, "smear": smear, "angle": angle, "label": label,
+    }
+
+
+WIPE_ROWS = {  # (手寫的標記, 圖形參數)
+    # 白紙（銅板紙）：墨水還沒乾的被抹開；有的倒著印（紙倒過來再印）
+    "white": [("3s", {"flipped": True, "smear": 0.7}),
+              ("3s", {"flipped": True, "smear": 0.4}),
+              ("5s", {"flipped": True, "smear": 0.25}),
+              ("10s", {"angle": 1.0}),
+              ("B", {})],
+    # 有底色的紙（牛皮紙）：都沒有抹開
+    "kraft": [("B", {}), ("3s", {"angle": -0.8}), ("3s", {}), ("3s", {})],
+}
+
+
+def page_wipes(paper: str = "white") -> tuple[Image.Image, list[dict[str, Any]]]:
+    """乾燥時間測試頁：一小張紙上幾個擦拭圖形，旁邊手寫 B（Baseline）或秒數，上面手寫墨水、卡匣與機型。
+
+    ``paper``：``white``（白紙，銅板紙）或 ``kraft``（有底色的紙，牛皮紙——放在白色的掃描背景上）。
+    回傳 (頁面, 各個圖形的真實位置)。
+    """
+    img = Image.new("RGB", (PAGE_W, PAGE_H), (255, 255, 255))
+    kraft = paper == "kraft"
+    if kraft:                                                    # 牛皮紙：帶黃褐色、有紋路
+        rng = np.random.default_rng(77)
+        sheet = np.empty((1250, 1350, 3), np.float32)
+        sheet[:] = (203, 170, 122)
+        sheet += cv2.GaussianBlur(rng.normal(0, 9, sheet.shape[:2]).astype(np.float32), (0, 0), 2.0)[..., None]
+        img.paste(Image.fromarray(sheet.clip(0, 255).astype(np.uint8)), (60, 70))
+    pen = (45, 45, 55) if kraft else (40, 60, 175)
+    draw = ImageDraw.Draw(img)
+    draw.text((300, 150), "DP-3K-2   IUT308ANSV2   X1", font=_font(44), fill=pen)
+    truth: list[dict[str, Any]] = []
+    y = 330
+    for n, (label, options) in enumerate(WIPE_ROWS[paper]):
+        x = 430 if options.get("flipped") else 170 + 40 * (n % 3)
+        truth.append(draw_wipe_print(img, x, y, seed=n, label=label, pen=pen, **options))
+        y += 215
+    return img, truth
+
+
 def scanify(img: Image.Image, angle: float = 1.2, seed: int = 0, border: bool = True,
             jpeg_quality: int = 72) -> Image.Image:
     """模擬掃描：泛黃紙色、照明不均、模糊、雜訊、歪斜、掃描黑邊與 JPEG 壓縮。"""
@@ -900,7 +1015,8 @@ def write_samples(outdir: str | Path, scanned: bool = True) -> dict[str, Any]:
     """寫出範例掃描檔：``scan_sample.pdf``（兩頁）、``scan_form.jpg``（單頁影像）、
     ``scan_strips.png``（噴印測試表單）、``scan_content.png``（工作頻率測試頁）、
     ``scan_counts.png``（連續噴印取樣紙）、``scan_counts_large.png``／``scan_counts_large_last.png``
-    （大字的連續噴印取樣紙、墨水用完的最後一張）與 ``form_<項目>.png``（ANSER 的測試表單、補充噴印、空白頁）。"""
+    （大字的連續噴印取樣紙、墨水用完的最後一張）、``scan_wipes_white.png``／``scan_wipes_kraft.png``
+    （乾燥時間的擦拭圖形：白紙、牛皮紙）與 ``form_<項目>.png``（ANSER 的測試表單、補充噴印、空白頁）。"""
     out = Path(outdir)
     out.mkdir(parents=True, exist_ok=True)
     report, truth_report = page_report()
@@ -910,6 +1026,7 @@ def write_samples(outdir: str | Path, scanned: bool = True) -> dict[str, Any]:
     counts, truth_counts = page_counts()
     large, truth_large = page_counts_large()
     large_last, truth_large_last = page_counts_large(last=True)
+    wipes = {paper: page_wipes(paper) for paper in WIPE_ROWS}
     if scanned:
         report_scan = scanify(report, angle=1.3, seed=1)
         form_scan = scanify(form, angle=-0.9, seed=2)
@@ -928,6 +1045,10 @@ def write_samples(outdir: str | Path, scanned: bool = True) -> dict[str, Any]:
     for n, (sheet, path) in enumerate(((large, large_path), (large_last, large_last_path))):
         (scanify(sheet, angle=0.0, seed=6 + n, border=False, jpeg_quality=90) if scanned else sheet
          ).save(path, dpi=(200, 200))
+    wipe_paths = {paper: out / f"scan_wipes_{paper}.png" for paper in wipes}       # 乾燥時間的擦拭圖形
+    for n, (paper, (sheet, _)) in enumerate(wipes.items()):
+        (scanify(sheet, angle=0.0, seed=20 + n, border=False, jpeg_quality=90) if scanned else sheet
+         ).save(wipe_paths[paper], dpi=(200, 200))
     forms: dict[str, Path] = {}                       # ANSER 的測試表單、補充噴印與空白頁（判定測試項目用）
     sheets = {kind: page_test_form(kind) for kind in ("od", "decap", "shelf_life", "substrate")}
     sheets["extra"] = page_extra()
@@ -952,11 +1073,14 @@ def write_samples(outdir: str | Path, scanned: bool = True) -> dict[str, Any]:
         "counts": counts_path,
         "counts_large": large_path,
         "counts_large_last": large_last_path,
+        "wipes": wipe_paths["white"],
+        "wipes_kraft": wipe_paths["kraft"],
         "forms": forms,
         "clean_report": clean_report,
         "clean_form": clean_form,
         "truth": {"report": truth_report, "form": truth_form, "strips": truth_strips, "content": truth_content,
-                  "counts": truth_counts, "counts_large": truth_large, "counts_large_last": truth_large_last},
+                  "counts": truth_counts, "counts_large": truth_large, "counts_large_last": truth_large_last,
+                  "wipes": wipes["white"][1], "wipes_kraft": wipes["kraft"][1]},
     }
 
 

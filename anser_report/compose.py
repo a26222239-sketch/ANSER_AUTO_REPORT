@@ -46,6 +46,9 @@ IMAGE_SIZES = {"decap_front": ["3.9cm", "1.18cm"], "od_full": ["14.4cm", "1.35cm
                "wf_full": ["7.1cm", "1.0cm"], "count": ["5.4cm", "2.7cm"]}
 
 
+# 乾燥時間的擦拭圖形：等比例放進這個範圍、靠左（沒抹開的長寬比 3.4；第一個案例抹得最長的 3.83——
+# 這個範圍的長寬比 3.83，所以每個圖形都是同一個比例尺，長短只差在抹開的灰影）
+WIPE_SIZE = ["6.2cm", "1.62cm"]
 WF_INCH_SIZE = ["5.25cm", "1.35cm"]     # 一吋速度噴印（QR code＋實心區塊＋一維碼）的固定尺寸（第一個案例的長寬比 3.89）
 
 
@@ -113,6 +116,7 @@ class Composer:
 
     WF_INCH_ROW = "1.55cm"      # 一吋速度噴印那一頁的列高（圖形 1.35 cm 高，上下各留 0.1 cm）
     WF_INCH_ROWS = 8            # 一頁放得下的頻率數（第一個案例 5K–12K）
+    DRY_ROW = "2.6cm"           # 乾燥時間那一頁的列高（圖形 1.62 cm 高）
 
     def __init__(self, readings: dict[str, Any], test_type: testtypes.TestType | None = None):
         self.r = r = readings
@@ -120,7 +124,7 @@ class Composer:
         self.c = self.t.criteria
         foreign = [key for key in TEST_KEYS if r.get(key) and key not in self.t.keys]
         _require(not foreign, f"{self.t.name}沒有這個測試項目：{'、'.join(foreign)}（先問使用者）")
-        for item in self.t.items:           # 還沒有收到過紙本的項目（大字噴印、乾燥時間…）：排法還沒有定，不硬排
+        for item in self.t.items:           # 還沒有收到過紙本的項目（``Item.pending``）：排法還沒有定，不硬排
             _require(not (item.pending and r.get(item.key)),
                      f"{testtypes.pending_item(self.t, item.key)}\n（補上定義的做法見 docs/testtypes.md）")
         self.ink = r["ink"]
@@ -130,6 +134,7 @@ class Composer:
         self.decap = (r.get("decap") or {}).get("conditions", [])
         self.wf = r.get("wf")
         self.sub = r.get("substrate")
+        self.dry = (r.get("dry") or {}).get("tests", [])
         self.cp = [dict(test) for test in (r.get("cp") or {}).get("tests", [])]
         self.shelf = r.get("shelf_life")
         self.none = {"text": "—", "tone": "muted"}
@@ -265,6 +270,94 @@ class Composer:
                                        "——結論怎麼寫先問使用者")
             rows.append((f"{testtypes.WF_INCH}｜{ranges[0]}" if inch else ranges[0], values))
         return rows
+
+    # ---------------------------------------------------------- 乾燥時間（Dry Time；水性的類型）
+    def dry_groups(self) -> list[tuple[str, str]]:
+        """做了乾燥時間的（紙, 機型），依紙的順序（測試類型定的）、機型的順序（models）。"""
+        seen = {(test["paper"], test["model"]) for test in self.dry}
+        return [(paper, model) for paper in self.c.dry_papers for model in self.r["models"] if (paper, model) in seen]
+
+    def dry_paper(self, paper: str) -> str:
+        """報告上紙的名稱：中文（英文）。"""
+        english = self.c.dry_english.get(paper)
+        return f"{paper}（{english}）" if english else paper
+
+    def dry_prints(self, paper: str, model: str) -> list[dict[str, Any]]:
+        """這種紙、這個機型的每一個圖形：Baseline 在前，其餘依秒數由小到大（秒數一樣的照紙本的順序）。"""
+        items = [{**item, "page": test["page"]} for test in self.dry if (test["paper"], test["model"]) == (paper, model)
+                 for item in test["prints"]]
+        return sorted(items, key=lambda item: -1 if item["seconds"] is None else item["seconds"])
+
+    def dry_label(self, item: dict[str, Any]) -> str:
+        """報告上的標記：Baseline，或秒數加單位（使用者 2026-12-11：不用 s，寫 sec）。"""
+        return "Baseline" if item["seconds"] is None else f"{item['seconds']} {self.c.dry_unit}"
+
+    def dry_time(self, paper: str, model: str) -> str:
+        """乾燥時間＝紙本上最大的秒數（使用者 2026-12-11：最大的秒數才是合格的，例如 3s、5s、10s → 10 秒）。"""
+        seconds = [item["seconds"] for item in self.dry_prints(paper, model) if item["seconds"] is not None]
+        _require(seconds, f"Dry Time｜{paper}｜{model}：紙本上只有 Baseline、沒有任何擦拭的秒數——先問使用者")
+        return f"{max(seconds)} {self.c.dry_unit}"
+
+    def dry_slides(self) -> list[dict[str, Any]]:
+        """一種紙、一個機型一組：一頁 ``dry_per_slide`` 個——「擦拭時間｜噴印」兩欄各 4 列，先左欄再右欄
+        （和小字的連續噴印同一種排法）；右側是紙本的資訊與乾燥時間。
+
+        圖形等比例放進同一個方框、靠左：抹開的灰影長短不一，等比例才不會把抹開的圖形壓扁，QR code 也會對齊。
+        """
+        slides = []
+        per_slide = self.c.dry_per_slide
+        _require(per_slide == 8, f"乾燥時間的版面目前只定義了一頁 8 個（兩欄各 4 列；這個類型一頁 {per_slide} 個）："
+                                 "先向使用者提案版面")
+        for paper, model in self.dry_groups():
+            tests = [test for test in self.dry if (test["paper"], test["model"]) == (paper, model)]
+            prints = self.dry_prints(paper, model)
+            chunks = [prints[i:i + per_slide] for i in range(0, len(prints), per_slide)]
+            fires = list(dict.fromkeys(fire_text(model, test["fire"], self.c.comma_params) if test.get("fire")
+                                       else self.fire[model] for test in tests))
+            _require(len(fires) == 1, f"Dry Time｜{paper}｜{model}：各張紙本寫的噴印參數不一樣（{'、'.join(fires)}）"
+                                      "——怎麼寫先問使用者")
+            carts = list(dict.fromkeys(test["cartridge"] for test in tests if test.get("cartridge")))
+            days = [test["date"] for test in tests if test.get("date")]
+            seconds = sorted({item["seconds"] for item in prints if item["seconds"] is not None})
+            for n, chunk in enumerate(chunks, start=1):
+                half = (len(chunk) + 1) // 2
+                rows: list[Any] = [["擦拭時間", "噴印", "擦拭時間", "噴印"]]
+                for i in range(half):
+                    row: list[Any] = []
+                    for index in (i, i + half):
+                        if index < len(chunk):
+                            item = chunk[index]
+                            row += [{"text": self.dry_label(item), "tone": "sub"},
+                                    {"page": item["page"], "strip": item["strip"], "part": "full", "size": "wipe",
+                                     "fit": "contain", "align": "left"}]
+                        else:
+                            row += [None, None]
+                    rows.append(row)
+                info = [["Ink name", self.ink], ["機型", model], ["Fire Parameter", fires[0]]]
+                if carts:                                               # 紙本沒有寫的不寫
+                    info.append(["Cartridge", "／".join(carts)])
+                if days:
+                    info.append(["Testing Date", short_dates(days) if len(set(days)) > 1 else days[0]])
+                info += [["底材", self.dry_paper(paper)],
+                         ["擦拭時間", "、".join(str(value) for value in seconds) + f" {self.c.dry_unit}"]]
+                info_h = len(info) * 0.66 + 0.1
+                y = 3.9 + info_h + 0.35
+                extras = [
+                    {"box": ["2.05cm", "3.9cm", "17.7cm", "13.8cm"],
+                     "table": {"rows": rows, "col_widths": [2.5, 6.35, 2.5, 6.35], "font_size": 13,
+                               "header_font_size": 11, "header_height": "0.7cm", "row_height": self.DRY_ROW,
+                               "first_col": False, "vrules": [2]}},
+                    {"box": [PANEL_X, "3.9cm", PANEL_W, f"{info_h:.2f}cm"],
+                     "table": {"rows": info, "header": 0, "variant": "info", "col_widths": [3.4, 7.61], "font_size": 11,
+                               "row_height": "0.66cm", "align": ["left", "left"]}},
+                    {"box": [PANEL_X, f"{y:.2f}cm", PANEL_W, "2cm"],
+                     "table": {"rows": [["底材", "Dry Time"], [paper, key(self.dry_time(paper, model), 17)]],
+                               "col_widths": [3.4, 7.61], "font_size": 12, "header_height": "0.7cm",
+                               "row_height": "0.95cm", "vrules": [1]}},
+                ]
+                title = f"Dry Time｜{model}｜{paper}" + (f" ({n}/{len(chunks)})" if len(chunks) > 1 else "")
+                slides.append({"type": "表格頁", "fields": {"標題": title}, "extras": extras})
+        return slides
 
     # ---------------------------------------------------------- Substrate
     def adhesion(self, column: str) -> str:
@@ -447,6 +540,7 @@ class Composer:
         days += [self.sub["date"]] if self.sub and self.sub["date"] else []
         days += [cond["date"] for cond in self.decap if cond["date"]]
         days += [test["date"] for test in (self.wf or {}).get("tests", []) if test.get("date")]
+        days += [test["date"] for test in self.dry if test.get("date")]
         days += [test["date"] for test in self.cp if test["date"]]
         days += [test["date"] for test in (self.shelf or {}).get("tests", [])]
         return days
@@ -475,6 +569,8 @@ class Composer:
         if self.sub:
             for column in self.c.substrate_columns:
                 out[f"Substrate｜{column}"] = self.adhesion(column)
+        for paper, model in self.dry_groups():
+            out[f"Dry Time｜{paper}｜{model}"] = self.dry_time(paper, model)
         if self.cp:
             low = self.cp_lowest(self.cp)
             out["Continuous Printing｜平均噴印重量"] = self.cp_average(self.cp)["text"]
@@ -534,6 +630,13 @@ class Composer:
                 ([{"text": "Substrate", "rowspan": len(self.c.substrate_columns)}] if i == 0 else [])
                 + [{"text": column, "tone": "sub"}] + self.values({self.sub["model"]: self.adhesion(column)})
                 for i, column in enumerate(self.c.substrate_columns)])
+        if self.dry:
+            papers = [paper for paper in self.c.dry_papers if any(p == paper for p, _ in self.dry_groups())]
+            groups.append([
+                ([{"text": "Dry Time", **({"rowspan": len(papers)} if len(papers) > 1 else {})}] if i == 0 else [])
+                + [{"text": paper, "tone": "sub"}]        # 英文名稱寫在 Dry Time 那一頁的「底材」（這一欄放不下兩種寫法）
+                + self.values({model: self.dry_time(p, model) for p, model in self.dry_groups() if p == paper})
+                for i, paper in enumerate(papers)])
         if self.cp:
             # 所有噴印條件合併成幾列，不要一個條件一列；一個機型一格（兄弟機種在同一欄）
             models = dict.fromkeys(test["model"] for test in self.cp)
@@ -1029,6 +1132,18 @@ class Composer:
             sub = self.sub
             groups.append([["Substrate", "／".join(self.c.substrate_columns), sub["model"], self.fire[sub["model"]], sub["temp"] or none,
                             sub["hum"] or none, sub["date"] or none, str(sub["page"])]])
+        if self.dry:                      # 一種紙、一個機型一列（和 Dry Time 那幾頁、結論表同樣的順序）
+            pairs = self.dry_groups()
+            rows = []
+            for n, (paper, model) in enumerate(pairs):
+                tests = [test for test in self.dry if (test["paper"], test["model"]) == (paper, model)]
+                fires = list(dict.fromkeys(fire_text(model, test["fire"], self.c.comma_params) if test.get("fire")
+                                           else self.fire[model] for test in tests))
+                days = sorted({test["date"] for test in tests if test.get("date")})
+                rows.append(([{"text": "Dry Time", **({"rowspan": len(pairs)} if len(pairs) > 1 else {})}] if n == 0 else [])
+                            + [paper, model, "／".join(fires), none, none, short_dates(days) if days else none,
+                               page_ranges(sorted(test["page"] for test in tests))])
+            groups.append(rows)
         cols = {"col_widths": self.model_widths([6.7, 3.6, 2.7, 4.7, 3.2, 2.5, 3.3, 2.5]), "font_size": 12,
                 "row_height": "0.84cm"}
         docs = [(name, doc) for name, doc in (("Resolution", (self.od or {}).get("doc")),
@@ -1092,6 +1207,7 @@ class Composer:
         slides += self.decap_slides()
         slides += self.wf_slides()
         slides += self.substrate_slides()
+        slides += self.dry_slides()               # 乾燥時間（水性）放在原本 Substrate 的位置
         slides += self.cp_slides()
         slides += self.shelf_slides()             # Shelf Life 是最後一個測試項目
         slides += self.overview_slides()          # 測試總覽放在最後（結束頁之前）
@@ -1102,7 +1218,11 @@ class Composer:
 
     def image_sizes(self) -> dict[str, list[str]]:
         """同類噴印的固定尺寸（規格的 ``options.image_sizes``）。"""
-        return IMAGE_SIZES
+        return {**IMAGE_SIZES, **self.dry_sizes()}
+
+    def dry_sizes(self) -> dict[str, list[str]]:
+        """有乾燥時間的報告才多一個尺寸（沒有的報告規格不變）。"""
+        return {"wipe": WIPE_SIZE} if self.dry else {}
 
 
 class LargeTextComposer(Composer):
@@ -1116,7 +1236,7 @@ class LargeTextComposer(Composer):
     COUNT_LARGE = ["9.8cm", "1.84cm"]         # 大字圖形的固定尺寸（第一個案例 71 個圖形的長寬比中位數 5.33）
 
     def image_sizes(self) -> dict[str, list[str]]:
-        return {**IMAGE_SIZES, "count_large": self.COUNT_LARGE, "wf_inch": WF_INCH_SIZE}
+        return {**IMAGE_SIZES, "count_large": self.COUNT_LARGE, "wf_inch": WF_INCH_SIZE, **self.dry_sizes()}
 
     def cp_table(self, chunk: list[dict[str, Any]], test: dict[str, Any]) -> dict[str, Any]:
         per_slide = self.c.cp_per_slide
@@ -1134,8 +1254,8 @@ class LargeTextComposer(Composer):
 # 每個測試類型用哪一個 Composer。新的類型要明確登記在這裡（報告內容和別的類型一樣時登記同一個）——
 # 沒有登記的類型不會默默套用別的類型的排法。
 # 一吋的兩個類型（使用者 2026-12-10、12-11 的說明）：連續噴印是大字、每頁 6 個——只有連續噴印頁的表格不一樣
-# （``LargeTextComposer``），其餘的頁和算法都相同。水性的乾燥時間還沒有定義完：讀數裡一出現就停下來
-# （見 ``Item.pending``）；收到紙本、使用者確認版面之後，再把那一頁寫進水性自己的 Composer。
+# （``LargeTextComposer``），其餘的頁和算法都相同。水性的乾燥時間（使用者 2026-12-11 說明後定義；``dry_slides``）
+# 寫在共用的 Composer 裡：讀數有 ``dry`` 才會排出來，而只有水性的類型能寫 ``dry``——溶劑的報告不受影響。
 COMPOSERS: dict[str, type[Composer]] = {
     testtypes.SOLVENT_HALF: Composer,
     testtypes.SOLVENT_ONE: LargeTextComposer,

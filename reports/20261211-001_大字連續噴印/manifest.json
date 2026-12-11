@@ -3,7 +3,7 @@
  "report_id": "20261211-001_大字連續噴印",
  "title": "DP-3K-2 墨水測試報告",
  "created_at": "2026-12-11T09:58:46+08:00",
- "finalized_at": "2026-12-11T12:53:09+08:00",
+ "finalized_at": "2026-12-11T15:33:30+08:00",
  "generator": {
   "name": "anser-report",
   "version": "0.1.0"
@@ -38,6 +38,15 @@
    "kind": "pdf",
    "bytes": 3117386,
    "sha256": "9836e2e1acff30cf5953717bfebee3ae17073be42744589bfb9cb49849045805",
+   "pages": 4,
+   "archived": null
+  },
+  {
+   "name": "DryTime_20261211132543264.pdf",
+   "path": "inbox/DryTime_20261211132543264.pdf",
+   "kind": "pdf",
+   "bytes": 1198637,
+   "sha256": "0c115815d4ad48e699ad82764c24982ca07c36bc6634b9f2d4880e615f3c8d08",
    "pages": 4,
    "archived": null
   }
@@ -378,6 +387,54 @@
    "deskew": 0.0,
    "test": "wf",
    "auto": "wf"
+  },
+  {
+   "index": 29,
+   "source_name": "DryTime_20261211132543264.pdf",
+   "source_page": 1,
+   "width": 3535,
+   "height": 2520,
+   "dpi": 300.0,
+   "rotation": 270,
+   "deskew": -0.64,
+   "test": "dry",
+   "auto": "dry"
+  },
+  {
+   "index": 30,
+   "source_name": "DryTime_20261211132543264.pdf",
+   "source_page": 2,
+   "width": 3508,
+   "height": 2481,
+   "dpi": 300.0,
+   "rotation": 270,
+   "deskew": 0.0,
+   "test": "dry",
+   "auto": "dry"
+  },
+  {
+   "index": 31,
+   "source_name": "DryTime_20261211132543264.pdf",
+   "source_page": 3,
+   "width": 3521,
+   "height": 2499,
+   "dpi": 300.0,
+   "rotation": 270,
+   "deskew": 0.3,
+   "test": "dry",
+   "auto": "dry"
+  },
+  {
+   "index": 32,
+   "source_name": "DryTime_20261211132543264.pdf",
+   "source_page": 4,
+   "width": 3522,
+   "height": 2501,
+   "dpi": 300.0,
+   "rotation": 270,
+   "deskew": -0.32,
+   "test": "dry",
+   "auto": "dry"
   }
  ],
  "crops": [
@@ -409,7 +466,7 @@
    ],
    "sha256": "e17290cc3e4e4274d70e3efeebe30cb48805ef12e156c8770e53737a2704d475",
    "slides": [
-    7
+    10
    ]
   },
   {
@@ -440,7 +497,7 @@
    ],
    "sha256": "cd28aaae8df1abbb1dae94154bb1b514df681c266f012c003dfc2e05d261a578",
    "slides": [
-    7
+    10
    ]
   },
   {
@@ -471,7 +528,7 @@
    ],
    "sha256": "1666ab2e5bc462fd96d9b429da7d5ad5925972fd9550e69324c6097a6f8bb9cd",
    "slides": [
-    7
+    10
    ]
   },
   {
@@ -502,7 +559,7 @@
    ],
    "sha256": "e3508bfe58f1afa0cd3ee8b7a0fa8231ae750112554eefedbbcc73e29a0bb64a",
    "slides": [
-    7
+    10
    ]
   },
   {
@@ -533,7 +590,7 @@
    ],
    "sha256": "94edbbf7daf86132898da9f11d229764d3479a750be66d7a011c906360cb423d",
    "slides": [
-    7
+    10
    ]
   },
   {
@@ -564,7 +621,7 @@
    ],
    "sha256": "63d60a0c5d5fd2c3bb07262816db76479e89c74531b5a50f27baff6ead7ddc9e",
    "slides": [
-    7
+    10
    ]
   },
   {
@@ -595,7 +652,7 @@
    ],
    "sha256": "ba4bf8c4f69f529586d5ec58639aa1b088e799f14bb8f18f41c2e0b31517bafd",
    "slides": [
-    8
+    11
    ]
   },
   {
@@ -626,7 +683,7 @@
    ],
    "sha256": "fc7f8cd101929466aa0aca05a22c07485fb3e0eadcc5e36dd6e51e07665f3bff",
    "slides": [
-    8
+    11
    ]
   },
   {
@@ -657,7 +714,7 @@
    ],
    "sha256": "3d05dcd047e23750757411a93661deaa5badba89519ed2babf31b9335541dc9b",
    "slides": [
-    8
+    11
    ]
   },
   {
@@ -688,7 +745,7 @@
    ],
    "sha256": "a1e240086a55587884b1c08b0c968a5c88a3744a1e9655c9f4fc1f4d97ff2ee7",
    "slides": [
-    8
+    11
    ]
   },
   {
@@ -719,7 +776,7 @@
    ],
    "sha256": "0306682af2de13853c72e44fe1fe828c9e922b3bc1a716b54dfa6baf4f86ded5",
    "slides": [
-    8
+    11
    ]
   },
   {
@@ -750,7 +807,7 @@
    ],
    "sha256": "fd80707175f954393f34029b001c1469601f4f03eab804f08893c9e431a041f6",
    "slides": [
-    8
+    11
    ]
   },
   {
@@ -781,7 +838,7 @@
    ],
    "sha256": "ba6b384e5a44bd4a9e712f864c258ded31630ccf8b7d99809430abaf22893085",
    "slides": [
-    10
+    13
    ]
   },
   {
@@ -812,7 +869,7 @@
    ],
    "sha256": "116a4b3c75c60ffa8ea8f3157584c4b06c196da5d36a8f21d0d616c5c1787c9c",
    "slides": [
-    10
+    13
    ]
   },
   {
@@ -843,7 +900,7 @@
    ],
    "sha256": "e940c234c6c21820628dd5fd6d4349d269eb62f7bffe3260bbad057c1334cbac",
    "slides": [
-    10
+    13
    ]
   },
   {
@@ -874,7 +931,7 @@
    ],
    "sha256": "5bb26d5b7430f89605380ba72169e45181a296d753e428c2e9e3a7daec218138",
    "slides": [
-    10
+    13
    ]
   },
   {
@@ -905,7 +962,7 @@
    ],
    "sha256": "db051e52eccd46bd3bff4b32df6edf8b6b0a2f77ea39515a8abd86fd94e9835a",
    "slides": [
-    9
+    12
    ]
   },
   {
@@ -936,7 +993,7 @@
    ],
    "sha256": "2d1e746d3d9b4e40baccfec168efa6d757b7738e68007c81b3928305a92db890",
    "slides": [
-    10
+    13
    ]
   },
   {
@@ -967,7 +1024,7 @@
    ],
    "sha256": "62885915f09d17c1e1da897bb52224dcca732de6740043539c835abb5d85468e",
    "slides": [
-    10
+    13
    ]
   },
   {
@@ -998,7 +1055,7 @@
    ],
    "sha256": "ae6adc875e279099c867e8f0acd666e240a9684144148284dd7d93072b85ee6e",
    "slides": [
-    9
+    12
    ]
   },
   {
@@ -1029,7 +1086,7 @@
    ],
    "sha256": "77b6a8987d4254e3ec14a7a94ba67b9cac7f2e7c5d5bfcec1b146f0dfe641a03",
    "slides": [
-    9
+    12
    ]
   },
   {
@@ -1060,7 +1117,7 @@
    ],
    "sha256": "67526e431afe24fcc05c2eac99b69afeb18fdb7553cd6db6047193aec4114e0a",
    "slides": [
-    9
+    12
    ]
   },
   {
@@ -1091,7 +1148,7 @@
    ],
    "sha256": "634305b3eac69a16654b82b02804892270e7b21fe9e39eb1fb61b6197e531373",
    "slides": [
-    9
+    12
    ]
   },
   {
@@ -1122,7 +1179,7 @@
    ],
    "sha256": "956d6d3e34128baa4e076d8003ea516e2fc81276da553beb31a138d0708b9e9c",
    "slides": [
-    9
+    12
    ]
   },
   {
@@ -1973,6 +2030,590 @@
    "slides": [
     6
    ]
+  },
+  {
+   "file": "crops/p029_S1-full.png",
+   "page": 29,
+   "source_name": "DryTime_20261211132543264.pdf",
+   "source_page": 1,
+   "region": "S1-full",
+   "kind": "strip",
+   "norm": [
+    36,
+    177,
+    235,
+    260
+   ],
+   "bbox": [
+    129,
+    446,
+    832,
+    655
+   ],
+   "width": 703,
+   "height": 209,
+   "rotated": -0.75,
+   "pivot": [
+    480.5,
+    553.0
+   ],
+   "sha256": "3a9ff83b85ef7910809cfe0dda5013e5ab2bd159b66ca567763cf6b05a9c592a",
+   "slides": [
+    9
+   ]
+  },
+  {
+   "file": "crops/p029_S2-full.png",
+   "page": 29,
+   "source_name": "DryTime_20261211132543264.pdf",
+   "source_page": 1,
+   "region": "S2-full",
+   "kind": "strip",
+   "norm": [
+    71,
+    325,
+    270,
+    408
+   ],
+   "bbox": [
+    252,
+    818,
+    954,
+    1028
+   ],
+   "width": 702,
+   "height": 210,
+   "rotated": -0.75,
+   "pivot": [
+    602.5,
+    925.5
+   ],
+   "sha256": "b67bcad495c59ff5f630392f47b5b6fdc336f459c9f15d7f0d960e13a8a66e7d",
+   "slides": [
+    9
+   ]
+  },
+  {
+   "file": "crops/p029_S3-full.png",
+   "page": 29,
+   "source_name": "DryTime_20261211132543264.pdf",
+   "source_page": 1,
+   "region": "S3-full",
+   "kind": "strip",
+   "norm": [
+    83,
+    444,
+    282,
+    527
+   ],
+   "bbox": [
+    295,
+    1119,
+    996,
+    1329
+   ],
+   "width": 701,
+   "height": 210,
+   "rotated": -0.37,
+   "pivot": [
+    645.0,
+    1226.0
+   ],
+   "sha256": "4484015fdaf806f0a38fd69e7ac44741b6bca2f67cdeb3917ac18085c6a9e3a9",
+   "slides": [
+    9
+   ]
+  },
+  {
+   "file": "crops/p029_S4-full.png",
+   "page": 29,
+   "source_name": "DryTime_20261211132543264.pdf",
+   "source_page": 1,
+   "region": "S4-full",
+   "kind": "strip",
+   "norm": [
+    43,
+    560,
+    242,
+    643
+   ],
+   "bbox": [
+    153,
+    1410,
+    855,
+    1620
+   ],
+   "width": 702,
+   "height": 210,
+   "sha256": "d6e2f65f376c92d2277eec71414df8ca4f34742137cb4376e193abd95d7f594f",
+   "slides": [
+    9
+   ]
+  },
+  {
+   "file": "crops/p030_S1-full.png",
+   "page": 30,
+   "source_name": "DryTime_20261211132543264.pdf",
+   "source_page": 2,
+   "region": "S1-full",
+   "kind": "strip",
+   "norm": [
+    114,
+    36,
+    344,
+    121
+   ],
+   "bbox": [
+    399,
+    89,
+    1205,
+    300
+   ],
+   "width": 806,
+   "height": 211,
+   "rotated": 178.86,
+   "pivot": [
+    780.5,
+    196.0
+   ],
+   "sha256": "9bae6b5691345757afc98e1f6460b07f1a3f9a054be81a30636045eece89b168",
+   "slides": [
+    7
+   ]
+  },
+  {
+   "file": "crops/p030_S2-full.png",
+   "page": 30,
+   "source_name": "DryTime_20261211132543264.pdf",
+   "source_page": 2,
+   "region": "S2-full",
+   "kind": "strip",
+   "norm": [
+    137,
+    176,
+    357,
+    262
+   ],
+   "bbox": [
+    480,
+    436,
+    1253,
+    650
+   ],
+   "width": 773,
+   "height": 214,
+   "rotated": 179.37,
+   "pivot": [
+    847.0,
+    543.0
+   ],
+   "sha256": "4c3587a02e67dcf044715c1b68bcd30d8974b7d4fdc59bd986d5e58045d728b0",
+   "slides": [
+    7
+   ]
+  },
+  {
+   "file": "crops/p030_S3-full.png",
+   "page": 30,
+   "source_name": "DryTime_20261211132543264.pdf",
+   "source_page": 2,
+   "region": "S3-full",
+   "kind": "strip",
+   "norm": [
+    159,
+    317,
+    369,
+    401
+   ],
+   "bbox": [
+    558,
+    786,
+    1294,
+    996
+   ],
+   "width": 736,
+   "height": 210,
+   "rotated": 178.96,
+   "pivot": [
+    912.0,
+    891.0
+   ],
+   "sha256": "d8a1a39e390bb751bb33b17f635a3e44d72b7344316d7e3b7d60e5bb6f1826a3",
+   "slides": [
+    7
+   ]
+  },
+  {
+   "file": "crops/p030_S4-full.png",
+   "page": 30,
+   "source_name": "DryTime_20261211132543264.pdf",
+   "source_page": 2,
+   "region": "S4-full",
+   "kind": "strip",
+   "norm": [
+    145,
+    514,
+    357,
+    599
+   ],
+   "bbox": [
+    508,
+    1275,
+    1252,
+    1485
+   ],
+   "width": 744,
+   "height": 210,
+   "rotated": 178.42,
+   "pivot": [
+    865.0,
+    1382.0
+   ],
+   "sha256": "81736e3eaa8685de769f5a23c8114ff46d9f20a6db0e5fe649851ccd65436478",
+   "slides": [
+    7
+   ]
+  },
+  {
+   "file": "crops/p030_S5-full.png",
+   "page": 30,
+   "source_name": "DryTime_20261211132543264.pdf",
+   "source_page": 2,
+   "region": "S5-full",
+   "kind": "strip",
+   "norm": [
+    70,
+    626,
+    270,
+    711
+   ],
+   "bbox": [
+    247,
+    1554,
+    948,
+    1764
+   ],
+   "width": 701,
+   "height": 210,
+   "rotated": -0.57,
+   "pivot": [
+    597.5,
+    1661.5
+   ],
+   "sha256": "d5b38ad7db3da952f1237730c5d01ede274244b18763717915fefca1632903be",
+   "slides": [
+    7
+   ]
+  },
+  {
+   "file": "crops/p031_S1-full.png",
+   "page": 31,
+   "source_name": "DryTime_20261211132543264.pdf",
+   "source_page": 3,
+   "region": "S1-full",
+   "kind": "strip",
+   "norm": [
+    138,
+    35,
+    337,
+    119
+   ],
+   "bbox": [
+    486,
+    87,
+    1187,
+    298
+   ],
+   "width": 701,
+   "height": 211,
+   "rotated": 178.49,
+   "pivot": [
+    835.5,
+    195.0
+   ],
+   "sha256": "18700d833e638294b3f90d7df21bf533c4c791ec873b9c5159be2bc62266bec0",
+   "slides": [
+    8
+   ]
+  },
+  {
+   "file": "crops/p031_S2-full.png",
+   "page": 31,
+   "source_name": "DryTime_20261211132543264.pdf",
+   "source_page": 3,
+   "region": "S2-full",
+   "kind": "strip",
+   "norm": [
+    145,
+    157,
+    344,
+    241
+   ],
+   "bbox": [
+    509,
+    393,
+    1210,
+    602
+   ],
+   "width": 701,
+   "height": 209,
+   "rotated": 178.5,
+   "pivot": [
+    858.5,
+    499.0
+   ],
+   "sha256": "8a0335d4c0b162a6968ca36bd4daad35348f25ba8463e01efd5de1db6f188b9d",
+   "slides": [
+    8
+   ]
+  },
+  {
+   "file": "crops/p031_S3-full.png",
+   "page": 31,
+   "source_name": "DryTime_20261211132543264.pdf",
+   "source_page": 3,
+   "region": "S3-full",
+   "kind": "strip",
+   "norm": [
+    51,
+    251,
+    250,
+    335
+   ],
+   "bbox": [
+    179,
+    626,
+    880,
+    837
+   ],
+   "width": 701,
+   "height": 211,
+   "rotated": -2.07,
+   "pivot": [
+    529.5,
+    735.0
+   ],
+   "sha256": "de20b188c335228846828dd88f05eb32484d1896481dccd72492b75cef60e99a",
+   "slides": [
+    8
+   ]
+  },
+  {
+   "file": "crops/p031_S4-full.png",
+   "page": 31,
+   "source_name": "DryTime_20261211132543264.pdf",
+   "source_page": 3,
+   "region": "S4-full",
+   "kind": "strip",
+   "norm": [
+    37,
+    376,
+    236,
+    460
+   ],
+   "bbox": [
+    130,
+    940,
+    832,
+    1150
+   ],
+   "width": 702,
+   "height": 210,
+   "rotated": -1.51,
+   "pivot": [
+    480.5,
+    1046.5
+   ],
+   "sha256": "f681d43499b75a0d07a0e7e005448d31f2865467590e7018665c8f12763f5f08",
+   "slides": [
+    8
+   ]
+  },
+  {
+   "file": "crops/p031_S5-full.png",
+   "page": 31,
+   "source_name": "DryTime_20261211132543264.pdf",
+   "source_page": 3,
+   "region": "S5-full",
+   "kind": "strip",
+   "norm": [
+    50,
+    505,
+    250,
+    589
+   ],
+   "bbox": [
+    175,
+    1261,
+    882,
+    1471
+   ],
+   "width": 707,
+   "height": 210,
+   "rotated": -1.69,
+   "pivot": [
+    526.0,
+    1369.0
+   ],
+   "sha256": "4367a53bb5deea99e18f5ad342a362934378bbc5a3347f9052a52f6d7376718e",
+   "slides": [
+    7
+   ]
+  },
+  {
+   "file": "crops/p031_S6-full.png",
+   "page": 31,
+   "source_name": "DryTime_20261211132543264.pdf",
+   "source_page": 3,
+   "region": "S6-full",
+   "kind": "strip",
+   "norm": [
+    49,
+    628,
+    250,
+    712
+   ],
+   "bbox": [
+    172,
+    1569,
+    880,
+    1779
+   ],
+   "width": 708,
+   "height": 210,
+   "rotated": -1.4,
+   "pivot": [
+    522.0,
+    1677.0
+   ],
+   "sha256": "9dcb12111bb594bd125be52ea5721cbd99fc9a818b16bf1e6b18bf2ca9d3cf1e",
+   "slides": [
+    7
+   ]
+  },
+  {
+   "file": "crops/p032_S1-full.png",
+   "page": 32,
+   "source_name": "DryTime_20261211132543264.pdf",
+   "source_page": 4,
+   "region": "S1-full",
+   "kind": "strip",
+   "norm": [
+    99,
+    41,
+    298,
+    125
+   ],
+   "bbox": [
+    349,
+    103,
+    1051,
+    312
+   ],
+   "width": 702,
+   "height": 209,
+   "rotated": 179.81,
+   "pivot": [
+    699.0,
+    206.5
+   ],
+   "sha256": "2e93a71bdd01270e1957c8f2772ef6b66d8ebcc562b1682eb3aafb35a4f1836c",
+   "slides": [
+    7
+   ]
+  },
+  {
+   "file": "crops/p032_S2-full.png",
+   "page": 32,
+   "source_name": "DryTime_20261211132543264.pdf",
+   "source_page": 4,
+   "region": "S2-full",
+   "kind": "strip",
+   "norm": [
+    53,
+    351,
+    252,
+    435
+   ],
+   "bbox": [
+    188,
+    879,
+    888,
+    1089
+   ],
+   "width": 700,
+   "height": 210,
+   "rotated": -1.13,
+   "pivot": [
+    538.0,
+    987.5
+   ],
+   "sha256": "862a37dbeac311f00a40c4b56cb9023466cb0977231aaf48199cdf18330f6373",
+   "slides": [
+    8
+   ]
+  },
+  {
+   "file": "crops/p032_S3-full.png",
+   "page": 32,
+   "source_name": "DryTime_20261211132543264.pdf",
+   "source_page": 4,
+   "region": "S3-full",
+   "kind": "strip",
+   "norm": [
+    26,
+    498,
+    224,
+    582
+   ],
+   "bbox": [
+    90,
+    1246,
+    790,
+    1455
+   ],
+   "width": 700,
+   "height": 209,
+   "rotated": -1.12,
+   "pivot": [
+    440.5,
+    1352.5
+   ],
+   "sha256": "4b4f39c12466b296a9bd3e6c37a91c02fc1add665995a629af3eefe08452cf04",
+   "slides": [
+    8
+   ]
+  },
+  {
+   "file": "crops/p032_S4-full.png",
+   "page": 32,
+   "source_name": "DryTime_20261211132543264.pdf",
+   "source_page": 4,
+   "region": "S4-full",
+   "kind": "strip",
+   "norm": [
+    40,
+    631,
+    239,
+    715
+   ],
+   "bbox": [
+    140,
+    1579,
+    840,
+    1789
+   ],
+   "width": 700,
+   "height": 210,
+   "rotated": -0.75,
+   "pivot": [
+    489.5,
+    1685.5
+   ],
+   "sha256": "29469e074636ef817403317eb2b3f64618d079af333b4df673863e346b25e02c",
+   "slides": [
+    8
+   ]
   }
  ],
  "slides": [
@@ -2057,6 +2698,49 @@
    "layout": "4.表格空白頁",
    "clone": null,
    "crops": [
+    "crops/p030_S5-full.png",
+    "crops/p030_S3-full.png",
+    "crops/p032_S1-full.png",
+    "crops/p030_S4-full.png",
+    "crops/p030_S1-full.png",
+    "crops/p031_S5-full.png",
+    "crops/p030_S2-full.png",
+    "crops/p031_S6-full.png"
+   ]
+  },
+  {
+   "number": 8,
+   "type": "表格頁",
+   "layout": "4.表格空白頁",
+   "clone": null,
+   "crops": [
+    "crops/p031_S3-full.png",
+    "crops/p032_S2-full.png",
+    "crops/p031_S4-full.png",
+    "crops/p032_S3-full.png",
+    "crops/p031_S1-full.png",
+    "crops/p032_S4-full.png",
+    "crops/p031_S2-full.png"
+   ]
+  },
+  {
+   "number": 9,
+   "type": "表格頁",
+   "layout": "4.表格空白頁",
+   "clone": null,
+   "crops": [
+    "crops/p029_S1-full.png",
+    "crops/p029_S3-full.png",
+    "crops/p029_S2-full.png",
+    "crops/p029_S4-full.png"
+   ]
+  },
+  {
+   "number": 10,
+   "type": "表格頁",
+   "layout": "4.表格空白頁",
+   "clone": null,
+   "crops": [
     "crops/p007_S2-full.jpg",
     "crops/p007_S3-full.jpg",
     "crops/p006_S1-full.jpg",
@@ -2066,7 +2750,7 @@
    ]
   },
   {
-   "number": 8,
+   "number": 11,
    "type": "表格頁",
    "layout": "4.表格空白頁",
    "clone": null,
@@ -2080,7 +2764,7 @@
    ]
   },
   {
-   "number": 9,
+   "number": 12,
    "type": "表格頁",
    "layout": "4.表格空白頁",
    "clone": null,
@@ -2094,7 +2778,7 @@
    ]
   },
   {
-   "number": 10,
+   "number": 13,
    "type": "表格頁",
    "layout": "4.表格空白頁",
    "clone": null,
@@ -2108,21 +2792,21 @@
    ]
   },
   {
-   "number": 11,
+   "number": 14,
    "type": "表格頁",
    "layout": "4.表格空白頁",
    "clone": null,
    "crops": []
   },
   {
-   "number": 12,
+   "number": 15,
    "type": "表格頁",
    "layout": "4.表格空白頁",
    "clone": null,
    "crops": []
   },
   {
-   "number": 13,
+   "number": 16,
    "type": "結束",
    "layout": "結束",
    "clone": null,
@@ -2131,21 +2815,22 @@
  ],
  "output": {
   "file": "20261211-001_大字連續噴印.pptx",
-  "bytes": 10903677,
-  "sha256": "962a1d3f5457dd4a616ce02a2383d1a9b512b39f87ce97c90985c568a680908a",
-  "slides": 13
+  "bytes": 13597493,
+  "sha256": "f47010a6233e7670a067320128c8b8a4634e8dbd8c9e6c4c38e55beec9b40f7d",
+  "slides": 16
  },
  "workflow": {
   "test_type": "水性一吋墨匣測試",
   "readings": {
    "file": "readings.yaml",
-   "sha256": "95530a1197ccbf6aa0a5f98c879074437b9b5d4c6ebf1eff868ddbdb80342a3b"
+   "sha256": "c5ecf2703241c99c09cdb2f36b2f834166be1843dc586ac682ef40fe1e937215"
   },
-  "logic": "2026-12-11.3",
-  "classify_version": 2,
+  "logic": "2026-12-11.4",
+  "classify_version": 3,
   "pages_by_test": {
    "cp": "1–24",
-   "wf": "25–28"
+   "wf": "25–28",
+   "dry": "29–32"
   },
   "unused": {},
   "auto_unsure": "",
@@ -2156,13 +2841,15 @@
    "Working Frequency｜U2SmartONE": "12K",
    "Working Frequency｜X1｜#2": "12K",
    "Working Frequency｜X1｜一吋速度噴印": "12K",
+   "Dry Time｜銅板紙｜X1": "60 sec",
+   "Dry Time｜牛皮紙｜X1": "3 sec",
    "Continuous Printing｜平均噴印重量": "43.66 g",
    "Continuous Printing｜最低噴印重量": "42.79 g（35°C／50%｜3P/1s｜#2）",
    "Continuous Printing｜最低噴印重量的筆數": "6,715 筆",
    "Continuous Printing｜擦拭次數（合計）": "0 次",
    "Continuous Printing｜抽墨次數（合計）": "3 次"
   },
-  "reviewed_at": "2026-12-11T12:53:09+08:00"
+  "reviewed_at": "2026-12-11T15:33:30+08:00"
  },
  "preview": "preview/sheet.jpg",
  "delivered_to": null,

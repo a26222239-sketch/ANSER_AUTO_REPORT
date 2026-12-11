@@ -29,7 +29,7 @@ from .job import JobError
 READINGS = "readings.yaml"
 SCHEMA = "anser-report/readings@1"
 TEST_KEYS = ("od", "decap", "wf", "substrate", "dry", "cp", "shelf_life")    # 測試項目（每個測試類型用其中幾個）
-NO_SCHEMA = ("dry",)                 # 還沒有定義讀數寫法的項目（還沒有收到過紙本）：寫了會停下來，先問使用者
+NO_SCHEMA: tuple[str, ...] = ()      # 還沒有定義讀數寫法的項目（還沒有收到過紙本）：寫了會停下來，先問使用者
 PAGE_KINDS = TEST_KEYS + ("skip",)   # pages 可以寫的值（還要是這個測試類型有的項目）
 
 
@@ -240,6 +240,37 @@ def normalize(raw: Any) -> dict[str, Any]:
                           **{key: text(test[key], f"{where}｜{key}") for key in ("cartridge", "fire") if test.get(key)}})
         out["wf"] = {"freqs": freqs, "tests": tests}
 
+    # ---- 乾燥時間（Dry Time；水性的類型）----
+    if raw.get("dry"):
+        dry = raw["dry"]
+        _need(dry, "dry", "tests")
+        tests = []
+        for test in dry["tests"]:
+            _need(test, "dry｜tests", "model", "paper", "page", "prints")
+            where = f"dry｜{test['model']}｜{test['paper']}｜第 {test['page']} 頁"
+            paper = text(test["paper"], where)
+            if paper not in crit.dry_papers:
+                _fail(where, f"paper 要寫 {'／'.join(crit.dry_papers)}（黃色底材＝牛皮紙，白色底材＝銅板紙）；"
+                             f"收到 {paper!r}——別種紙先問使用者")
+            prints = []
+            for item in test["prints"]:
+                if not isinstance(item, (list, tuple)) or len(item) != 2:
+                    _fail(where, f"prints 的每一項要寫成 [標記, 第幾個圖形]：{item!r}")
+                mark = text(item[0], where, rf"{re.escape(crit.dry_baseline)}|\d+s",
+                            f"標記照紙本寫：{crit.dry_baseline}（Baseline）或秒數（3s、10s…）")
+                prints.append({"mark": mark, "strip": int(item[1]),
+                               "seconds": None if mark == crit.dry_baseline else int(mark[:-1])})
+            if not prints:
+                _fail(where, "prints 是空的：這一張紙上的每個圖形都要寫")
+            numbers = [p["strip"] for p in prints]
+            if len(set(numbers)) != len(numbers):
+                _fail(where, f"prints 裡有重複的圖形編號：{numbers}")
+            tests.append({"model": model(test["model"], where), "paper": paper, "page": int(test["page"]),
+                          "prints": prints,
+                          **({"date": date(test["date"], where)} if test.get("date") else {}),
+                          **{key: text(test[key], f"{where}｜{key}") for key in ("cartridge", "fire") if test.get(key)}})
+        out["dry"] = {"tests": tests}
+
     # ---- Substrate ----
     if raw.get("substrate"):
         sub = raw["substrate"]
@@ -352,6 +383,8 @@ def referenced_pages(readings: dict[str, Any]) -> dict[str, set[int]]:
         used["wf"].add(test["page"])
     if "substrate" in readings:
         used["substrate"].add(readings["substrate"]["page"])
+    for test in readings.get("dry", {}).get("tests", []):
+        used["dry"].add(test["page"])
     for test in readings.get("cp", {}).get("tests", []):
         used["cp"].update(test["pages"])
         used["cp"].update(pick["page"] for pick in test["picks"])

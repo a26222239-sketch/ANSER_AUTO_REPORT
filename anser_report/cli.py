@@ -58,6 +58,11 @@ def _print_strip(strip: dict[str, Any]) -> None:
 
         print(f"    {strip['id']:<4} {describe(strip)}")
         return
+    if strip.get("kind") == "wipe":                  # 擦拭圖形（乾燥時間的圖形）：只有整條，方向是工具判斷的
+        from .wipes import describe as describe_wipe
+
+        print(f"    {strip['id']:<4} {describe_wipe(strip)} 整條 {full}{notes}")
+        return
     if strip.get("kind") == "content":               # 圖文噴印（文字＋QR code＋條碼）：只有整條，沒有直線判定
         print(f"    {strip['id']:<4} 圖文噴印 整條 {full}{tilt}{notes}")
         return
@@ -331,7 +336,9 @@ def cmd_strips(cfg: Config, args: argparse.Namespace) -> int:
     for index in pages:
         records = found.get(index, [])
         counting = bool(records) and records[0].get("kind") == "count"
-        print(f"第 {index} 頁｜{'計數噴印' if counting else '噴印條'} {len(records)} {'個' if counting else '條'}")
+        wiping = bool(records) and records[0].get("kind") == "wipe"
+        name = "計數噴印" if counting else "擦拭圖形" if wiping else "噴印條"
+        print(f"第 {index} 頁｜{name} {len(records)} {'個' if counting or wiping else '條'}")
         img = job.load_page(index) if records and (part or counting) else None
         for record in records:
             _print_strip(record)

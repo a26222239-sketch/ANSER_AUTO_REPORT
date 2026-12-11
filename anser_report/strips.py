@@ -914,14 +914,18 @@ def detect_job_strips(job: Job, pages: Sequence[int] | None = None) -> dict[int,
     找不到噴嘴測試圖形與圖文噴印的頁，會再看它是不是連續噴印的取樣紙（計數噴印，見 :mod:`anser_report.counts`）；
     不是小字的取樣紙時，再看是不是大字的（:mod:`anser_report.counts_large`）。
     計數噴印不參與上述的校正，也不影響其他頁的結果。
+    乾燥時間的紙本（擦拭圖形：QR code＋實心區塊＋條碼，有正有倒、被擦過的會糊掉，見 :mod:`anser_report.wipes`）
+    另外認：有找到噴印的頁、以及不是計數噴印取樣紙的頁才看；認出來的頁只留擦拭圖形，同樣不參與校正。
     """
     from .counts import count_records, find_counts, is_count_page
     from .counts_large import find_large_counts
+    from .wipes import find_wipes, is_wipe_page, wipe_records
 
     indexes = [page["index"] for page in job.pages]
     found: dict[int, list[Strip]] = {}
     counts: dict[int, tuple[list[Any], dict[str, int]]] = {}
     unread: dict[int, tuple[list[Any], dict[str, int]]] = {}
+    wiped: dict[int, list[Any]] = {}                         # 乾燥時間的紙本：各頁的擦拭圖形
     halves: dict[int, float] = {}                            # 各頁的半高（分上半張、下半張用）
     packed: dict[int, tuple[np.ndarray, int]] = {}          # 遮罩以位元壓縮暫存，頁數多也不佔記憶體
     for index in indexes:
@@ -930,6 +934,11 @@ def detect_job_strips(job: Job, pages: Sequence[int] | None = None) -> dict[int,
         dpi = float(job.page(index).get("dpi") or 300.0)
         found[index] = analyse(ink, dpi, gray=to_gray(img), color=img)
         if found[index]:
+            marks = find_wipes(img, dpi)
+            if is_wipe_page(marks, [strip.solid for strip in found[index]]):
+                wiped[index] = marks                         # 乾燥時間的紙本：圖文噴印的結果不用
+                found[index] = []
+                continue
             packed[index] = (np.packbits(ink, axis=1), ink.shape[1])
         else:
             items, other = find_counts(img, dpi)
@@ -939,6 +948,10 @@ def detect_job_strips(job: Job, pages: Sequence[int] | None = None) -> dict[int,
                     unread[index] = (items, other)           # 有大字的圖形、但沒有一個讀得出號碼
             if is_count_page(items):
                 counts[index] = (items, other)
+            elif index not in unread:                        # 也不是取樣紙：再看是不是乾燥時間的紙本（牛皮紙、全部糊掉的）
+                marks = find_wipes(img, dpi)
+                if is_wipe_page(marks):
+                    wiped[index] = marks
             halves[index] = img.shape[0] / 2.0
     adopt_unread_large(counts, unread, halves)
     reference = reference_of([s for group in found.values() for s in group])
@@ -954,6 +967,8 @@ def detect_job_strips(job: Job, pages: Sequence[int] | None = None) -> dict[int,
             items, other = counts[index]
             records = count_records(items, width, height, float(page.get("dpi") or 300.0))
             page["count_other"] = other                      # 沒有列入的墨塊：擠成黑塊的、疊在一起的、拖成灰影的
+        elif index in wiped:
+            records = wipe_records(wiped[index], width, height)
         else:
             records = [_record(s, n, width, height) for n, s in enumerate(found[index], start=1)]
         page["strips"] = records
@@ -1024,6 +1039,9 @@ def strip_box(job: Job, page: int, strip: Any, part: str | None = None) -> tuple
         if record.get("kind") == "count":
             raise JobError(f"第 {page} 頁的噴印條 {record['id']} 是計數噴印（連續噴印的取樣圖形），"
                            f"只有整條：請用 \"part\": \"full\"（不是「{PART_LABELS[key]}」）")
+        if record.get("kind") == "wipe":
+            raise JobError(f"第 {page} 頁的噴印條 {record['id']} 是擦拭圖形（乾燥時間的圖形），"
+                           f"只有整條：請用 \"part\": \"full\"（不是「{PART_LABELS[key]}」）")
         if record.get("kind") == "content" and key != "solid":
             raise JobError(f"第 {page} 頁的噴印條 {record['id']} 是圖文噴印（文字＋QR code＋條碼），"
                            f"只有整條：請用 \"part\": \"full\"（不是「{PART_LABELS[key]}」）")
@@ -1042,7 +1060,9 @@ def strip_image(job: Job, img: np.ndarray, page: int, strip: Any, part: str | No
     record = strip_record(job, page, strip)
     box, strip_id, key = strip_box(job, page, strip, part)
     angle = float(record.get("angle") or 0.0)
-    if (flip or mirror) and record.get("kind") != "count":
+    kind = record.get("kind")
+    # 擦拭圖形的正倒也是工具判斷的：判反的時候用 flip 更正（沒有鏡像的問題，mirror 不適用）
+    if (mirror and kind != "count") or (flip and kind not in ("count", "wipe")):
         raise JobError(f"第 {page} 頁的 {strip_id} 不是計數噴印：\"flip\"（再轉 180°）、\"mirror\"（再翻面）"
                        "只用在計數噴印的方向被判反的時候")
     if flip:
@@ -1058,7 +1078,7 @@ def strip_image(job: Job, img: np.ndarray, page: int, strip: Any, part: str | No
 # ---------------------------------------------------------------- 檢視圖
 _COLORS = {"lines": (0, 150, 80), "solid": (200, 0, 0), "hatch": (230, 130, 0), "grid": (30, 90, 220),
            "front": (200, 0, 160), "full": (90, 90, 90), "content": (0, 140, 150),
-           "count": (0, 130, 60), "count?": (215, 120, 0)}
+           "count": (0, 130, 60), "count?": (215, 120, 0), "wipe": (150, 60, 170)}
 
 
 def render_strips(job: Job, page: int, out: Path, long_side: int = 2200) -> Path:
@@ -1089,8 +1109,8 @@ def render_strips(job: Job, page: int, out: Path, long_side: int = 2200) -> Path
             outline = [(x * scale, y * scale) for x, y in corners]
             draw.line(outline + outline[:1], fill=color, width=width)
 
-        if record.get("kind") == "count":
-            color = _COLORS["count" if record.get("sure") else "count?"]
+        if record.get("kind") in ("count", "wipe"):
+            color = _COLORS["wipe"] if record["kind"] == "wipe" else _COLORS["count" if record.get("sure") else "count?"]
             box = record["full"]["bbox"]
             rect(box, color, 4)
             corners = on_page([(box[0], box[1]), (box[2], box[1]), (box[2], box[3]), (box[0], box[3])])

@@ -60,10 +60,13 @@ def test_the_four_types_differ_only_where_the_user_said():
     assert extra[:len(base)] == base and T.WF_INCH in "".join(extra[len(base):])
     assert T.WF_INCH in one.differs and T.WF_INCH in water_one.differs
     assert water.item("cp") == half.item("cp") and water_one.item("cp") == one.item("cp")
-    # 還沒有收到過紙本的部分標成待確認：只剩水性的乾燥時間（大字的連續噴印 2026-12-11 收到紙本、已經做得出來）
+    # 還沒有收到過紙本的部分才標成待確認：大字的連續噴印、乾燥時間 2026-12-11 都收到紙本、已經做得出來
     assert not half.pending and half.tried and not one.pending
-    assert [text.split("：")[0] for text in water.pending] == ["乾燥時間"]
-    assert [text.split("：")[0] for text in water_one.pending] == ["乾燥時間"]
+    assert not water.pending and not water_one.pending
+    assert water.item("dry") == water_one.item("dry")
+    assert water.criteria.dry_colors == {"kraft": "牛皮紙", "white": "銅板紙"}         # 黃色底材＝牛皮紙、白色底材＝銅板紙
+    assert (water.criteria.dry_baseline, water.criteria.dry_unit, water.criteria.dry_per_slide) == ("B", "sec", 8)
+    assert "最大的秒數" in "".join(water.item("dry").standards)
     assert not (one.tried or water.tried or water_one.tried)           # 整個類型確認過的只有溶劑半吋
     assert water_one.trial and water_one.status.startswith("試做中") and not (one.trial or water.trial)
     assert water_one.logic != T.UNTRIED and one.logic == water.logic == T.UNTRIED
@@ -131,8 +134,8 @@ def cp_test() -> dict:
             "picks": [[number, 5 if n < 4 else 6, n + 1] for n, number in enumerate(numbers)]}
 
 
-def test_water_based_types_stop_at_the_drying_time():
-    """水性：不測附著力（Substrate 不能寫）；乾燥時間還沒有收到過紙本——做到那裡停下來，其餘照定義做。"""
+def test_water_based_types_test_dry_time_instead_of_substrate():
+    """水性：不測附著力（Substrate 不能寫），改測乾燥時間（使用者 2026-12-11 說明紙本與判定之後定義完）。"""
     raw = small()
     raw["test_type"] = T.WATER_HALF
     with pytest.raises(ReadingsError, match="沒有這個測試項目"):        # 讀數檔還寫著 Substrate
@@ -140,11 +143,16 @@ def test_water_based_types_stop_at_the_drying_time():
     del raw["substrate"], raw["pages"][4]
     _, found = P.compose(normalize(raw))                               # OD 與 Decap 和溶劑半吋一樣
     assert found["Decap Time｜室溫｜U2 ProS"] == "20 MIN" and found["Optical Density｜600 x 400"] == "0.94"
-    raw["pages"][4] = "dry"                                            # 有一頁是乾燥時間
-    with pytest.raises(ReadingsError, match="乾燥時間」還沒有定義完.*先向使用者確認"):
+    raw["pages"][4] = "dry"                                            # 有一頁是乾燥時間：要有它的讀數
+    with pytest.raises(ReadingsError, match="第 4 頁分到 dry，但讀數檔裡沒有 dry 這一段"):
         normalize(raw)
-    raw["dry"] = {"page": 4}
-    with pytest.raises(ReadingsError, match="乾燥時間」還沒有定義完"):
+    raw["dry"] = {"tests": [{"model": "X1", "paper": "銅板紙", "page": 4, "prints": [["B", 1], ["3s", 2], ["10s", 3]]}]}
+    spec, found = P.compose(normalize(raw))
+    assert found["Dry Time｜銅板紙｜X1"] == "10 sec"                    # 最大的秒數；單位寫 sec
+    names = [s.get("fields", {}).get("標題") for s in spec["slides"]]
+    assert names.index("Dry Time｜X1｜銅板紙") > max(i for i, n in enumerate(names) if n and n.startswith("Decap Time"))
+    raw["dry"] = {"page": 4}                                           # 寫法不對
+    with pytest.raises(ReadingsError, match="tests"):
         normalize(raw)
 
 
@@ -261,7 +269,8 @@ def test_types_command_lists_and_describes(capsys, cfg):
     assert "Decap Time＝判定為 OK 的最高 Testing Time" in capsys.readouterr().out
     assert main(["types", "水性半吋"]) == 0
     out = capsys.readouterr().out
-    assert "不測附著力" in out and "乾燥時間（dry）——待確認" in out and "Substrate" not in out.split("狀態")[1]
+    assert "不測附著力" in out and "乾燥時間（Dry Time）（dry）" in out and "待確認" not in out.split("狀態")[1]
+    assert "最大的秒數" in out and "Substrate" not in out.split("狀態")[1]
     assert main(["types", "油性半吋"]) == 2
     assert "不認得的測試類型" in capsys.readouterr().err
     assert main(["types", "--doc"]) == 0

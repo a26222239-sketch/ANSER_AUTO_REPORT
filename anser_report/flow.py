@@ -111,11 +111,43 @@ def compare_pages(job: Job, readings: dict[str, Any]) -> tuple[list[str], list[s
         elif same is False and index not in readings["overrides"]:
             wrong.append(f"第 {index} 頁：工具判定是「{test_name(result['test'])}」，readings.yaml 寫 {confirmed}"
                          "——放大確認；確定工具判錯時，在 overrides 寫下確認的依據")
+    wrong += dry_mismatches(job, readings)
     for kind, pages in unsure.items():
         notes.append(f"第 {page_ranges(pages)} 頁工具判不出來，目視確認為 {kind}")
     for index, reason in readings["overrides"].items():
         notes.append(f"第 {index} 頁依目視確認（和工具的判定不同）：{reason}")
     return wrong, notes
+
+
+def dry_mismatches(job: Job, readings: dict[str, Any]) -> list[str]:
+    """乾燥時間：讀數寫的圖形與紙，和工具在那一頁找到的擦拭圖形、量到的底色對不上的地方。
+
+    每一個圖形都要放進報告（使用者 2026-12-11：把圖形截下來都放上去），所以讀數要一個不漏；
+    紙是看底色分的（黃色底材＝牛皮紙、白色底材＝銅板紙），讀數寫的紙要和量到的底色一致。
+    """
+    tests = (readings.get("dry") or {}).get("tests", [])
+    if not tests:
+        return []
+    colors = testtypes.get(readings["test_type"]).criteria.dry_colors
+    pages = {page["index"]: page for page in job.pages}
+    wrong: list[str] = []
+    for test in tests:
+        where = f"第 {test['page']} 頁（Dry Time｜{test['model']}｜{test['paper']}）"
+        found = [r for r in (pages.get(test["page"]) or {}).get("strips") or [] if r.get("kind") == "wipe"]
+        if not found:
+            wrong.append(f"{where}：工具在這一頁沒有找到擦拭圖形——看 work/strips/ 的偵測圖，確認頁碼")
+            continue
+        numbers = sorted(item["strip"] for item in test["prints"])
+        if numbers != list(range(1, len(found) + 1)):
+            wrong.append(f"{where}：工具找到 {len(found)} 個擦拭圖形（S1–S{len(found)}），讀數寫的是 "
+                         f"{'、'.join(f'S{n}' for n in numbers)}——每一個圖形都要寫（都要放進報告）")
+        tints = {r.get("paper") for r in found}
+        papers = {colors.get(tint) for tint in tints}
+        if papers != {test["paper"]}:
+            seen = "、".join(sorted(testtypes.DRY_TINTS.get(tint, str(tint)) for tint in tints))
+            wrong.append(f"{where}：工具量到的底色是{seen}，讀數寫{test['paper']}"
+                         "——黃色底材＝牛皮紙、白色底材＝銅板紙；放大確認是哪一種紙")
+    return wrong
 
 
 def _ingest(job: Job, ctx: dict[str, Any]) -> str:
@@ -134,11 +166,12 @@ def _strips(job: Job, ctx: dict[str, Any]) -> str:
     missing = [page["index"] for page in job.pages if "strips" not in page]
     if missing:
         raise NotDone(f"anser-report strips（第 {page_ranges(missing)} 頁還沒有偵測），並看 work/strips/ 的偵測圖")
-    kinds = {"nozzle": 0, "content": 0, "count": 0}
+    kinds = {"nozzle": 0, "content": 0, "count": 0, "wipe": 0}
     for page in job.pages:
         for record in page["strips"]:
             kinds[record.get("kind", "nozzle")] += 1
-    return f"噴嘴測試圖形 {kinds['nozzle']} 條・圖文噴印 {kinds['content']} 條・計數噴印 {kinds['count']} 個"
+    wipes = f"・擦拭圖形 {kinds['wipe']} 個" if kinds["wipe"] else ""          # 乾燥時間（水性）才有
+    return f"噴嘴測試圖形 {kinds['nozzle']} 條・圖文噴印 {kinds['content']} 條・計數噴印 {kinds['count']} 個{wipes}"
 
 
 def _classify(job: Job, ctx: dict[str, Any]) -> str:

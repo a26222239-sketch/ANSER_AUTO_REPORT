@@ -522,6 +522,9 @@ def render_table(builder: Any, slide: Any, payload: dict[str, Any], box: tuple[i
                 else x0 + (x1 - x0 - w) // 2
             target_box = (px, y0 + (y1 - y0 - h) // 2, w, h)
             image_payload.setdefault("fit", default_fit)
+            if image_payload["fit"] == "contain" and align in ("left", "right"):
+                # 等比例放進固定的方框時，圖片靠方框的同一邊（方框靠左，圖片也靠左）——長短不一的圖形才會對齊
+                image_payload.setdefault("align", align)
         else:
             target_box = (x0 + image_pad, y0 + image_pad, max(1, x1 - x0 - 2 * image_pad),
                           max(1, y1 - y0 - 2 * image_pad))

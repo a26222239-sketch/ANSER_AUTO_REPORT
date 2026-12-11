@@ -31,7 +31,7 @@ import numpy as np
 from .imgio import read_image, to_rgb, write_png
 from .strips import _runs, colored_mask, ink_mask
 
-VERSION = 2                 # 特徵或條件表改了就加 1：job.json 裡舊的判定會重算（2＝分出大字的計數噴印）
+VERSION = 3                 # 特徵或條件表改了就加 1：job.json 裡舊的判定會重算（2＝分出大字的計數噴印；3＝乾燥時間的擦拭圖形）
 WORK_DPI = 100.0            # 量表格線、比對印刷字時用的解析度
 WORD_FOUND = 0.75           # 樣板相似度高於這個值：這個字印在這一頁上（實測：有印 0.74–0.99，沒印 ≤ 0.61）
 WORD_ZONE = (0.16, 0.12)    # 印刷字在表單上的位置是固定的：只在預期位置附近找（頁寬、頁高的比例）
@@ -272,7 +272,9 @@ def page_features(img: np.ndarray, dpi: float = 300.0, records: Sequence[dict[st
         cell = ink_name_lines(black, colored, [v * scale for v in label["box"]])
     known = records is not None
     records = list(records or [])
-    kinds = {kind: sum(1 for r in records if r.get("kind", "nozzle") == kind) for kind in ("nozzle", "content", "count")}
+    kinds = {kind: sum(1 for r in records if r.get("kind", "nozzle") == kind)
+             for kind in ("nozzle", "content", "count", "wipe")}
+    wipes = [r for r in records if r.get("kind") == "wipe"]              # 乾燥時間的擦拭圖形
     printed = [r for r in records if r.get("kind", "nozzle") in ("nozzle", "content")]
     lefts = [r["full"]["bbox"][0] for r in printed]
     spans = [r["full"]["bbox"][2] - r["full"]["bbox"][0] for r in printed]
@@ -295,6 +297,9 @@ def page_features(img: np.ndarray, dpi: float = 300.0, records: Sequence[dict[st
         "flipped": sum(1 for r in records if r.get("kind") == "count" and r.get("flipped")),
         "count_large": sum(1 for r in records if r.get("kind") == "count" and r.get("text") == "large"),
         "count_other": int(sum((count_other or {}).values())),
+        "wipe_kraft": sum(1 for r in wipes if r.get("paper") == "kraft"),
+        "wipe_smeared": sum(1 for r in wipes if r.get("smeared")),
+        "wipe_flipped": sum(1 for r in wipes if r.get("flipped")),
         "ink_name_lines": cell["lines"], "ink_name_cover": cell["cover"], "ink_name_spread": cell["spread"],
     }
 
@@ -558,8 +563,41 @@ CP_LARGE = TestItem(
     "「Continuous Printing｜<溫度>｜<速度>」一組一頁（6 個取樣，一欄 6 列）；結論表合併成 4 列",
     "anser-report split（分出各組）→ 放大讀表頭 → anser-report pick（依取樣規則挑圖；沒墨的用 --end）",
 )
+# 水性墨匣的乾燥時間（Dry Time；使用者 2026-12-11 的說明）。第一個案例 DP-3K-2 的 4 頁：牛皮紙 1 張（4 個圖形）、
+# 銅板紙 3 張（5、6、4 個圖形）；3 秒、5 秒擦拭的被抹開，10 秒以上的沒有明顯抹開；每張都有倒著印的或正的混在一起。
+WIPE_MAX = 8                # 一張紙上的擦拭圖形不超過這麼多個（第一個案例 4–6 個）
+DRY = TestItem(
+    "dry", "乾燥時間（Dry Time）",
+    "一小張紙（黃色底材＝牛皮紙 kraft paper，白色底材＝銅板紙 copper paper）放在掃描機上掃的：上面有幾個「擦拭圖形」"
+    "（QR code＋實心區塊＋一維條碼，高度約半吋，沒有 ABC），位置不整齊、有正有倒；每個圖形旁邊手寫 B（Baseline，"
+    "沒有擦拭的初始圖形）或秒數（3s、5s、10s…＝噴印後過幾秒擦拭）；擦拭時還沒乾的圖形會被抹開，拖出一片灰影；"
+    "紙上另外手寫墨水名稱、卡匣型號、機型",
+    (
+        PLAIN,
+        Check("有擦拭圖形 2 個以上（QR code＋實心區塊＋條碼、QR code 外側沒有 ABC、高度約半吋）",
+              lambda f: f["strips"].get("wipe", 0) >= 2, 4, must=True),
+        Check("沒有噴嘴測試圖形、圖文噴印、計數噴印",
+              lambda f: f["strips"]["nozzle"] == 0 and f["strips"]["content"] == 0 and f["strips"]["count"] == 0, 2),
+        NO_FORM_WORDS,
+        Check(f"擦拭圖形不超過 {WIPE_MAX} 個（一張紙只測幾個秒數）", lambda f: f["strips"].get("wipe", 0) <= WIPE_MAX),
+        Check("紙有底色（牛皮紙）", lambda f: True if f.get("wipe_kraft") else None, bonus=True),
+        Check("有被抹開的圖形（還沒乾就擦拭）", lambda f: True if f.get("wipe_smeared") else None, bonus=True),
+        Check("有倒著印的圖形（同一張紙上有正有倒）", lambda f: True if f.get("wipe_flipped") else None, bonus=True),
+        Check("有手寫的標記（B、秒數、墨水名稱…）",
+              lambda f: True if (f["hand"] or 0) >= MARK_INK else None, bonus=True),
+    ),
+    ("每個圖形旁邊手寫的標記：B＝Baseline（沒有擦拭），3s／5s／10s…＝噴印後過幾秒擦拭（倒著寫的轉 180° 再讀）",
+     "紙的種類：黃色底材＝牛皮紙（kraft paper），白色底材＝銅板紙（copper paper）",
+     "紙上手寫的墨水名稱、卡匣型號、機型",
+     "每個圖形的方向（總覽圖上要是正的：QR code 在左邊）與切圖的範圍有沒有把抹開的灰影框進去"),
+    "Working Frequency 的圖形尾端也是 QR code＋實心區塊＋條碼：一般的圖形 QR code 前面有 ABC；一吋速度噴印沒有 ABC、"
+    "但高度是一吋，而且一頁 7–10 條排成一直行、旁邊寫的是頻率與等級。擦拭圖形是半吋高、一張紙只有幾個、旁邊寫的是 B 與秒數。",
+    "「Dry Time｜<機型>｜<底材>」：每個圖形都切下來，依 Baseline、秒數由小到大排列（一頁 8 個）；乾燥時間＝紙本上最大的秒數（單位寫 sec）；結論表的 Dry Time 一種紙一列",
+    "anser-report strips（擦拭圖形只有整條；看偵測圖確認每個都找到、方向是正的）→ 放大讀每個圖形旁的標記",
+)
+BY_KEY[DRY.key] = DRY
 # 使用者確認的分類（readings.yaml 的 pages）可以寫的值：測試項目，或 skip（不放進報告）
-CONFIRMABLE = ("od", "decap", "shelf_life", "substrate", "wf", "cp", "skip")
+CONFIRMABLE = ("od", "decap", "shelf_life", "substrate", "wf", "dry", "cp", "skip")
 # 工具判成這個、確認成那個也算一致：補充噴印歸到它補充的表單；空白頁＝不放進報告
 COMPATIBLE = {"extra": ("od", "decap", "shelf_life"), "blank": ("skip",)}
 
@@ -573,8 +611,12 @@ def tests_for(test_type: Any = None) -> tuple[TestItem, ...]:
     if test_type is None:
         return TESTS
     large = test_type.criteria.cp_text == "large"            # 一吋：連續噴印的取樣紙是大字的
-    return tuple(CP_LARGE if large and test.key == "cp" else test
-                 for test in TESTS if test.key in test_type.keys or test.key in COMPATIBLE)
+    table = tuple(CP_LARGE if large and test.key == "cp" else test
+                  for test in TESTS if test.key in test_type.keys or test.key in COMPATIBLE)
+    if "dry" in test_type.keys:                              # 水性：乾燥時間（排在 Working Frequency 後面）
+        at = next((i + 1 for i, test in enumerate(table) if test.key == "wf"), len(table))
+        table = table[:at] + (DRY,) + table[at:]
+    return table
 
 
 def test_name(key: str | None) -> str:
@@ -700,9 +742,8 @@ def rules_markdown() -> str:
         f"適用的測試類型：**{'、'.join(DEFINED)}**（各類型的測試項目、判斷標準與報告內容見 `docs/testtypes.md`）。"
         "每個類型只用它有的測試項目的條件（水性不測 Substrate）。",
         "",
-        "這張表是用溶劑半吋墨匣測試的紙本建立的；一吋墨匣的連續噴印（大字）用它自己的條件（最後一節，"
-        "用第一個大字案例的 24 頁建立）。**還沒有收到過紙本的項目——水性的乾燥時間——還沒有判定條件**："
-        "那些頁工具多半標「?」，也可能誤判成別的項目，一定要目視確認；收到紙本後再把條件補進來。",
+        "這張表是用溶劑半吋墨匣測試的紙本建立的；一吋墨匣的連續噴印（大字）用它自己的條件（倒數第二節，"
+        "用第一個大字案例的 24 頁建立）；水性墨匣的乾燥時間（Dry Time）是最後一節（用第一個案例 DP-3K-2 的 4 頁建立）。",
         "",
         "## 怎麼判定",
         "",
@@ -724,14 +765,17 @@ def rules_markdown() -> str:
         "| | 標題 Substrate（直式、沒有噴印） | Substrate |",
         "| 空白紙（沒有表格） | 圖文噴印（ABC＋QR code＋條碼） | Working Frequency |",
         "| | 計數噴印（半吋：同一個 8 位數號碼重複 4 行的小字；一吋：單行的大字） | Continuous Printing |",
+        "| | 擦拭圖形（QR code＋實心區塊＋條碼、沒有 ABC、半吋高；小張的牛皮紙或銅板紙） | 乾燥時間（水性的類型） |",
         "| | 噴嘴測試圖形（直線＋實心區塊＋格線） | 補充噴印（歸到它補充的表單） |",
         "| | 幾乎沒有內容 | 空白頁（不放進報告） |",
         "| 以上都不是 | — | 標「?」：可能是新的測試項目，先問使用者 |",
         "",
     ]
-    for test in TESTS + (CP_LARGE,):
+    for test in TESTS + (CP_LARGE, DRY):
         if test is CP_LARGE:
             lines += ["一吋墨匣的類型（溶劑一吋、水性一吋）用下面這一節取代上面的 Continuous Printing：", ""]
+        if test is DRY:
+            lines += ["水性墨匣的類型（水性半吋、水性一吋）不測 Substrate，改測乾燥時間：", ""]
         lines += [f"## {test.name}（`{test.key}`）", "", f"**紙本**：{test.paper}", "", "**工具自動量的條件**", ""]
         for check in test.checks:
             kind = "必要" if check.must else "加分（有才算）" if check.bonus else f"比重 {check.weight}"
@@ -778,7 +822,7 @@ def render_sheets(items: Sequence[tuple[int, np.ndarray, dict[str, Any]]], out_d
 
 
 __all__ = [
-    "VERSION", "TESTS", "BY_KEY", "CP_LARGE", "CONFIRMABLE", "COMPATIBLE", "Check", "TestItem", "tests_for", "form_words", "learn_word",
+    "VERSION", "TESTS", "BY_KEY", "CP_LARGE", "DRY", "CONFIRMABLE", "COMPATIBLE", "Check", "TestItem", "tests_for", "form_words", "learn_word",
     "black_mask", "find_rules", "match_words", "ink_name_lines", "page_features", "evaluate", "classify",
     "classify_page", "consistent", "page_ranges", "describe", "rules_markdown", "render_sheets", "test_name",
 ]
