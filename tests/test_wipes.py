@@ -274,39 +274,81 @@ def test_dry_time_is_the_largest_seconds_in_sec():
     assert not re.search(r'"\d+ ?s"', text) and '"60 sec"' in text   # 規格裡沒有「3s」這種寫法
 
 
-def test_every_print_goes_into_the_report_in_order():
-    """圖形都截下來放上去：一種紙、一個機型一組，Baseline 在前、秒數由小到大；一頁 8 個（兩欄各 4 列）。"""
+def dry_columns(slide: dict) -> tuple[list[str], list[list[str]], list[list[dict]]]:
+    """Dry Time 那一頁的表：回傳 (表頭, 各欄由上到下的標記, 各欄由上到下的圖片)。"""
+    table = tables(slide)[0]
+    header, body = table["rows"][0], table["rows"][1:]
+    pairs = len(header) // 2
+    labels = [[row[2 * k]["text"] for row in body if row[2 * k] is not None] for k in range(pairs)]
+    images = [[row[2 * k + 1] for row in body if row[2 * k] is not None] for k in range(pairs)]
+    return header, labels, images
+
+
+def test_one_table_per_machine_top_to_bottom():
+    """使用者 2026-12-11 看過第五版後：由 Baseline 開始依序往下呈現（不是左右左右）；同一隻卡匣的好幾張紙合成一個序列；
+    最大的秒數全部的圖都放，前面的秒數選一個做代表；牛皮紙跟銅板紙放在同一個表格、分成兩個欄。"""
     spec, _ = P.compose(normalize(dry_readings()))
-    names = titles(spec)
-    assert names[1:] == ["結論", "Dry Time｜X1｜銅板紙 (1/2)", "Dry Time｜X1｜銅板紙 (2/2)", "Dry Time｜X1｜牛皮紙",
-                         "測試總覽", "結束"]
-    labels, images = [], []
-    for slide in spec["slides"][2:4]:
-        table = tables(slide)[0]
-        assert table["rows"][0] == ["擦拭時間", "噴印", "擦拭時間", "噴印"]
-        body = table["rows"][1:]
-        assert len(body) <= 4
-        for column in (0, 2):                                        # 先左欄、再右欄
-            for row in body:
-                if row[column] is not None:
-                    labels.append(row[column]["text"])
-                    images.append(row[column + 1])
-    assert labels == ["Baseline", "Baseline", "3 sec", "3 sec", "5 sec", "5 sec", "10 sec", "10 sec",
-                      "20 sec", "20 sec", "30 sec", "30 sec", "50 sec", "60 sec", "60 sec"]
-    assert [(i["page"], i["strip"]) for i in images] == [(2, 5), (4, 1), (2, 1), (2, 2), (2, 3), (2, 4), (3, 5), (3, 6),
-                                                         (3, 3), (3, 4), (3, 1), (3, 2), (4, 2), (4, 3), (4, 4)]
+    assert titles(spec)[1:] == ["結論", "Dry Time｜X1", "測試總覽", "結束"]            # 兩種紙在同一頁
+    header, labels, images = dry_columns(spec["slides"][2])
+    assert header == ["擦拭時間", "銅板紙（Copper paper）", "擦拭時間", "牛皮紙（Kraft paper）"]
+    # 銅板紙：三張紙（第 2–4 頁）合成一個序列；60 sec 是最大的秒數，兩個都放，其餘各一個
+    assert labels[0] == ["Baseline", "3 sec", "5 sec", "10 sec", "20 sec", "30 sec", "50 sec", "60 sec", "60 sec"]
+    assert [(i["page"], i["strip"]) for i in images[0]] == [(2, 5), (2, 1), (2, 3), (3, 5), (3, 3), (3, 1), (4, 2),
+                                                           (4, 3), (4, 4)]           # 代表＝紙本上的第一個
+    # 牛皮紙：最大的秒數就是 3 sec，三個都放
+    assert labels[1] == ["Baseline", "3 sec", "3 sec", "3 sec"]
+    assert [(i["page"], i["strip"]) for i in images[1]] == [(1, 1), (1, 2), (1, 3), (1, 4)]
     # 圖形等比例放進同一個方框、靠左：抹開的灰影長短不一，不可以把抹開的圖形壓扁
     assert all(i["part"] == "full" and i["size"] == "wipe" and i["fit"] == "contain" and i["align"] == "left"
-               for i in images)
+               for column in images for i in column)
     assert spec["options"]["image_sizes"]["wipe"] == P.WIPE_SIZE
-    kraft = tables(spec["slides"][4])
-    assert [row[0]["text"] for row in kraft[0]["rows"][1:]] == ["Baseline", "3 sec"]
-    assert ["底材", "牛皮紙（Kraft paper）"] in kraft[1]["rows"] and ["擦拭時間", "3 sec"] in kraft[1]["rows"]
-    assert kraft[2]["rows"][0] == ["底材", "Dry Time"] and kraft[2]["rows"][1][1]["text"] == "3 sec"
-    copper = tables(spec["slides"][2])[1]["rows"]
-    assert ["底材", "銅板紙（Copper paper）"] in copper and ["擦拭時間", "3、5、10、20、30、50、60 sec"] in copper
-    assert ["Fire Parameter", "8.47V 1.9us"] in copper              # 紙本沒寫參數：用這一份報告 models 的
-    assert not any(row[0] in ("Testing Date", "Cartridge") for row in copper)         # 紙本沒有的不寫
+    body = tables(spec["slides"][2])[0]["rows"][1:]
+    assert len(body) == 9 and body[4][2:] == [None, None]            # 牛皮紙只有 4 列：下面留空
+    info, result = tables(spec["slides"][2])[1]["rows"], tables(spec["slides"][2])[2]["rows"]
+    assert ["Fire Parameter", "8.47V 1.9us"] in info                 # 紙本沒寫參數：用這一份報告 models 的
+    assert not any(row[0] in ("Testing Date", "Cartridge") for row in info)           # 紙本沒有的不寫
+    assert result[0] == ["底材", "Dry Time"]
+    assert [(row[0], row[1]["text"]) for row in result[1:]] == [("銅板紙", "60 sec"), ("牛皮紙", "3 sec")]
+
+
+def test_representative_is_the_first_one_written():
+    """前面的秒數只放一個代表：讀數檔裡這個秒數的第一個。要換別的當代表，就把它寫在前面。"""
+    raw = dry_readings()
+    raw["dry"]["tests"][1]["prints"] = [["3s", 2], ["3s", 1], ["5s", 4], ["5s", 3], ["B", 5]]
+    _, labels, images = dry_columns(P.compose(normalize(raw))[0]["slides"][2])
+    assert labels[0][:3] == ["Baseline", "3 sec", "5 sec"]
+    assert [(i["page"], i["strip"]) for i in images[0][:3]] == [(2, 5), (2, 2), (2, 4)]
+    # Baseline 有兩個（第 2、4 頁各一個）：也只放一個
+    assert labels[0].count("Baseline") == 1
+
+
+def test_only_the_papers_that_were_tested_get_a_column():
+    raw = dry_readings()
+    raw["dry"]["tests"] = raw["dry"]["tests"][1:]                    # 只做了銅板紙
+    raw["pages"] = {"2-4": "dry"}
+    spec, found = P.compose(normalize(raw))
+    header, labels, _ = dry_columns(spec["slides"][2])
+    assert header == ["擦拭時間", "銅板紙（Copper paper）"] and len(labels) == 1 and len(labels[0]) == 9
+    assert tables(spec["slides"][2])[0]["col_widths"] == [2.5, 6.35]
+    assert "Dry Time｜牛皮紙｜X1" not in found
+
+
+def test_long_sequences_continue_on_the_next_slide():
+    raw = dry_readings()
+    raw["dry"]["tests"][3]["prints"] += [["60s", 5], ["60s", 6]]      # 最大的秒數做了 4 個：11 列，一頁 9 列
+    spec, _ = P.compose(normalize(raw))
+    assert titles(spec)[2:4] == ["Dry Time｜X1 (1/2)", "Dry Time｜X1 (2/2)"]
+    first, second = dry_columns(spec["slides"][2]), dry_columns(spec["slides"][3])
+    assert len(first[1][0]) == 9 and second[1][0] == ["60 sec", "60 sec"]
+    assert first[1][1] == ["Baseline", "3 sec", "3 sec", "3 sec"] and second[1][1] == []     # 牛皮紙在第一頁就放完
+    assert first[0] == second[0]                                     # 兩頁的表頭一樣
+
+
+def test_sheets_of_one_machine_must_share_the_fire_parameter():
+    raw = dry_readings()
+    raw["dry"]["tests"][0]["fire"] = "9.00V 2.0us"
+    with pytest.raises(P.ComposeError, match="噴印參數不一樣.*先問使用者"):
+        P.compose(normalize(raw))
 
 
 def test_conclusion_and_overview_list_dry_time():
@@ -316,9 +358,9 @@ def test_conclusion_and_overview_list_dry_time():
     assert [[c["text"] if isinstance(c, dict) else c for c in row] for row in rows] == [
         ["Dry Time", "銅板紙", "60 sec"], ["牛皮紙", "3 sec"]]
     assert all(row[-1]["tone"] == "key" for row in rows)             # 結論數值：粗體加顏色
-    overview = [row for table in tables(spec["slides"][5]) for row in table["rows"]]
+    overview = [row for table in tables(spec["slides"][3]) for row in table["rows"]]
     dry = [row for row in overview if "銅板紙" in row or "牛皮紙" in row]
-    assert [row[-1] for row in dry] == ["2–4", "1"]                  # 一種紙、一個機型一列，和 Dry Time 那幾頁同樣的順序
+    assert [row[-1] for row in dry] == ["2–4", "1"]                  # 一種紙、一個機型一列（掃描頁寫這種紙所有的頁）
     assert dry[0][0]["text"] == "Dry Time" and dry[0][0]["rowspan"] == 2
 
 

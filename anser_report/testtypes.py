@@ -71,7 +71,7 @@ class Criteria:
     dry_english: dict[str, str] = field(default_factory=dict)       # 紙的英文名稱
     dry_baseline: str = "B"                         # 紙本上「沒有擦拭的初始圖形」的標記（Baseline）
     dry_unit: str = "sec"                           # 報告上秒數的單位（紙本寫 s；使用者：用 sec 比較完整）
-    dry_per_slide: int = 8                          # 一張投影片幾個圖形
+    dry_per_slide: int = 9                          # 一張投影片幾列（每種紙一欄，由上往下；放不下才分頁）
     # ---- 機型 ----
     siblings: tuple[tuple[str, ...], ...] = ()      # 結論表合併成一欄的兄弟機種
     comma_params: tuple[str, ...] = ()              # 機型名稱以這些字開頭的：噴印參數寫成「數字＋逗點＋空格」
@@ -183,13 +183,17 @@ def _items(c: Criteria) -> dict[str, Item]:
             + "（使用者 2026-12-11）",
             f"每個圖形旁邊手寫的標記：{c.dry_baseline}＝Baseline（沒有擦拭的初始圖形）；3s、5s、10s、20s…＝噴印後過 n 秒"
             "擦拭的結果（例：3s 的圖形就是噴印後經過 3 秒擦拭後的樣子）",
-            "每個圖形都截下來放進報告",
+            "圖形截下來放進報告：由 Baseline 開始、依秒數由小到大、由上往下排（不是左右交錯）；"
+            "最大的秒數全部的圖都放，前面的秒數選一個做代表（使用者 2026-12-11 看過第五版後）"
+            "〔Baseline 也只放一個、代表取紙本上的第一個，是提案第 97 項〕",
+            "同一隻卡匣的好幾張紙本合成一個序列（B、3 sec、5 sec…依序往下）",
+            f"{'與'.join(c.dry_papers)}放在同一個表格，分成兩個欄呈現",
             "乾燥時間＝紙本上最大的秒數（最大的秒數才是合格的：例如 3s、5s、10s → 10 秒）；一種紙、一個機型一個值",
             f"報告上秒數的單位寫 {c.dry_unit}（不寫 s）",
         ), paper="一小張牛皮紙或銅板紙：上面幾個「擦拭圖形」（QR code＋實心區塊＋條碼，約半吋高，有正有倒），"
                  "旁邊手寫 B 或秒數；紙上另外手寫墨水名稱、卡匣型號、機型",
-            report=f"「Dry Time｜<機型>｜<紙>」：圖形依 Baseline、秒數由小到大排，一頁 {c.dry_per_slide} 個（兩欄各 4 列）、"
-                   "等比例顯示〔排法是提案第 88–92 項〕；結論表的 Dry Time 一種紙一列"),
+            report=f"「Dry Time｜<機型>」一張表：每種紙一欄，由 Baseline 開始依秒數由上往下（一頁 {c.dry_per_slide} 列）、"
+                   "圖形等比例顯示〔細節是提案第 90–93、96–98 項〕；結論表的 Dry Time 一種紙一列"),
         Item("cp", "Continuous Printing（連續噴印）", (
             f"計數噴印是{CP_TEXT[c.cp_text]}",
             "取樣：最小的號碼是第一個圖、最大的是最後一個圖；寫了「擦拭」「抽墨」的與它前面一個一定要取；"
@@ -226,7 +230,7 @@ PAGES = {
     "decap": ("Decap Time｜結果總表", "Decap Time｜<高溫／室溫／低溫>（一個溫度一頁）"),
     "wf": ("Working Frequency｜<機型>（一個機型一頁）",),
     "substrate": ("Substrate｜材質附著",),
-    "dry": ("Dry Time｜<機型>｜<銅板紙／牛皮紙>（一種紙、一個機型一組；一頁 8 個，圖形多時分頁）",),
+    "dry": ("Dry Time｜<機型>（銅板紙與牛皮紙在同一個表格、各一欄；由 Baseline 開始依秒數由上往下）",),
     "cp": ("Continuous Printing｜<溫度>｜<速度>（一個噴印條件原則上一頁）",),
     "shelf_life": ("Shelf Life｜Decap Time 比較", "Shelf Life｜<機型>｜<老化時間>（一頁兩隻卡匣）"),
 }
@@ -287,7 +291,7 @@ def _define() -> dict[str, TestType]:
         _make(WATER_HALF, half, WATER_ITEMS, logic=UNTRIED, defined=said,
               differs=f"和{SOLVENT_HALF}的差異只有：不測附著力（Substrate），改測乾燥時間——"
                       "水性墨水噴印在銅板紙與牛皮紙上，然後擦拭，測試乾燥時間"),
-        _make(WATER_ONE, one, WATER_ITEMS, logic="2026-12-11.4", defined=said,
+        _make(WATER_ONE, one, WATER_ITEMS, logic="2026-12-11.5", defined=said,
               differs=f"和{WATER_HALF}的差別只有：連續噴印使用大字噴印；"
                       f"Working Frequency 加測{WF_INCH}（使用者 2026-12-11 補充）",
               trial="第一個案例 DP-3K-2，卡匣 IUT308ANSV2、機型 X1 與 U2SmartONE：做了 Working Frequency（含一吋速度噴印的"

@@ -47,8 +47,8 @@ IMAGE_SIZES = {"decap_front": ["3.9cm", "1.18cm"], "od_full": ["14.4cm", "1.35cm
 
 
 # 乾燥時間的擦拭圖形：等比例放進這個範圍、靠左（沒抹開的長寬比 3.4；第一個案例抹得最長的 3.83——
-# 這個範圍的長寬比 3.83，所以每個圖形都是同一個比例尺，長短只差在抹開的灰影）
-WIPE_SIZE = ["6.2cm", "1.62cm"]
+# 這個範圍的長寬比 4.9，所以每個圖形都是同一個比例尺（高度 1.25 cm），長短只差在抹開的灰影）
+WIPE_SIZE = ["6.1cm", "1.25cm"]
 WF_INCH_SIZE = ["5.25cm", "1.35cm"]     # 一吋速度噴印（QR code＋實心區塊＋一維碼）的固定尺寸（第一個案例的長寬比 3.89）
 
 
@@ -116,7 +116,7 @@ class Composer:
 
     WF_INCH_ROW = "1.55cm"      # 一吋速度噴印那一頁的列高（圖形 1.35 cm 高，上下各留 0.1 cm）
     WF_INCH_ROWS = 8            # 一頁放得下的頻率數（第一個案例 5K–12K）
-    DRY_ROW = "2.6cm"           # 乾燥時間那一頁的列高（圖形 1.62 cm 高）
+    DRY_ROW = "1.45cm"          # 乾燥時間那一頁的列高（圖形 1.25 cm 高，上下各留 0.1 cm；9 列剛好一頁）
 
     def __init__(self, readings: dict[str, Any], test_type: testtypes.TestType | None = None):
         self.r = r = readings
@@ -298,64 +298,81 @@ class Composer:
         _require(seconds, f"Dry Time｜{paper}｜{model}：紙本上只有 Baseline、沒有任何擦拭的秒數——先問使用者")
         return f"{max(seconds)} {self.c.dry_unit}"
 
+    def dry_shown(self, paper: str, model: str) -> list[dict[str, Any]]:
+        """報告上放的圖形（使用者 2026-12-11 看過第五版後）：Baseline 在最前面，接著依秒數由小到大、由上往下；
+        **最大的秒數全部的圖都放，前面的秒數選一個做代表**（Baseline 也只放一個——我們的認定）。
+
+        同一隻卡匣的好幾張紙本合成一個序列（``dry_prints``）。代表＝讀數檔裡這個秒數的第一個
+        （依掃描頁、``prints`` 寫的順序）；要換別的當代表，就在 ``readings.yaml`` 把它寫在前面。
+        """
+        prints = self.dry_prints(paper, model)
+        seconds = [item["seconds"] for item in prints if item["seconds"] is not None]
+        top = max(seconds) if seconds else None
+        shown: list[dict[str, Any]] = []
+        seen: set[Any] = set()
+        for item in prints:
+            if (item["seconds"] is not None and item["seconds"] == top) or item["seconds"] not in seen:
+                shown.append(item)
+            seen.add(item["seconds"])
+        return shown
+
     def dry_slides(self) -> list[dict[str, Any]]:
-        """一種紙、一個機型一組：一頁 ``dry_per_slide`` 個——「擦拭時間｜噴印」兩欄各 4 列，先左欄再右欄
-        （和小字的連續噴印同一種排法）；右側是紙本的資訊與乾燥時間。
+        """一個機型一張表：每種紙各一組「擦拭時間｜噴印」的欄，由 Baseline 開始依秒數由上往下
+        （使用者 2026-12-11：依序往下呈現，不要左右左右；牛皮紙跟銅板紙放在同一個表格、分成兩個欄）。
+        一頁 ``dry_per_slide`` 列，放不下才分頁；右側是紙本的資訊與各種紙的乾燥時間。
 
         圖形等比例放進同一個方框、靠左：抹開的灰影長短不一，等比例才不會把抹開的圖形壓扁，QR code 也會對齊。
         """
         slides = []
         per_slide = self.c.dry_per_slide
-        _require(per_slide == 8, f"乾燥時間的版面目前只定義了一頁 8 個（兩欄各 4 列；這個類型一頁 {per_slide} 個）："
-                                 "先向使用者提案版面")
-        for paper, model in self.dry_groups():
-            tests = [test for test in self.dry if (test["paper"], test["model"]) == (paper, model)]
-            prints = self.dry_prints(paper, model)
-            chunks = [prints[i:i + per_slide] for i in range(0, len(prints), per_slide)]
+        groups = self.dry_groups()
+        for model in dict.fromkeys(model for _, model in groups):
+            papers = [paper for paper, m in groups if m == model]
+            _require(len(papers) <= 2, f"Dry Time｜{model}：一張表目前只排得下兩種紙（{'、'.join(papers)}）：先向使用者提案版面")
+            tests = [test for test in self.dry if test["model"] == model]
             fires = list(dict.fromkeys(fire_text(model, test["fire"], self.c.comma_params) if test.get("fire")
                                        else self.fire[model] for test in tests))
-            _require(len(fires) == 1, f"Dry Time｜{paper}｜{model}：各張紙本寫的噴印參數不一樣（{'、'.join(fires)}）"
+            _require(len(fires) == 1, f"Dry Time｜{model}：各張紙本寫的噴印參數不一樣（{'、'.join(fires)}）"
                                       "——怎麼寫先問使用者")
             carts = list(dict.fromkeys(test["cartridge"] for test in tests if test.get("cartridge")))
-            days = [test["date"] for test in tests if test.get("date")]
-            seconds = sorted({item["seconds"] for item in prints if item["seconds"] is not None})
-            for n, chunk in enumerate(chunks, start=1):
-                half = (len(chunk) + 1) // 2
-                rows: list[Any] = [["擦拭時間", "噴印", "擦拭時間", "噴印"]]
-                for i in range(half):
+            days = sorted({test["date"] for test in tests if test.get("date")})
+            columns = [self.dry_shown(paper, model) for paper in papers]
+            pages = max(1, -(-max(len(column) for column in columns) // per_slide))
+            info = [["Ink name", self.ink], ["機型", model], ["Fire Parameter", fires[0]]]
+            if carts:                                                   # 紙本沒有寫的不寫
+                info.append(["Cartridge", "／".join(carts)])
+            if days:
+                info.append(["Testing Date", short_dates(days)])
+            info_h = len(info) * 0.66 + 0.1
+            y = 3.9 + info_h + 0.35
+            result = [["底材", "Dry Time"]] + [[paper, key(self.dry_time(paper, model), 17)] for paper in papers]
+            for n in range(pages):
+                chunks = [column[n * per_slide:(n + 1) * per_slide] for column in columns]
+                rows: list[Any] = [[cell for paper in papers for cell in ("擦拭時間", self.dry_paper(paper))]]
+                for i in range(max(len(chunk) for chunk in chunks)):
                     row: list[Any] = []
-                    for index in (i, i + half):
-                        if index < len(chunk):
-                            item = chunk[index]
+                    for chunk in chunks:
+                        if i < len(chunk):
+                            item = chunk[i]
                             row += [{"text": self.dry_label(item), "tone": "sub"},
                                     {"page": item["page"], "strip": item["strip"], "part": "full", "size": "wipe",
                                      "fit": "contain", "align": "left"}]
                         else:
                             row += [None, None]
                     rows.append(row)
-                info = [["Ink name", self.ink], ["機型", model], ["Fire Parameter", fires[0]]]
-                if carts:                                               # 紙本沒有寫的不寫
-                    info.append(["Cartridge", "／".join(carts)])
-                if days:
-                    info.append(["Testing Date", short_dates(days) if len(set(days)) > 1 else days[0]])
-                info += [["底材", self.dry_paper(paper)],
-                         ["擦拭時間", "、".join(str(value) for value in seconds) + f" {self.c.dry_unit}"]]
-                info_h = len(info) * 0.66 + 0.1
-                y = 3.9 + info_h + 0.35
                 extras = [
                     {"box": ["2.05cm", "3.9cm", "17.7cm", "13.8cm"],
-                     "table": {"rows": rows, "col_widths": [2.5, 6.35, 2.5, 6.35], "font_size": 13,
+                     "table": {"rows": rows, "col_widths": [2.5, 6.35] * len(papers), "font_size": 13,
                                "header_font_size": 11, "header_height": "0.7cm", "row_height": self.DRY_ROW,
-                               "first_col": False, "vrules": [2]}},
+                               "first_col": False, **({"vrules": [2]} if len(papers) > 1 else {})}},
                     {"box": [PANEL_X, "3.9cm", PANEL_W, f"{info_h:.2f}cm"],
                      "table": {"rows": info, "header": 0, "variant": "info", "col_widths": [3.4, 7.61], "font_size": 11,
                                "row_height": "0.66cm", "align": ["left", "left"]}},
-                    {"box": [PANEL_X, f"{y:.2f}cm", PANEL_W, "2cm"],
-                     "table": {"rows": [["底材", "Dry Time"], [paper, key(self.dry_time(paper, model), 17)]],
-                               "col_widths": [3.4, 7.61], "font_size": 12, "header_height": "0.7cm",
+                    {"box": [PANEL_X, f"{y:.2f}cm", PANEL_W, f"{0.7 + 0.95 * len(papers) + 0.35:.2f}cm"],
+                     "table": {"rows": result, "col_widths": [3.4, 7.61], "font_size": 12, "header_height": "0.7cm",
                                "row_height": "0.95cm", "vrules": [1]}},
                 ]
-                title = f"Dry Time｜{model}｜{paper}" + (f" ({n}/{len(chunks)})" if len(chunks) > 1 else "")
+                title = f"Dry Time｜{model}" + (f" ({n + 1}/{pages})" if pages > 1 else "")
                 slides.append({"type": "表格頁", "fields": {"標題": title}, "extras": extras})
         return slides
 

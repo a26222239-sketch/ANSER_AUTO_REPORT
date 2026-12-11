@@ -65,7 +65,7 @@ def test_the_four_types_differ_only_where_the_user_said():
     assert not water.pending and not water_one.pending
     assert water.item("dry") == water_one.item("dry")
     assert water.criteria.dry_colors == {"kraft": "牛皮紙", "white": "銅板紙"}         # 黃色底材＝牛皮紙、白色底材＝銅板紙
-    assert (water.criteria.dry_baseline, water.criteria.dry_unit, water.criteria.dry_per_slide) == ("B", "sec", 8)
+    assert (water.criteria.dry_baseline, water.criteria.dry_unit, water.criteria.dry_per_slide) == ("B", "sec", 9)
     assert "最大的秒數" in "".join(water.item("dry").standards)
     assert not (one.tried or water.tried or water_one.tried)           # 整個類型確認過的只有溶劑半吋
     assert water_one.trial and water_one.status.startswith("試做中") and not (one.trial or water.trial)
@@ -150,7 +150,7 @@ def test_water_based_types_test_dry_time_instead_of_substrate():
     spec, found = P.compose(normalize(raw))
     assert found["Dry Time｜銅板紙｜X1"] == "10 sec"                    # 最大的秒數；單位寫 sec
     names = [s.get("fields", {}).get("標題") for s in spec["slides"]]
-    assert names.index("Dry Time｜X1｜銅板紙") > max(i for i, n in enumerate(names) if n and n.startswith("Decap Time"))
+    assert names.index("Dry Time｜X1") > max(i for i, n in enumerate(names) if n and n.startswith("Decap Time"))
     raw["dry"] = {"page": 4}                                           # 寫法不對
     with pytest.raises(ReadingsError, match="tests"):
         normalize(raw)

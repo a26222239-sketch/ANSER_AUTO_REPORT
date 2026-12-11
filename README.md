@@ -99,7 +99,8 @@ D:\備份資料\Eric\Coretech\Ink                （電腦 TPE-D120 的 D 槽）
   列出每個條件是第幾頁到第幾頁。工具讀到的號碼與分組只是輔助，寫進報告前都要目視核對。
 - **擦拭圖形（乾燥時間 Dry Time 的圖形）**：小張的牛皮紙或銅板紙上的「QR code＋實心區塊＋條碼」也會自動找出來——
   有正有倒（倒著印的轉 180°）、被抹開的連同灰影一起框進去，並量出紙的底色（黃色底材＝牛皮紙、白色底材＝銅板紙）。
-  報告上每個圖形都放，依 Baseline、秒數由小到大排列；乾燥時間＝最大的秒數（單位 sec）。
+  報告上由 Baseline 開始依秒數由上往下排（牛皮紙與銅板紙同一張表、各一欄）：最大的秒數全部的圖都放，
+  前面的秒數各放一個代表；乾燥時間＝最大的秒數（單位 sec）。
 - **判定測試項目**（`anser-report classify`）：量出每一頁的特徵——是印好的表單還是空白紙、印著哪些標題與欄位名稱、
   有哪種噴印圖形各幾條、手寫字寫在哪裡——對照條件表判定它是 Resolution／OD、Decap Time、Shelf Life、Substrate、
   Working Frequency、Continuous Printing、乾燥時間（Dry Time；水性的類型）、補充噴印還是空白頁。條件表寫在 [`docs/classify.md`](docs/classify.md)，
