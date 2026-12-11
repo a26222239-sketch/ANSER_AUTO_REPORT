@@ -29,13 +29,16 @@ Decap 測試停噴越久，起噴的頭幾條直線越容易缺漏。若只看�
 它沒有直線區／橫線區／噴嘴編號格線，只有「整條」（``full``）：從最左邊的字到條碼結束，不含旁邊的手寫字。
 一樣以實心區塊定位；判斷依據是實心區塊左邊緊鄰一大塊墨跡（噴嘴測試圖形的左邊只有細直線）。
 
-第三種是「計數噴印」（``kind == "count"``）：連續噴印測試在白紙上取樣的小圖形（同一個計數號碼重複 4 行），
-沒有實心區塊可以定位，偵測與讀號碼在 :mod:`anser_report.counts`；只有在整頁找不到前兩種圖形時才會去找它，
+第三種是「計數噴印」（``kind == "count"``）：連續噴印測試在白紙上取樣的圖形——小字（半吋墨匣：同一個計數號碼
+重複 4 行，偵測與讀號碼在 :mod:`anser_report.counts`）或大字（一吋墨匣：單行、一個字就是整個噴印高度，
+在 :mod:`anser_report.counts_large`，紀錄多 ``"text": "large"`` 與 ``"mirror"``）。
+沒有實心區塊可以定位；只有在整頁找不到前兩種圖形時才會去找它（先找小字，不是小字的取樣紙才找大字），
 紀錄的格式和切圖的寫法則和其他噴印條一樣（只有 ``full``）。
 """
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Sequence
@@ -903,13 +906,17 @@ def detect_job_strips(job: Job, pages: Sequence[int] | None = None) -> dict[int,
     各段的相對位置以整份報告所有噴印條的中位數為準，因此一律重算全部頁面；
     ``pages`` 只決定回傳哪些頁。
     找不到噴嘴測試圖形與圖文噴印的頁，會再看它是不是連續噴印的取樣紙（計數噴印，見 :mod:`anser_report.counts`）；
+    不是小字的取樣紙時，再看是不是大字的（:mod:`anser_report.counts_large`）。
     計數噴印不參與上述的校正，也不影響其他頁的結果。
     """
     from .counts import count_records, find_counts, is_count_page
+    from .counts_large import find_large_counts
 
     indexes = [page["index"] for page in job.pages]
     found: dict[int, list[Strip]] = {}
     counts: dict[int, tuple[list[Any], dict[str, int]]] = {}
+    unread: dict[int, tuple[list[Any], dict[str, int]]] = {}
+    halves: dict[int, float] = {}                            # 各頁的半高（分上半張、下半張用）
     packed: dict[int, tuple[np.ndarray, int]] = {}          # 遮罩以位元壓縮暫存，頁數多也不佔記憶體
     for index in indexes:
         img = job.load_page(index)
@@ -920,8 +927,14 @@ def detect_job_strips(job: Job, pages: Sequence[int] | None = None) -> dict[int,
             packed[index] = (np.packbits(ink, axis=1), ink.shape[1])
         else:
             items, other = find_counts(img, dpi)
+            if not is_count_page(items):                     # 不是小字的取樣紙：再看是不是大字的
+                items, other = find_large_counts(img, dpi, deskew=float(job.page(index).get("deskew") or 0.0))
+                if any(item.shape != "cut" for item in items) and not is_count_page(items):
+                    unread[index] = (items, other)           # 有大字的圖形、但沒有一個讀得出號碼
             if is_count_page(items):
                 counts[index] = (items, other)
+            halves[index] = img.shape[0] / 2.0
+    adopt_unread_large(counts, unread, halves)
     reference = reference_of([s for group in found.values() for s in group])
     out: dict[int, list[dict[str, Any]]] = {}
     for index in indexes:
@@ -943,6 +956,31 @@ def detect_job_strips(job: Job, pages: Sequence[int] | None = None) -> dict[int,
     job.save()
     wanted = set(pages) if pages else set(indexes)
     return {index: records for index, records in out.items() if index in wanted}
+
+
+def adopt_unread_large(counts: dict[int, tuple[list[Any], dict[str, int]]],
+                       unread: dict[int, tuple[list[Any], dict[str, int]]], halves: dict[int, float]) -> None:
+    """大字：整頁沒有一個圖形讀得出號碼的取樣紙（墨水用完、只印出一小截的最後一張）。
+
+    單看這一頁不足以認定它是取樣紙；同一份報告裡有讀得出號碼的大字取樣紙時才算。這種頁上的圖形自己分不出方向：
+    照其他頁同半張（上半張／下半張）、分得出方向的圖形裡最多的方向（推定，圖形的說明會註明）。
+    """
+    from .counts_large import _set_orient
+
+    votes: dict[bool, Counter] = {True: Counter(), False: Counter()}
+    for index, (items, _) in counts.items():
+        for item in items:
+            if getattr(item, "text", "small") == "large" and item.sure:
+                votes[item.center[1] < halves[index]][(item.flipped, item.mirror)] += 1
+    if not (votes[True] or votes[False]):
+        return                                               # 這份報告沒有大字的取樣紙
+    for index, (items, other) in unread.items():
+        for item in items:
+            upper = item.center[1] < halves[index]
+            if votes[upper]:
+                _set_orient(item, votes[upper].most_common(1)[0][0])
+                item.notes.append("方向是依其他頁同半張的圖形推定的：看總覽圖確認是正的")
+        counts[index] = (items, other)
 
 
 def normalize_part(part: str | None) -> str:
@@ -987,22 +1025,28 @@ def strip_box(job: Job, page: int, strip: Any, part: str | None = None) -> tuple
     return Box.from_list(entry["bbox"]), record["id"], key
 
 
-def strip_image(job: Job, img: np.ndarray, page: int, strip: Any,
-                part: str | None = None, flip: bool = False) -> tuple[np.ndarray, Box, str, str, float]:
+def strip_image(job: Job, img: np.ndarray, page: int, strip: Any, part: str | None = None,
+                flip: bool = False, mirror: bool = False) -> tuple[np.ndarray, Box, str, str, float]:
     """切出噴印條的某一段（歪的會先轉正）。回傳 (影像, 方框, 噴印條編號, 段名, 轉正角度)。
 
     ``flip``：再多轉 180°——計數噴印的正倒是工具判斷的，判反的時候用它更正（只有計數噴印可以用）。
+    ``mirror``：再上下翻面——大字計數噴印是不是鏡像也是工具判斷的，判反的時候用它更正（``flip`` 與 ``mirror``
+    一起用＝左右翻面）。紀錄裡 ``mirror`` 為真的圖形（鏡像印的）本來就會翻正。
     """
     record = strip_record(job, page, strip)
     box, strip_id, key = strip_box(job, page, strip, part)
     angle = float(record.get("angle") or 0.0)
+    if (flip or mirror) and record.get("kind") != "count":
+        raise JobError(f"第 {page} 頁的 {strip_id} 不是計數噴印：\"flip\"（再轉 180°）、\"mirror\"（再翻面）"
+                       "只用在計數噴印的方向被判反的時候")
     if flip:
-        if record.get("kind") != "count":
-            raise JobError(f"第 {page} 頁的 {strip_id} 不是計數噴印：\"flip\"（再轉 180°）只用在計數噴印的方向被判反的時候")
         angle = angle - 180.0 if angle > 0 else angle + 180.0
     h, w = img.shape[:2]
     box = box.clip(w, h)
-    return extract(img, box, record.get("pivot"), angle), box, strip_id, key, angle
+    arr = extract(img, box, record.get("pivot"), angle)
+    if bool(record.get("mirror")) != bool(mirror):
+        arr = np.ascontiguousarray(arr[::-1])
+    return arr, box, strip_id, key, angle
 
 
 # ---------------------------------------------------------------- 檢視圖
@@ -1016,7 +1060,7 @@ def render_strips(job: Job, page: int, out: Path, long_side: int = 2200) -> Path
     紫框＝前段 front，灰框＝整條 full，左側標出編號 S1、S2…
     圖文噴印（文字＋QR code＋條碼）只有整條：青色粗框，編號也是青色。
     計數噴印（連續噴印的取樣圖形）：綠框＝工具讀號碼有把握，橘框＝沒有把握或讀不出來；編號標在框的上方，
-    倒著印的在編號後面加「倒」。"""
+    倒著印的在編號後面加「倒」；大字的鏡像印加「鏡」（上下鏡像）或「倒鏡」（左右鏡像）。"""
     from PIL import Image, ImageDraw
 
     from .overlay import get_font
@@ -1046,7 +1090,7 @@ def render_strips(job: Job, page: int, out: Path, long_side: int = 2200) -> Path
             corners = on_page([(box[0], box[1]), (box[2], box[1]), (box[2], box[3]), (box[0], box[3])])
             tx = min(x for x, _ in corners) * scale
             ty = max(2.0, min(y for _, y in corners) * scale - font.size - 6)
-            label = record["id"] + ("倒" if record.get("flipped") else "")
+            label = record["id"] + ("倒" if record.get("flipped") else "") + ("鏡" if record.get("mirror") else "")
             draw.rectangle([tx - 3, ty - 2, tx + draw.textlength(label, font=font) + 4, ty + font.size + 4], fill=color)
             draw.text((tx, ty), label, fill=(255, 255, 255), font=font)
             continue

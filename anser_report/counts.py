@@ -54,7 +54,7 @@ PAD = 0.07              # 切圖時四周留白（以噴印高度為單位）
 
 CELL_H, CELL_W, CELL_PITCH = 24, 22, 16     # 數字樣板的格子大小與字距（像素）
 GLYPH_WIDTH = 0.90      # 一般數字（1 以外）的寬度，以字距為單位（實測 0.83–0.97；1 是 0.45）
-SHAPES = {"normal": "完整", "narrow": "壓扁", "wide": "拉長", "cut": "超出紙張"}
+SHAPES = {"normal": "完整", "narrow": "壓扁", "wide": "拉長", "cut": "超出紙張", "partial": "殘缺"}
 _DATA = Path(__file__).parent / "data" / "count_digits.png"
 
 
@@ -73,10 +73,15 @@ class CountPrint:
     agree: float = 0.0              # 把握度：1.0＝每一行讀到的都一樣，也沒有幾乎一樣像的第二候選
     flipped: bool = False           # 倒過來印的
     notes: list[str] = field(default_factory=list)
+    text: str = "small"             # small＝小字（4 行）；large＝大字（單行，見 counts_large）
+    mirror: bool = False            # 大字：鏡像印的（轉正之後還要上下翻面；和 flipped 一起＝左右鏡像）
 
     @property
     def sure(self) -> bool:
-        return self.number is not None and self.score >= READ_SURE and self.agree >= 0.99
+        limit = READ_SURE
+        if self.text == "large":
+            from .counts_large import LARGE_SURE as limit
+        return self.number is not None and self.score >= limit and self.agree >= 0.99
 
     def box(self, pad: int) -> Box:
         """切圖用的方框（以 ``center`` 為軸、轉正之後的座標）。"""
@@ -482,16 +487,23 @@ def _read_all(items: Sequence[CountPrint], gray: np.ndarray, unit: float) -> Non
 
 # ---------------------------------------------------------------- 與工作區整合
 def is_count_page(items: Sequence[CountPrint]) -> bool:
-    """這一頁是不是連續噴印的取樣紙：至少有一個圖形的 4 行都讀成同一個 8 位數，而且和數字樣板很像。"""
+    """這一頁是不是連續噴印的取樣紙：至少有一個圖形的 4 行都讀成同一個 8 位數，而且和數字樣板很像
+    （大字：至少有一個圖形的 8 個字都和大字的數字樣板很像）。"""
     return any(item.sure for item in items)
 
 
 def count_records(items: Sequence[CountPrint], width: int, height: int, dpi: float = 300.0) -> list[dict[str, Any]]:
-    """轉成工作區的噴印條紀錄（``kind == "count"``，只有 ``full``）。方框是以 ``pivot`` 為軸轉正之後的座標。"""
-    pad = max(3, int(round(PAD * SWATH * dpi)))
+    """轉成工作區的噴印條紀錄（``kind == "count"``，只有 ``full``）。方框是以 ``pivot`` 為軸轉正之後的座標。
+
+    大字的紀錄多兩個欄位：``"text": "large"`` 與 ``"mirror"``（鏡像印的：轉正之後還要上下翻面）；
+    小字的紀錄沒有這兩個欄位（和加入大字之前完全一樣）。
+    """
+    from .counts_large import PAD_L, SWATH_LARGE
+
+    pads = {"small": max(3, int(round(PAD * SWATH * dpi))), "large": max(3, int(round(PAD_L * SWATH_LARGE * dpi)))}
     records = []
     for number, item in enumerate(items, start=1):
-        box = item.box(pad)
+        box = item.box(pads[item.text])
         records.append({
             "id": f"S{number}",
             "kind": "count",
@@ -508,6 +520,8 @@ def count_records(items: Sequence[CountPrint], width: int, height: int, dpi: flo
             "score": round(float(item.score), 2),
             "sure": bool(item.sure),
         })
+        if item.text == "large":
+            records[-1].update({"text": "large", "mirror": bool(item.mirror)})
     return records
 
 
@@ -517,8 +531,14 @@ def describe(record: dict[str, Any]) -> str:
     mark = "" if record.get("sure") else "？"
     shape = SHAPES.get(record.get("shape", "normal"), record.get("shape", ""))
     turn = "倒著印（已轉 180°）" if record.get("flipped") else "正的"
+    name = "計數噴印"
+    if record.get("text") == "large":
+        from .counts_large import ORIENT_NAMES
+
+        name = "大字計數噴印"
+        turn = ORIENT_NAMES[(bool(record.get("flipped")), bool(record.get("mirror")))]
     tilt = float(record.get("angle") or 0.0) - (180.0 if record.get("flipped") else 0.0)
-    return (f"計數噴印 號碼 {number}{mark}（相似度 {float(record.get('score') or 0):.2f}）｜{shape}｜{turn}"
+    return (f"{name} 號碼 {number}{mark}（相似度 {float(record.get('score') or 0):.2f}）｜{shape}｜{turn}"
             f"｜傾斜 {tilt:+.1f}°｜整條 {record['full']['norm']}")
 
 
@@ -527,8 +547,11 @@ def describe(record: dict[str, Any]) -> str:
 WIPE_GAP = 200
 
 
+END_MARK = "沒墨"         # 紙本寫在最後一筆旁邊的標註：墨水用完了、噴印到此為止（使用者 2026-12-11）
+
+
 def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int = 16,
-                blocked: Sequence[int] = (), per_slide: int = 8) -> list[dict[str, Any]]:
+                blocked: Sequence[int] = (), per_slide: int = 8, end: int | None = None) -> list[dict[str, Any]]:
     """依使用者的取樣規則（2026-12-09、12-10），從可用的計數號碼裡挑出要放進報告的號碼。
 
     規則：最小的號碼一定是第一個、最大的一定是最後一個；旁邊寫了「擦拭」或「抽墨」的號碼（``marked``）一定要取，
@@ -541,9 +564,13 @@ def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int =
     不會被平均分配挑到，**也不當最小值、最大值**——使用者 2026-12-10：最小（最大）的圖形模糊或疊圖時，
     在同一張取樣紙上找次小（次大）的（疊在一起的圖形工具本來就不會框，不在 ``numbers`` 裡）。
     有標註的號碼與它前面的那一個不論清不清楚都要取。
+    ``end``：紙本標「沒墨」的號碼（使用者 2026-12-11：沒墨＝噴完了，墨水到了盡頭）——它就是最後一筆，
+    不論清不清楚都取（墨水用完時常常只印出一小截）；它不是擦拭／抽墨，所以不取「前面的那一個」。
+    它一定要是最大的號碼：後面還有更大的號碼時停下來（標註對應的號碼讀錯了，或是兩個噴印條件混在一起）。
     **可取的圖形不夠時只取可取的數量**（使用者 2026-12-10）：剩下的號碼都緊挨著已經取的（同一次取樣、號碼只差幾號，
-    圖形幾乎一樣）時，那個名額就空著，不放兩個幾乎一樣的圖去湊數。
-    回傳由小到大的清單：``[{"number": 38, "why": "min"}, …]``，``why`` 為 min／max／marked／before／spread；
+    圖形幾乎一樣）時，那個名額就空著，不放兩個幾乎一樣的圖去湊數。等距的位置附近沒有圖、別處還有另一次取樣的圖時
+    （取樣紙少、取樣不等距），補上離已取的號碼最遠的（至少隔平均間距的四分之一）。
+    回傳由小到大的清單：``[{"number": 38, "why": "min"}, …]``，``why`` 為 min／max／end／marked／before／spread；
     有標註的號碼另外帶 ``"gap"``＝它和前一個號碼相差多少（超過 ``WIPE_GAP`` 視為異常，見 ``wipe_abnormal``）。
     """
     pool = sorted(set(int(n) for n in numbers))
@@ -558,7 +585,15 @@ def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int =
     avoid = set(int(n) for n in blocked)
     clear = [n for n in pool if n not in avoid] or pool       # 全都不清楚時（不該發生）才退回全部
     fix(clear[0], "min")
-    if len(clear) > 1:
+    if end is not None:
+        end = int(end)
+        if end not in pool:
+            raise ValueError(f"標「{END_MARK}」的號碼 {end:08d} 不在可用的號碼裡")
+        if end != pool[-1]:
+            raise ValueError(f"標「{END_MARK}」的號碼 {end:08d} 不是最大的號碼（還有 {pool[-1]:08d}）："
+                             f"「{END_MARK}」是最後一筆——確認標註對應的號碼，以及這些頁是不是同一個噴印條件")
+        why[end] = "end"
+    elif len(clear) > 1:
         fix(clear[-1], "max")
     gaps_of: dict[int, int] = {}
     for mark in sorted(set(int(m) for m in marked)):
@@ -596,6 +631,16 @@ def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int =
                 choice = min(apart, key=lambda n: abs(n - target), default=None)
                 if choice is not None:
                     why[choice] = "spread"
+    # 取樣不是等距的（紙少的時候）：等距的位置附近沒有圖，名額空著——但別的地方還有「另一次取樣」的圖時補上，
+    # 每次補離已取的號碼最遠的那一個；剩下的都緊挨著已取的（不到平均間距的四分之一）才讓名額空著
+    target = min(limit, slides * per_slide)
+    while len(why) < target and len(why) >= 2:
+        spacing = (max(why) - min(why)) / float(target - 1)
+        left = [n for n in pool if n not in why and n not in avoid and min(why) < n < max(why)]
+        choice = max(left, key=lambda n: (min(abs(n - m) for m in why), -n), default=None)
+        if choice is None or min(abs(choice - m) for m in why) < spacing / 4.0:
+            break
+        why[choice] = "spread"
     return [{"number": n, "why": why[n], **({"gap": gaps_of[n]} if n in gaps_of else {})} for n in sorted(why)]
 
 
@@ -820,12 +865,16 @@ def render_counts_sheet(img: np.ndarray, records: Sequence[dict[str, Any]], page
     for record in records:
         box = Box.from_list(record["full"]["bbox"])
         arr = extract(img, box.clip(img.shape[1], img.shape[0]), record.get("pivot"), float(record.get("angle") or 0.0))
+        if record.get("mirror"):                             # 大字：鏡像印的翻正
+            arr = np.ascontiguousarray(arr[::-1])
         tile = Image.fromarray(arr).convert("RGB")
-        if scale != 1.0:
-            tile = tile.resize((max(1, int(tile.width * scale)), max(1, int(tile.height * scale))), Image.LANCZOS)
+        zoom = scale * (min(1.0, 640.0 / tile.width) if record.get("text") == "large" else 1.0)   # 大字很大：縮小
+        if zoom != 1.0:
+            tile = tile.resize((max(1, int(tile.width * zoom)), max(1, int(tile.height * zoom))), Image.LANCZOS)
         number = record.get("number") or "讀不出來"
         label = f"p{page} {record['id']}  {number}{'' if record.get('sure') else ' ？'}"
-        extra = "".join(f"  {text}" for text in (SHAPES.get(record.get("shape"), ""), "倒" if record.get("flipped") else "")
+        extra = "".join(f"  {text}" for text in (SHAPES.get(record.get("shape"), ""), "倒" if record.get("flipped") else "",
+                                                 "鏡像" if record.get("mirror") else "")
                         if text and text != "完整")
         canvas = Image.new("RGB", (max(tile.width + 16, 330), tile.height + 46), "white")
         canvas.paste(tile, (8, 38))
@@ -833,7 +882,7 @@ def render_counts_sheet(img: np.ndarray, records: Sequence[dict[str, Any]], page
         draw.rectangle([0, 0, canvas.width, 32], fill=(0, 120, 60) if record.get("sure") else (215, 120, 0))
         draw.text((8, 4), label + extra, fill="white", font=font)
         tiles.append(canvas)
-    per_row = 4
+    per_row = 2 if any(record.get("text") == "large" for record in records) else 4
     rows = [tiles[i:i + per_row] for i in range(0, len(tiles), per_row)]
     width = max(sum(t.width for t in row) + 10 * (len(row) - 1) for row in rows)
     height = sum(max(t.height for t in row) for row in rows) + 10 * (len(rows) - 1)

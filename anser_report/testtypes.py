@@ -100,6 +100,7 @@ class TestType:
     defined: str                    # 什麼時候、依什麼定義的
     differs: str = ""               # 和哪個類型差在哪裡（使用者的說明）
     tried: str = ""                 # 做過的案例（空白＝還沒有用實際的紙本試做過）
+    trial: str = ""                 # 試做過一部分、還在等使用者確認的案例（整個類型確認後改寫到 tried）
 
     @property
     def keys(self) -> tuple[str, ...]:
@@ -117,11 +118,15 @@ class TestType:
     def status(self) -> str:
         if self.tried:
             return f"已確認（{self.tried}）"
-        return "已定義，還沒有試做" + (f"；{len(self.pending)} 個項目要等收到紙本後確認" if self.pending else "")
+        wait = f"；{len(self.pending)} 個項目要等收到紙本後確認" if self.pending else ""
+        if self.trial:
+            return f"試做中（{self.trial}）" + wait
+        return "已定義，還沒有試做" + wait
 
 
 # ---------------------------------------------------------------- 測試項目的判斷標準（文字由 Criteria 帶入數值）
-CP_TEXT = {"small": "小字（同一個 8 位數號碼重複 4 行）", "large": "大字（單行、字體明顯較大）"}
+CP_TEXT = {"small": "小字（同一個 8 位數號碼重複 4 行）",
+           "large": "大字（單行的 8 位數號碼、一個字就是整個噴印高度；邏輯和小字一樣，只有字體大小不同——使用者 2026-12-11）"}
 
 
 def _items(c: Criteria) -> dict[str, Item]:
@@ -165,14 +170,18 @@ def _items(c: Criteria) -> dict[str, Item]:
             f"一張投影片 {c.cp_per_slide} 個、一個噴印條件最多 {c.cp_limit} 個（以 {c.cp_per_slide} 個為原則；"
             f"一定要取的超過 {c.cp_per_slide} 個才用第 2 張並補滿；可取的圖不夠時只取可取的數量）",
             f"擦拭前與擦拭後的計數相差超過 {c.wipe_gap} 視為異常（可能少掃了取樣紙）：停下來請使用者補掃",
+            "旁邊寫「沒墨」的號碼＝噴完了、墨水到了盡頭（使用者 2026-12-11）：它是最後一個圖，一定取（只印出一小截也取），"
+            "不取它前面的那一個",
             "消耗重量＝墨匣初始重量 − 噴印結束後的重量，要和紙本寫的一致",
             f"濕度依溫度：{humidity}（紙本沒寫時依溫度寫；紙本有寫的要一致）",
             "噴印速度寫成「噴印次數P/秒數s」（紙本 1S3P → 3P/1s）",
             "結論合併成 4 列：平均噴印重量、最低噴印重量、最低噴印重量的筆數、擦拭次數（合計）"
             "〔名詞的算法是提案第 53 項，使用者還沒有逐項確認〕",
-        ), pending="" if c.cp_text == "small" else
-            "大字噴印還沒有收到過紙本——工具目前只認得 4 行的小字（偵測與讀號碼要用實際的紙本補上），"
-            f"一頁 {c.cp_per_slide} 個的版面與圖形的固定尺寸收到紙本後先向使用者提案"),
+        ) + (() if c.cp_text == "small" else (
+            f"一頁 {c.cp_per_slide} 個：「計數｜噴印」一欄 {c.cp_per_slide} 列，圖形調成一樣大"
+            "〔一欄的排法與圖形的固定尺寸是提案第 64 項（第一個大字案例的試做版），使用者還沒有確認〕",
+            "紙本上的大字是鏡像的（上半張上下鏡像、下半張左右鏡像）：報告上翻正成看得懂的方向〔提案第 65 項〕",
+        ))),
         Item("shelf_life", "Shelf Life（老化卡匣的 Decap）", (
             f"比較的基準＝同一個機型的 Decap {c.shelf_base}",
             "老化卡匣的 Decap Time 比原有短＝變差；一樣或較長＝未變差；每隻卡匣各自比",

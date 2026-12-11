@@ -345,7 +345,8 @@ def cmd_strips(cfg: Config, args: argparse.Namespace) -> int:
             count_pages.append(index)
             other = job.page(index).get("count_other") or {}
             skipped = [f"{name} {other[key]} 處" for key, name in
-                       (("stacked", "疊在一起"), ("bar", "擠成黑塊"), ("smear", "拖成灰影")) if other.get(key)]
+                       (("stacked", "疊在一起"), ("bar", "擠成黑塊"), ("smear", "拖成灰影"),
+                        ("broken", "字數不對（字黏在一起或缺字）")) if other.get(key)]
             if skipped:
                 print(f"    沒有列入的墨塊：{'、'.join(skipped)}（需要其中的號碼時，用千分座標 box 手動切）")
             sheet = render_counts_sheet(img, records, index, job.work / "strips" / f"counts_p{index:03d}.png")
@@ -372,6 +373,10 @@ def cmd_strips(cfg: Config, args: argparse.Namespace) -> int:
         span = f"；工具有把握的號碼範圍 {numbers[0]:08d}–{numbers[-1]:08d}" if numbers else ""
         print(f"計數噴印（連續噴印的取樣圖形）只有整條：{{\"page\": {count_pages[0]}, \"strip\": 1, \"part\": \"full\"}}；"
               f"倒著印的會自動轉 180°{span}。")
+        if any(record.get("text") == "large" for index in count_pages for record in found[index]):
+            print("大字（單行、一個字就是整個噴印高度）：鏡像印的會自動翻正（上下鏡像、左右鏡像）；「殘缺」＝只印出噴印高度的"
+                  "一部分（墨水用完或噴嘴不出墨），方框補到完整的噴印高度，號碼要放大目視。"
+                  "方向判反時規格加 \"flip\": true（轉 180°）、\"mirror\": true（上下翻面）。")
         print("號碼是工具用數字樣板讀的，只是輔助：帶「？」的沒有把握或讀不出來，其餘的也要看總覽圖逐一核對。"
               "核對後用 `anser-report pick` 依取樣規則挑圖。")
     return 0
@@ -408,6 +413,7 @@ def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
         fixed[_count_key(key)] = value.zfill(8)
     skipped = {_count_key(item) for item in args.skip or []}
     turned = {_count_key(item) for item in args.flip or []}
+    mirrored = {_count_key(item) for item in args.mirror or []}
     prints: dict[int, dict[str, Any]] = {}              # 號碼 → 圖形
     unread = 0
     for index in pages:
@@ -447,15 +453,17 @@ def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
     if args.limit is None:
         args.limit = limit_default
     marked = [int(text) for text in args.mark or []]
+    end = int(args.end) if args.end else None
     # 不清楚的（被壓扁、拉長、工具沒有把握）不自動挑、不當最小／最大值；用 --set 目視核對過的算清楚
     blocked = [number for number, entry in prints.items()
                if not entry["checked"] and (entry["shape"] != "normal" or not entry["sure"])]
     try:
         chosen = pick_counts(sorted(prints), marked=marked, limit=args.limit, blocked=blocked,
-                             per_slide=args.per_slide)
+                             per_slide=args.per_slide, end=end)
     except ValueError as exc:
         raise JobError(str(exc)) from None
-    reasons = {"min": "最小值（第一個）", "max": "最大值（最後一個）", "marked": "紙本有標註（擦拭／抽墨）",
+    reasons = {"min": "最小值（第一個）", "max": "最大值（最後一個）", "end": "紙本標「沒墨」（最後一個）",
+               "marked": "紙本有標註（擦拭／抽墨）",
                "before": "標註的前一個", "spread": "平均分配"}
     per_slide = max(1, args.per_slide)
     print(f"連續噴印取樣：{len(prints)} 個號碼可用（另有 {unread} 個圖形讀不出號碼），取 {len(chosen)} 個"
@@ -492,13 +500,15 @@ def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
         if entry["page"] not in cache:
             cache[entry["page"]] = job.load_page(entry["page"])
         flip = (entry["page"], entry["id"]) in turned
-        image = strip_image(job, cache[entry["page"]], entry["page"], entry["id"], "full", flip=flip)[0]
+        mirror = (entry["page"], entry["id"]) in mirrored
+        image = strip_image(job, cache[entry["page"]], entry["page"], entry["id"], "full", flip=flip, mirror=mirror)[0]
         cells.append((image, f"{order}. {number:08d}  p{entry['page']} {entry['id']}  {reasons[pick['why']]}"))
-        refs.append({"page": entry["page"], "strip": int(entry["id"][1:]), "part": "full", **({"flip": True} if flip else {})})
+        refs.append({"page": entry["page"], "strip": int(entry["id"][1:]), "part": "full",
+                     **({"flip": True} if flip else {}), **({"mirror": True} if mirror else {})})
     sheet = job.work / "strips" / "pick.png"
     sheet.parent.mkdir(parents=True, exist_ok=True)
-    contact_sheet(cells, cols=4, thumb=460).save(sheet)
-    print(f"挑出來的圖形（依號碼排列；逐一核對號碼與方向——倒的加 --flip 頁碼:編號）：{sheet}")
+    contact_sheet(cells, cols=3 if args.text == "large" else 4, thumb=620 if args.text == "large" else 460).save(sheet)
+    print(f"挑出來的圖形（依號碼排列；逐一核對號碼與方向——倒的加 --flip 頁碼:編號，大字鏡像的加 --mirror 頁碼:編號）：{sheet}")
     print("規格片段（依序）：" + json.dumps(refs, ensure_ascii=False))
     print("提醒：最小值與最大值要對照第一張、最後一張取樣紙確認——疊在一起或讀不出來的圖形裡如果有更小／更大的號碼，"
           "要用 --set 補上或手動切圖；「標註的前一個」要目視確認確實是擦拭／抽墨之前、比較模糊的那一個。")
@@ -860,7 +870,7 @@ def cmd_crop(cfg: Config, args: argparse.Namespace) -> int:
     if box is not None:
         targets.append({"box_norm": box})
     if args.strip:
-        targets += [{"strip": t.strip(), "part": args.part, "flip": bool(args.flip)}
+        targets += [{"strip": t.strip(), "part": args.part, "flip": bool(args.flip), "mirror": bool(args.mirror)}
                     for t in args.strip.split(",") if t.strip()]
     if not targets:
         raise JobError("請指定 --region（可用逗號列出多個）、--box x0,y0,x1,y1 或 --strip（噴印條編號）")
@@ -1199,6 +1209,7 @@ def build_parser() -> argparse.ArgumentParser:
                    help="噴印條要取哪一段：full=整條（預設）、front=前段（不含噴嘴編號格線）、"
                         "lines／solid／hatch／grid=單獨一段")
     p.add_argument("--flip", action="store_true", help="計數噴印再轉 180°（工具把正倒判反的時候用）")
+    p.add_argument("--mirror", action="store_true", help="大字計數噴印再上下翻面（工具把鏡像判反的時候用；和 --flip 一起＝左右翻面）")
     p.add_argument("--name", help="輸出檔名（不含副檔名）")
     p.add_argument("--snap", action="store_true", help="強制貼齊內容邊界")
     p.add_argument("--no-snap", action="store_true", help="不貼齊，完全依指定座標")
@@ -1225,12 +1236,18 @@ def build_parser() -> argparse.ArgumentParser:
                    help="每張投影片放幾個（預設：小字 8、大字 6）：以 1 張為原則，一定要取的超過這個數目才用第 2 張並補滿")
     p.add_argument("--mark", action="append", metavar="號碼",
                    help="紙本上旁邊寫了「擦拭」或「抽墨」的號碼（可重複指定）；它和它前面的那一個都會取")
+    p.add_argument("--end", metavar="號碼",
+                   help="紙本上旁邊寫了「沒墨」的號碼（墨水用完的最後一筆）：一定取、當最後一個，不取它前面的那一個；"
+                        "只印出一小截、工具讀不出號碼時先用 --set 補上號碼")
     p.add_argument("--set", action="append", metavar="頁碼:編號=號碼",
                    help="目視核對後更正或補上號碼，例如 22:S9=00055205（可重複指定）")
     p.add_argument("--skip", action="append", metavar="頁碼:編號",
                    help="不要用的圖形（印得不完整、工具框錯…），例如 14:S2（可重複指定）")
     p.add_argument("--flip", action="append", metavar="頁碼:編號",
                    help="工具把正倒判反的圖形（總覽圖上是倒的），例如 24:S5：規格片段會加上 \"flip\": true（可重複指定）")
+    p.add_argument("--mirror", action="append", metavar="頁碼:編號",
+                   help="大字：工具把鏡像判反的圖形（總覽圖上是上下顛倒的鏡像字），例如 16:S1："
+                        "規格片段會加上 \"mirror\": true（可重複指定；左右相反的同時加 --flip）")
 
     p = add("split", cmd_split, "連續噴印：一份掃描檔裡有好幾個噴印條件時，找出每個條件是第幾頁到第幾頁")
     report_opt(p)

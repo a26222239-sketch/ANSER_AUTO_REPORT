@@ -324,7 +324,8 @@ def make_crop(job: Job, cfg: Config, page: int, region: str | None = None,
               box_norm: Sequence[float] | None = None, name: str | None = None,
               snap: bool | None = None, pad: float | None = None,
               enhance: str | None = None, cache: dict[int, Any] | None = None,
-              strip: Any | None = None, part: str | None = None, flip: bool = False) -> dict[str, Any]:
+              strip: Any | None = None, part: str | None = None, flip: bool = False,
+              mirror: bool = False) -> dict[str, Any]:
     """切一張圖並登錄到工作區。``region``、``box_norm``、``strip`` 三者擇一。
 
     * ``region``：候選區塊編號（F1、T2、B5…），或 ``page``（整頁）、``content``（去掉頁邊空白）。
@@ -334,6 +335,8 @@ def make_crop(job: Job, cfg: Config, page: int, region: str | None = None,
       計數噴印（連續噴印的取樣圖形）只有 ``full``；``flip``＝再轉 180°（工具把正倒判反的時候用）。
     * ``flip`` 也可以搭配 ``box_norm``：用千分座標切出倒著印、但沒被偵測成噴印的圖形（例如和別的圖形
       疊在一起的計數噴印），切好後轉 180°。
+    * ``mirror``＝再上下翻面（大字計數噴印是鏡像印的、工具判反的時候用；和 ``flip`` 一起＝左右翻面）。
+      也可以搭配 ``box_norm``：切好後（先轉 180°，如果有 ``flip``）再上下翻面。
     * ``enhance``：``auto``（預設）＝紙張接近白色時把底色拉白，照片與色紙不處理；
       ``whiten``＝一律拉白；``none``＝完全保留掃描原貌。
     """
@@ -361,11 +364,12 @@ def make_crop(job: Job, cfg: Config, page: int, region: str | None = None,
         from .strips import strip_image, strip_record
 
         # 範圍已由噴印條偵測決定；歪的噴印條在這裡一併轉正
-        arr, box, strip_id, part_key, rotated = strip_image(job, img, page, strip, part, flip=flip)
+        arr, box, strip_id, part_key, rotated = strip_image(job, img, page, strip, part, flip=flip, mirror=mirror)
         pivot = strip_record(job, page, strip).get("pivot") if rotated else None
-        kind, region_id, do_snap = "strip", f"{strip_id}-{part_key}" + ("-flip" if flip else ""), False
-    elif flip and box_norm is None:
-        raise JobError("\"flip\"（再轉 180°）只用在計數噴印或千分座標切圖：請搭配 strip 或 box 使用")
+        kind, do_snap = "strip", False
+        region_id = f"{strip_id}-{part_key}" + ("-flip" if flip else "") + ("-mirror" if mirror else "")
+    elif (flip or mirror) and box_norm is None:
+        raise JobError("\"flip\"（再轉 180°）、\"mirror\"（再翻面）只用在計數噴印或千分座標切圖：請搭配 strip 或 box 使用")
     elif region is not None:
         key = region.strip()
         if key.lower() == "page":
@@ -398,7 +402,11 @@ def make_crop(job: Job, cfg: Config, page: int, region: str | None = None,
         arr = img[box.y0:box.y1, box.x0:box.x1]
         if flip:                                          # 千分座標切圖再轉 180°
             arr = arr[::-1, ::-1]
-            region_id = crop_name(page, None, box.to_norm(width, height)).split("_", 1)[1] + "-flip"
+        if mirror:                                        # 再上下翻面（鏡像印的圖形）
+            arr = arr[::-1]
+        if flip or mirror:
+            region_id = (crop_name(page, None, box.to_norm(width, height)).split("_", 1)[1]
+                         + ("-flip" if flip else "") + ("-mirror" if mirror else ""))
     arr = np.ascontiguousarray(arr)
     mode = str(enhance if enhance is not None else cfg.get("crop.enhance", "auto")).lower()
     if mode not in ("none", "auto", "whiten"):

@@ -31,7 +31,7 @@ import numpy as np
 from .imgio import read_image, to_rgb, write_png
 from .strips import _runs, colored_mask, ink_mask
 
-VERSION = 1                 # 特徵或條件表改了就加 1：job.json 裡舊的判定會重算
+VERSION = 2                 # 特徵或條件表改了就加 1：job.json 裡舊的判定會重算（2＝分出大字的計數噴印）
 WORK_DPI = 100.0            # 量表格線、比對印刷字時用的解析度
 WORD_FOUND = 0.75           # 樣板相似度高於這個值：這個字印在這一頁上（實測：有印 0.74–0.99，沒印 ≤ 0.61）
 WORD_ZONE = (0.16, 0.12)    # 印刷字在表單上的位置是固定的：只在預期位置附近找（頁寬、頁高的比例）
@@ -293,6 +293,7 @@ def page_features(img: np.ndarray, dpi: float = 300.0, records: Sequence[dict[st
         "aligned": None if aligned is None else round(aligned, 2),
         "notes_both": notes["both"], "notes_right": notes["right"],
         "flipped": sum(1 for r in records if r.get("kind") == "count" and r.get("flipped")),
+        "count_large": sum(1 for r in records if r.get("kind") == "count" and r.get("text") == "large"),
         "count_other": int(sum((count_other or {}).values())),
         "ink_name_lines": cell["lines"], "ink_name_cover": cell["cover"], "ink_name_spread": cell["spread"],
     }
@@ -472,7 +473,8 @@ TESTS: tuple[TestItem, ...] = (
         "每個噴印條件有一張藍筆寫的表頭（墨水、參數、卡匣、溫濕度、xSyP、機型、三個重量），有些號碼旁邊手寫「擦拭」「抽墨」",
         (
             PLAIN,
-            Check("有計數噴印（同一個 8 位數號碼重複 4 行）", lambda f: f["strips"]["count"] >= 1, 4, must=True),
+            Check("有小字的計數噴印（同一個 8 位數號碼重複 4 行）",
+                  lambda f: f["strips"]["count"] - f.get("count_large", 0) >= 1, 4, must=True),
             Check("沒有噴嘴測試圖形、圖文噴印", lambda f: f["strips"]["nozzle"] == 0 and f["strips"]["content"] == 0),
             NO_FORM_WORDS,
             Check("計數噴印 2 個以上（一張取樣紙接好幾次）", lambda f: f["strips"]["count"] >= 2),
@@ -486,7 +488,7 @@ TESTS: tuple[TestItem, ...] = (
         ("每個噴印條件的表頭：墨水名稱、參數、卡匣型號、溫濕度、xSyP、機型、初始／結束／消耗重量",
          "手寫的「擦拭」「抽墨」寫在哪個號碼旁邊",
          "一份 PDF 有好幾個噴印條件時，哪幾頁是同一個條件（anser-report split）"),
-        "見 Working Frequency。大字（單行、字體較大）的計數噴印還沒有收過紙本，目前偵測不到。",
+        "見 Working Frequency。大字（單行）的計數噴印是一吋墨匣的：半吋的類型遇到大字會標「?」——先確認測試類型。",
         "「Continuous Printing｜<溫度>｜<速度>」一個噴印條件一頁（8 個取樣）；結論表合併成 4 列",
         "anser-report split（分出噴印條件）→ 放大讀表頭 → anser-report pick（依取樣規則挑圖）",
     ),
@@ -524,6 +526,38 @@ TESTS: tuple[TestItem, ...] = (
     ),
 )
 BY_KEY = {test.key: test for test in TESTS}
+# 一吋墨匣的連續噴印：大字（單行的 8 位數號碼，一個字就是整個噴印高度）。第一個案例 DP-3K-2 的 24 頁：
+# 一張取樣紙 2–5 個圖形（上半張、下半張各接一次）；只印出一小截的最後一張（沒墨）整頁沒有讀得出號碼的圖形，
+# 同一份掃描檔有別的大字取樣紙時才算。
+CP_LARGE = TestItem(
+    "cp", "Continuous Printing（連續噴印｜大字）",
+    "空白紙（沒有表格）的取樣紙：散落著大字的「計數噴印」（單行的 8 位數號碼，一個字就是整個噴印高度——一吋），"
+    "一張紙通常上半張、下半張各接一次（紙倒過來接，所以有一半是倒的；第一個案例的字在紙上是鏡像的）；"
+    "每一組有一張藍筆寫的表頭（MFG、墨水、卡匣、參數、溫濕度、速度、機型、三個重量、日期），"
+    "有些號碼旁邊手寫「沒墨」「抽墨」「擦拭」",
+    (
+        PLAIN,
+        Check("有大字的計數噴印（單行的 8 位數號碼，一個字就是整個噴印高度）",
+              lambda f: f.get("count_large", 0) >= 1, 4, must=True),
+        Check("沒有小字的計數噴印", lambda f: f["strips"]["count"] == f.get("count_large", 0)),
+        Check("沒有噴嘴測試圖形、圖文噴印", lambda f: f["strips"]["nozzle"] == 0 and f["strips"]["content"] == 0),
+        NO_FORM_WORDS,
+        Check("計數噴印 2 個以上（一張取樣紙接好幾次）", lambda f: f["strips"]["count"] >= 2),
+        Check("有倒著印的圖形（紙張倒過來再接另外半張）", lambda f: True if f["flipped"] else None, bonus=True),
+        Check("有疊在一起、字數不對（被切掉、字黏在一起）的墨塊", lambda f: True if f["count_other"] else None, bonus=True),
+        Check("有藍筆寫的表頭（噴印條件）",
+              lambda f: True if (f["hand"] or 0) >= HEADER_INK else None, bonus=True),
+        Check("有手寫標註（沒墨、抽墨、擦拭…）",
+              lambda f: True if MARK_INK <= (f["hand"] or 0) < HEADER_INK else None, bonus=True),
+    ),
+    ("每一組的表頭：MFG、墨水名稱、卡匣型號、參數、溫濕度、速度（側一秒三次…）、機型、初始／結束／消耗重量、日期",
+     "手寫的「沒墨」（最後一筆）、「抽墨」「擦拭」寫在哪個號碼旁邊",
+     "一份 PDF 有好幾組時，哪幾頁是同一組（anser-report split）；同一個條件做了好幾組時報告上編號 #1、#2…",
+     "鏡像的字翻正之後號碼對不對（總覽圖 counts_pNNN.png）；只印出一小截的圖形號碼要放大目視"),
+    "小字（同一個號碼重複 4 行）的計數噴印是半吋墨匣的：一吋的類型遇到小字會標「?」——先確認測試類型。",
+    "「Continuous Printing｜<溫度>｜<速度>」一組一頁（6 個取樣，一欄 6 列）；結論表合併成 4 列",
+    "anser-report split（分出各組）→ 放大讀表頭 → anser-report pick（依取樣規則挑圖；沒墨的用 --end）",
+)
 # 使用者確認的分類（readings.yaml 的 pages）可以寫的值：測試項目，或 skip（不放進報告）
 CONFIRMABLE = ("od", "decap", "shelf_life", "substrate", "wf", "cp", "skip")
 # 工具判成這個、確認成那個也算一致：補充噴印歸到它補充的表單；空白頁＝不放進報告
@@ -538,7 +572,9 @@ def tests_for(test_type: Any = None) -> tuple[TestItem, ...]:
     """
     if test_type is None:
         return TESTS
-    return tuple(test for test in TESTS if test.key in test_type.keys or test.key in COMPATIBLE)
+    large = test_type.criteria.cp_text == "large"            # 一吋：連續噴印的取樣紙是大字的
+    return tuple(CP_LARGE if large and test.key == "cp" else test
+                 for test in TESTS if test.key in test_type.keys or test.key in COMPATIBLE)
 
 
 def test_name(key: str | None) -> str:
@@ -664,9 +700,9 @@ def rules_markdown() -> str:
         f"適用的測試類型：**{'、'.join(DEFINED)}**（各類型的測試項目、判斷標準與報告內容見 `docs/testtypes.md`）。"
         "每個類型只用它有的測試項目的條件（水性不測 Substrate）。",
         "",
-        "這張表是用溶劑半吋墨匣測試的紙本建立的。**還沒有收到過紙本的項目——水性的乾燥時間、一吋的大字連續噴印——"
-        "還沒有判定條件**：那些頁工具多半標「?」，也可能誤判成別的項目，一定要目視確認；"
-        "收到紙本後再把條件補進來。",
+        "這張表是用溶劑半吋墨匣測試的紙本建立的；一吋墨匣的連續噴印（大字）用它自己的條件（最後一節，"
+        "用第一個大字案例的 24 頁建立）。**還沒有收到過紙本的項目——水性的乾燥時間——還沒有判定條件**："
+        "那些頁工具多半標「?」，也可能誤判成別的項目，一定要目視確認；收到紙本後再把條件補進來。",
         "",
         "## 怎麼判定",
         "",
@@ -687,13 +723,15 @@ def rules_markdown() -> str:
         "| | 標題 Decap Time，Ink name 欄另外寫著 shelf life N／老化時間 | Shelf Life |",
         "| | 標題 Substrate（直式、沒有噴印） | Substrate |",
         "| 空白紙（沒有表格） | 圖文噴印（ABC＋QR code＋條碼） | Working Frequency |",
-        "| | 計數噴印（同一個 8 位數號碼重複 4 行） | Continuous Printing |",
+        "| | 計數噴印（半吋：同一個 8 位數號碼重複 4 行的小字；一吋：單行的大字） | Continuous Printing |",
         "| | 噴嘴測試圖形（直線＋實心區塊＋格線） | 補充噴印（歸到它補充的表單） |",
         "| | 幾乎沒有內容 | 空白頁（不放進報告） |",
         "| 以上都不是 | — | 標「?」：可能是新的測試項目，先問使用者 |",
         "",
     ]
-    for test in TESTS:
+    for test in TESTS + (CP_LARGE,):
+        if test is CP_LARGE:
+            lines += ["一吋墨匣的類型（溶劑一吋、水性一吋）用下面這一節取代上面的 Continuous Printing：", ""]
         lines += [f"## {test.name}（`{test.key}`）", "", f"**紙本**：{test.paper}", "", "**工具自動量的條件**", ""]
         for check in test.checks:
             kind = "必要" if check.must else "加分（有才算）" if check.bonus else f"比重 {check.weight}"
@@ -740,7 +778,7 @@ def render_sheets(items: Sequence[tuple[int, np.ndarray, dict[str, Any]]], out_d
 
 
 __all__ = [
-    "VERSION", "TESTS", "BY_KEY", "CONFIRMABLE", "COMPATIBLE", "Check", "TestItem", "tests_for", "form_words", "learn_word",
+    "VERSION", "TESTS", "BY_KEY", "CP_LARGE", "CONFIRMABLE", "COMPATIBLE", "Check", "TestItem", "tests_for", "form_words", "learn_word",
     "black_mask", "find_rules", "match_words", "ink_name_lines", "page_features", "evaluate", "classify",
     "classify_page", "consistent", "page_ranges", "describe", "rules_markdown", "render_sheets", "test_name",
 ]

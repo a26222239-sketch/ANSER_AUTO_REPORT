@@ -52,11 +52,12 @@ def test_the_four_types_differ_only_where_the_user_said():
     for key in ("od", "decap", "wf", "shelf_life"):                   # 其餘項目的判斷標準一字不差
         assert one.item(key) == water.item(key) == water_one.item(key) == half.item(key)
     assert water.item("cp") == half.item("cp") and water_one.item("cp") == one.item("cp")
-    # 還沒有收到過紙本的部分標成待確認；做過的只有溶劑半吋
-    assert not half.pending and half.tried
-    assert [text.split("：")[0] for text in one.pending] == ["Continuous Printing（連續噴印）"]
+    # 還沒有收到過紙本的部分標成待確認：只剩水性的乾燥時間（大字的連續噴印 2026-12-11 收到紙本、已經做得出來）
+    assert not half.pending and half.tried and not one.pending
     assert [text.split("：")[0] for text in water.pending] == ["乾燥時間"]
-    assert len(water_one.pending) == 2 and not (one.tried or water.tried or water_one.tried)
+    assert [text.split("：")[0] for text in water_one.pending] == ["乾燥時間"]
+    assert not (one.tried or water.tried or water_one.tried)           # 整個類型確認過的只有溶劑半吋
+    assert "沒墨" in "".join(half.item("cp").standards) and "一欄" in "".join(one.item("cp").standards)
 
 
 # ---------------------------------------------------------------- 溶劑半吋墨匣測試的定義
@@ -88,7 +89,8 @@ def test_every_defined_type_is_complete():
         table = {item.key for item in C.tests_for(test_type)}
         assert table == (set(test_type.keys) & set(C.BY_KEY)) | set(C.COMPATIBLE)      # 再加上補充噴印與空白頁
         assert all(item.standards for item in test_type.items) and test_type.logic and test_type.pages
-        assert (test_type.logic == T.UNTRIED) == (not test_type.tried)      # 還沒有試做過的類型：邏輯版本 .0
+        assert (test_type.logic == T.UNTRIED) == (not (test_type.tried or test_type.trial))   # 還沒有試做過：版本 .0
+        assert not (test_type.tried and test_type.trial)                    # 整個類型確認後，試做的紀錄改寫到 tried
     assert "substrate" not in {item.key for item in C.tests_for(T.get(T.WATER_HALF))}  # 水性不測附著力
 
 
@@ -136,18 +138,24 @@ def test_water_based_types_stop_at_the_drying_time():
         normalize(raw)
 
 
-def test_one_inch_types_stop_at_the_large_text_layout():
-    """一吋：連續噴印是大字（每頁 6 個）——版面還沒有定，compose 停下來；沒有連續噴印的部分照常做。"""
+def test_one_inch_types_use_the_large_text_layout():
+    """一吋：連續噴印是大字（每頁 6 個、一欄）；其餘的頁和溶劑半吋一樣。半吋的讀數（8 個）不會被當成大字排。"""
     raw = small()
     raw["test_type"] = T.SOLVENT_ONE
     assert P.compose(normalize(raw))[1]["Substrate｜60 sec"] == "2/3"
     raw["cp"] = {"tests": [cp_test()]}
     raw["pages"]["5-6"] = "cp"
-    with pytest.raises(P.ComposeError, match="大字噴印還沒有收到過紙本"):
+    with pytest.raises(P.ComposeError, match="取樣應該有 6 個"):       # 8 個：不是大字一頁的數目
         P.compose(normalize(raw))
+    six = copy.deepcopy(raw)
+    six["cp"]["tests"][0]["picks"] = [pick for n, pick in enumerate(cp_test()["picks"]) if n not in (2, 5)]
+    spec, found = P.compose(normalize(six))
+    slide = next(s for s in spec["slides"] if s.get("fields", {}).get("標題") == "Continuous Printing｜25°C｜1P/1s")
+    assert "count_large" in str(slide) and "count_large" in spec["options"]["image_sizes"]
+    assert found["Continuous Printing｜平均噴印重量"] == "27.00"
     raw["test_type"] = T.SOLVENT_HALF                                  # 同一份讀數在半吋（小字、每頁 8 個）排得出來
     spec, found = P.compose(normalize(raw))
-    assert found["Continuous Printing｜平均噴印重量"] == "27.00"
+    assert found["Continuous Printing｜平均噴印重量"] == "27.00" and "count_large" not in str(spec)
     assert any(slide.get("fields", {}).get("標題") == "Continuous Printing｜25°C｜1P/1s" for slide in spec["slides"])
 
 
@@ -238,7 +246,7 @@ def test_flow_checks_the_type_of_the_readings(real_format, samples, capsys):
 def test_types_command_lists_and_describes(capsys, cfg):
     assert main(["types"]) == 0
     out = capsys.readouterr().out
-    assert f"✓ {T.SOLVENT_HALF}｜已確認" in out and f"・ {T.WATER_ONE}｜已定義，還沒有試做" in out
+    assert f"✓ {T.SOLVENT_HALF}｜已確認" in out and f"・ {T.WATER_HALF}｜已定義，還沒有試做" in out
     assert main(["types", "溶劑半吋"]) == 0
     assert "Decap Time＝判定為 OK 的最高 Testing Time" in capsys.readouterr().out
     assert main(["types", "水性半吋"]) == 0

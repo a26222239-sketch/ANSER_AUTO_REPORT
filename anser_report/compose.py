@@ -7,7 +7,8 @@
 **測試類型**（:mod:`anser_report.testtypes`：溶劑半吋墨匣測試…）決定用哪一套：判斷標準的數值從類型的
 ``criteria`` 拿（這裡不另外寫死），排法用 ``COMPOSERS`` 登記給這個類型的 Composer，邏輯版本是類型的 ``logic``。
 下面的頁序與核對是**溶劑半吋墨匣測試**的（:class:`Composer`）；別的類型不一樣的地方，寫成它自己的 Composer
-（繼承、只改不一樣的頁），不要改動已定義的類型。
+（繼承、只改不一樣的頁），不要改動已定義的類型。一吋墨匣的連續噴印是大字（單行）：:class:`LargeTextComposer`
+只換掉連續噴印頁的取樣表（一欄 6 列）與圖形的固定尺寸。
 
 頁序（使用者確認）：封面 → 結論 → Resolution｜Optical Density → Decap Time｜結果總表 → Decap Time｜各溫度
 → Working Frequency｜各機型 → Substrate → Continuous Printing｜各噴印條件 → Shelf Life → 測試總覽 → 結束。
@@ -31,6 +32,7 @@ from typing import Any, Callable, Sequence
 
 from . import testtypes
 from .classify import page_ranges
+from .counts import END_MARK
 from .job import JobError
 from .readings import TEST_KEYS
 
@@ -216,7 +218,12 @@ class Composer:
             speed(test["rate"])
             numbers = [pick["number"] for pick in test["picks"]]
             _require(len(numbers) <= limit, f"{where}：取樣超過 {limit} 個（先問使用者）")
-            required = 2 + len(test["marks"]) + len(test["before"])     # 最小、最大、標註與它前一個
+            # 「沒墨」＝墨水用完的最後一筆（使用者 2026-12-11）：它就是最大值，不是擦拭／抽墨，沒有「前一個」
+            ends = [n for n, note in test["marks"].items() if note == END_MARK]
+            wipes = [n for n in test["marks"] if n not in ends]
+            _require(len(ends) <= 1 and (not ends or (numbers and ends[0] == numbers[-1])),
+                     f"{where}：標「{END_MARK}」的號碼要是最後一個取樣（最大的號碼），而且只有一個")
+            required = 2 + len(wipes) + len(test["before"])            # 最小、最大、標註與它前一個
             full = min(limit, max(per_slide, -(-required // per_slide) * per_slide))
             # 可取的圖不夠時只取可取的數量（使用者 2026-12-10），其餘都要剛好補滿
             _require(len(numbers) == full or (test["short"] and required <= len(numbers) < full),
@@ -225,11 +232,13 @@ class Composer:
             _require(numbers == sorted(numbers), f"{where}：取樣要依號碼由小到大排")
             _require(set(test["marks"]) | set(test["before"]) <= set(numbers),
                      f"{where}：marks／before 裡的號碼要出現在 picks")
-            for mark in test["marks"]:          # 擦拭前與擦拭後相差超過 200 視為異常（使用者 2026-12-10）
+            for mark in wipes:                  # 擦拭前與擦拭後相差超過 200 視為異常（使用者 2026-12-10）
                 before = max((int(n) for n in test["before"] if int(n) < int(mark)), default=None)
                 _require(before is not None and int(mark) - before <= gap,
                          f"{where}：{mark} 和擦拭前 {before} 相差超過 {gap}——可能少掃了取樣紙，先向使用者回報")
             weight = test["weight"]
+            _require(bool((weight or {}).get("unit")) == bool((self.cp[0]["weight"] or {}).get("unit")),
+                     f"{where}：重量的單位有的噴印條件有寫、有的沒寫——照紙本怎麼統一先問使用者")
             if weight and PENDING not in weight.values():   # 消耗重量自己算一次，和紙本寫的核對
                 used = f"{float(weight['start']) - float(weight['end']):.2f}"
                 _require(used == weight["used"],
@@ -240,6 +249,27 @@ class Composer:
     def cp_condition(test: dict[str, Any]) -> str:
         climate = f"{test['temp']}／{test['hum']}" if test["hum"] else test["temp"]
         return f"{climate}｜{speed(test['rate'])}"
+
+    def cp_tag(self, test: dict[str, Any]) -> str:
+        """同一個機型、同一個噴印條件做了好幾組時，依收到紙本的順序編號（#1、#2…）；只做一組的不編號。"""
+        same = [t for t in self.cp if (t["model"], self.cp_condition(t)) == (test["model"], self.cp_condition(test))]
+        return f"#{next(i for i, t in enumerate(same, start=1) if t is test)}" if len(same) > 1 else ""
+
+    def cp_name(self, test: dict[str, Any]) -> str:
+        """噴印條件的名稱（溫濕度｜速度；同一個條件做了好幾組時加編號）。"""
+        return "｜".join(part for part in (self.cp_condition(test), self.cp_tag(test)) if part)
+
+    def cp_unit(self) -> str:
+        """重量的單位（紙本有寫才有）：接在數值後面。"""
+        unit = (self.cp[0]["weight"] or {}).get("unit") if self.cp else None
+        return f" {unit}" if unit else ""
+
+    def cp_fire(self, test: dict[str, Any]) -> str:
+        """這一組的噴印參數：紙本上這一組自己寫的（和 models 的不一樣時），否則是機型的參數。"""
+        if not test.get("fire"):
+            return self.fire[test["model"]]
+        cut = "…" if test["fire"].rstrip().endswith("…") else ""           # 被紙邊切掉、讀不完整的照樣標出來
+        return fire_text(test["model"], test["fire"], self.c.comma_params) + cut
 
     @staticmethod
     def used_weight(test: dict[str, Any]) -> Decimal:
@@ -255,12 +285,12 @@ class Composer:
 
     def cp_average(self, tests: list[dict[str, Any]]) -> dict[str, Any]:
         total = sum(self.used_weight(t) for t in tests)
-        return key(str((total / len(tests)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)), 17)
+        return key(str((total / len(tests)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)) + self.cp_unit(), 17)
 
     def cp_lowest_cell(self, tests: list[dict[str, Any]]) -> dict[str, Any]:
         low = self.cp_lowest(tests)
-        return {"text": [{"text": low["weight"]["used"], "tone": "key", "font_size": 17},
-                         {"text": self.cp_condition(low), "font_size": 11}]}
+        return {"text": [{"text": low["weight"]["used"] + self.cp_unit(), "tone": "key", "font_size": 17},
+                         {"text": self.cp_name(low), "font_size": 11}]}
 
     def cp_lowest_count(self, tests: list[dict[str, Any]]) -> dict[str, Any]:
         # 最後一個取樣就是最大計數（要確認是紙上真正的最後一筆）
@@ -359,7 +389,7 @@ class Composer:
         if self.cp:
             low = self.cp_lowest(self.cp)
             out["Continuous Printing｜平均噴印重量"] = self.cp_average(self.cp)["text"]
-            out["Continuous Printing｜最低噴印重量"] = f"{low['weight']['used']}（{self.cp_condition(low)}）"
+            out["Continuous Printing｜最低噴印重量"] = f"{low['weight']['used']}{self.cp_unit()}（{self.cp_name(low)}）"
             out["Continuous Printing｜最低噴印重量的筆數"] = self.cp_lowest_count(self.cp)["text"]
             out["Continuous Printing｜擦拭次數（合計）"] = self.cp_wipes(self.cp)["text"]
         if self.shelf:
@@ -759,52 +789,64 @@ class Composer:
         ]}]
 
     # ---------------------------------------------------------- Continuous Printing：一個噴印條件原則上 1 頁（8 個圖形）
-    def cp_slides(self) -> list[dict[str, Any]]:
-        def count_cell(test: dict[str, Any], number: str) -> dict[str, Any]:
-            """計數欄：紙本有標註的號碼用品牌色，標註寫在號碼下面。"""
-            note = test["marks"].get(number) or test["before"].get(number)
-            cell: dict[str, Any] = {"text": [number, note] if note else number, "tone": "sub"}
-            if number in test["marks"]:
-                cell["color"] = "D7000F"
-            return cell
+    def cp_count_cell(self, test: dict[str, Any], number: str) -> dict[str, Any]:
+        """計數欄：紙本有標註的號碼用品牌色，標註寫在號碼下面。"""
+        note = test["marks"].get(number) or test["before"].get(number)
+        cell: dict[str, Any] = {"text": [number, note] if note else number, "tone": "sub"}
+        if number in test["marks"]:
+            cell["color"] = "D7000F"
+        return cell
 
+    @staticmethod
+    def cp_ref(pick: dict[str, Any]) -> dict[str, Any]:
+        """取樣的圖形 → 規格裡的切圖寫法。"""
+        if not isinstance(pick["ref"], dict):
+            return {"page": pick["page"], "strip": pick["ref"], "part": "full"}
+        if "strip" in pick["ref"]:           # {strip: 5, flip: true}：工具把正倒（大字：鏡像）判反的圖形
+            return {"page": pick["page"], "part": "full", **pick["ref"]}
+        return {"page": pick["page"], **pick["ref"]}   # {box: […]}：沒被框到的圖形（和別的疊在一起），用千分座標切
+
+    def cp_table(self, chunk: list[dict[str, Any]], test: dict[str, Any]) -> dict[str, Any]:
+        """一張投影片的取樣表。小字：一頁 8 個——「計數｜噴印」兩欄各 4 列，先左欄再右欄。"""
+        per_slide = self.c.cp_per_slide
+        _require(per_slide == 8, f"連續噴印的版面目前只定義了一頁 8 個（兩欄各 4 列；這個類型一頁 {per_slide} 個）："
+                                 "先向使用者提案版面")
+        half = (len(chunk) + 1) // 2
+        rows: list[Any] = [["計數", "噴印", "計數", "噴印"]]
+        for i in range(half):
+            row: list[Any] = []
+            for index in (i, i + half):
+                if index < len(chunk):
+                    pick = chunk[index]
+                    row += [self.cp_count_cell(test, pick["number"]), {**self.cp_ref(pick), "size": "count"}]
+                else:
+                    row += [None, None]
+            rows.append(row)
+        return {"box": ["2.05cm", "3.9cm", "17.7cm", "13.8cm"],
+                "table": {"rows": rows, "col_widths": [2.75, 6.1, 2.75, 6.1], "font_size": 13,
+                          "header_font_size": 11, "header_height": "0.7cm", "row_height": "3.15cm",
+                          "first_col": False, "vrules": [2]}}
+
+    def cp_slides(self) -> list[dict[str, Any]]:
         def weight_row(test: dict[str, Any]) -> list[Any]:
             """墨匣重量：紙本的三個數字（相減和紙本的消耗重量對不上時，先寫「待確認」）。"""
             weight = test["weight"]
             if not weight or PENDING in weight.values():
                 pending = {"text": PENDING, "tone": "muted"}
                 return [pending, pending, pending]
-            return [weight["start"], weight["end"], key(weight["used"], 17)]
+            return [weight["start"], weight["end"], key(weight["used"] + self.cp_unit(), 17)]
 
         slides = []
         for test in self.cp:
             picks = test["picks"]
             per_slide = self.c.cp_per_slide
-            _require(per_slide == 8, f"連續噴印的版面目前只定義了一頁 8 個（兩欄各 4 列；這個類型一頁 {per_slide} 個）："
-                                     "先向使用者提案版面")
             chunks = [picks[i:i + per_slide] for i in range(0, len(picks), per_slide)]
             for n, chunk in enumerate(chunks, start=1):
-                half = (len(chunk) + 1) // 2
-                rows: list[Any] = [["計數", "噴印", "計數", "噴印"]]
-                for i in range(half):
-                    row: list[Any] = []
-                    for index in (i, i + half):
-                        if index < len(chunk):
-                            pick = chunk[index]
-                            # 沒被偵測到的圖形（和別的疊在一起）用千分座標切
-                            if not isinstance(pick["ref"], dict):
-                                ref = {"page": pick["page"], "strip": pick["ref"], "part": "full"}
-                            elif "strip" in pick["ref"]:         # {strip: 5, flip: true}：工具把正倒判反的圖形
-                                ref = {"page": pick["page"], "part": "full", **pick["ref"]}
-                            else:                                # {box: […]}：沒被框到的圖形，用千分座標切
-                                ref = {"page": pick["page"], **pick["ref"]}
-                            row += [count_cell(test, pick["number"]), {**ref, "size": "count"}]
-                        else:
-                            row += [None, None]
-                    rows.append(row)
-                info = [["Ink name", self.ink], ["機型", test["model"]], ["Fire Parameter", self.fire[test["model"]]]]
+                info = [["Ink name", self.ink], ["機型", test["model"]], ["Fire Parameter", self.cp_fire(test)]]
                 if test["cartridge"]:                                   # 紙本沒有寫的不寫
                     info.append(["Cartridge", test["cartridge"]])
+                if test.get("mfg"):
+                    info.append(["MFG", test["mfg"]])
                 if test["date"]:
                     info.append(["Testing Date", test["date"]])
                 info.append(["Temperature", test["temp"]])
@@ -815,10 +857,7 @@ class Composer:
                 info_h = len(info) * 0.66 + 0.1          # 紙本寫的項目多時跟著加高
                 y = 3.9 + info_h + 0.25
                 extras = [
-                    {"box": ["2.05cm", "3.9cm", "17.7cm", "13.8cm"],
-                     "table": {"rows": rows, "col_widths": [2.75, 6.1, 2.75, 6.1], "font_size": 13,
-                               "header_font_size": 11, "header_height": "0.7cm", "row_height": "3.15cm",
-                               "first_col": False, "vrules": [2]}},
+                    self.cp_table(chunk, test),
                     {"box": [PANEL_X, "3.9cm", PANEL_W, f"{info_h:.2f}cm"],
                      "table": {"rows": info, "header": 0, "variant": "info", "col_widths": [3.4, 7.61],
                                "font_size": 11, "row_height": "0.62cm", "align": ["left", "left"]}},
@@ -827,8 +866,9 @@ class Composer:
                                "col_widths": [3.67, 3.67, 3.67], "font_size": 12, "header_font_size": 11,
                                "header_height": "0.7cm", "row_height": "0.95cm", "first_col": False, "vrules": [2]}},
                 ]
-                title = f"Continuous Printing｜{test['temp']}｜{speed(test['rate'])}"
-                if len(chunks) > 1:                       # 一定要取的超過 8 個、用了第 2 張時才標 (1/2)、(2/2)
+                title = "｜".join(part for part in ("Continuous Printing", test["temp"], speed(test["rate"]),
+                                                   self.cp_tag(test)) if part)
+                if len(chunks) > 1:                       # 一定要取的超過一頁的數量、用了第 2 張時才標 (1/2)、(2/2)
                     title += f" ({n}/{len(chunks)})"
                 slides.append({"type": "表格頁", "fields": {"標題": title}, "extras": extras})
         return slides
@@ -872,7 +912,7 @@ class Composer:
                                               ("Substrate", (self.sub or {}).get("doc"))) if doc]
         ink_table = {"box": ["2.05cm", "3.9cm", "29.2cm", "1.8cm"],
                      "table": {"rows": [["Ink name", "Cartridge", "Ink batch", "Technician", "文件編號"],
-                                        [self.ink, self.cartridge, self.batch, self.tech,
+                                        [self.ink, self.cartridge or none, self.batch or none, self.tech or none,
                                          {"text": "｜".join(f"{name}：{doc}" for name, doc in docs) or "—",
                                           "font_size": 11}]],
                                "col_widths": [3.4, 3.4, 3.4, 3.4, 15.6], "font_size": 12}}
@@ -885,14 +925,21 @@ class Composer:
             {"box": ["2.05cm", "5.85cm", "29.2cm", "11.6cm"],
              "table": {"rows": [header] + [row for group in groups for row in group], **cols, "vrules": [2],
                        "hrules": hrules}}]]
+        if not groups:                    # 前面幾個項目都沒有做：第一頁只留表頭資訊，不放空的表格
+            pages = [[ink_table]]
         if self.cp:                       # 一個噴印條件一列；紙本沒有寫的（日期）寫「—」
             cp_rows = [
                 ([{"text": "Continuous Printing", "rowspan": len(self.cp)}] if n == 0 else [])
-                + [speed(test["rate"]), test["model"], self.fire[test["model"]], test["temp"], test["hum"] or none,
+                + ["｜".join(part for part in (speed(test["rate"]), self.cp_tag(test)) if part), test["model"],
+                   self.cp_fire(test), test["temp"], test["hum"] or none,
                    test["date"] or none, page_ranges(test["pages"])]
                 for n, test in enumerate(self.cp)]
-            pages.append([{"box": ["2.05cm", "3.9cm", "29.2cm", "13.6cm"],
-                           "table": {"rows": [header] + cp_rows, **cols, "vrules": [2]}}])
+            if not groups and len(cp_rows) <= 12:      # 只做了連續噴印：和表頭資訊放在同一頁
+                pages[0].append({"box": ["2.05cm", "5.85cm", "29.2cm", "11.6cm"],
+                                 "table": {"rows": [header] + cp_rows, **cols, "vrules": [2]}})
+            else:
+                pages.append([{"box": ["2.05cm", "3.9cm", "29.2cm", "13.6cm"],
+                               "table": {"rows": [header] + cp_rows, **cols, "vrules": [2]}}])
         if self.shelf:                    # 一個老化時間、一個機型一列（兩隻卡匣的溫濕度、日期、掃描頁並列）
             ages, carts, models = self.shelf["ages"], self.shelf["carts"], self.sl_models
             sl_rows = []
@@ -926,20 +973,50 @@ class Composer:
         slides += self.overview_slides()          # 測試總覽放在最後（結束頁之前）
         slides.append({"type": "結束"})
         return {"title": f"{self.ink} 墨水測試報告",
-                "options": {"image_max_dpi": 400, "image_sizes": IMAGE_SIZES},
+                "options": {"image_max_dpi": 400, "image_sizes": self.image_sizes()},
                 "slides": slides}
+
+    def image_sizes(self) -> dict[str, list[str]]:
+        """同類噴印的固定尺寸（規格的 ``options.image_sizes``）。"""
+        return IMAGE_SIZES
+
+
+class LargeTextComposer(Composer):
+    """一吋墨匣：連續噴印是大字（單行、一個字就是整個噴印高度）。其餘的頁和半吋相同。
+
+    一頁 6 個（使用者 2026-12-11：「邏輯跟小字一樣，改變的只有噴印的字體大小，PPT 展示 6 個圖」）：
+    「計數｜噴印」一欄 6 列，依計數由小到大由上往下排；圖形調成一樣大（``count_large``）。
+    一欄 6 列與圖形的尺寸是提案（第一個案例 DP-3K-2 的試做版），使用者還沒有確認。
+    """
+
+    COUNT_LARGE = ["9.8cm", "1.84cm"]         # 大字圖形的固定尺寸（第一個案例 71 個圖形的長寬比中位數 5.33）
+
+    def image_sizes(self) -> dict[str, list[str]]:
+        return {**IMAGE_SIZES, "count_large": self.COUNT_LARGE}
+
+    def cp_table(self, chunk: list[dict[str, Any]], test: dict[str, Any]) -> dict[str, Any]:
+        per_slide = self.c.cp_per_slide
+        _require(per_slide == 6, f"大字連續噴印的版面只定義了一頁 6 個（一欄 6 列；這個類型一頁 {per_slide} 個）："
+                                 "先向使用者提案版面")
+        rows: list[Any] = [["計數", "噴印"]]
+        for pick in chunk:
+            rows.append([self.cp_count_cell(test, pick["number"]), {**self.cp_ref(pick), "size": "count_large"}])
+        return {"box": ["2.05cm", "3.9cm", "17.7cm", "13.8cm"],
+                "table": {"rows": rows, "col_widths": [3.7, 14.0], "font_size": 14,
+                          "header_font_size": 11, "header_height": "0.7cm", "row_height": "2.15cm",
+                          "first_col": False}}
 
 
 # 每個測試類型用哪一個 Composer。新的類型要明確登記在這裡（報告內容和別的類型一樣時登記同一個）——
 # 沒有登記的類型不會默默套用別的類型的排法。
-# 另外三種類型（使用者 2026-12-10 的說明）和溶劑半吋只差在還沒有定義完的項目（大字的連續噴印、乾燥時間）：
-# 其餘的頁用同一個 Composer；讀數裡出現還沒有定義完的項目時，Composer 會停下來（見 ``Item.pending``）。
-# 收到紙本、使用者確認版面之後，再把不一樣的頁寫成它自己的 Composer。
+# 一吋的兩個類型（使用者 2026-12-10、12-11 的說明）：連續噴印是大字、每頁 6 個——只有連續噴印頁的表格不一樣
+# （``LargeTextComposer``），其餘的頁和算法都相同。水性的乾燥時間還沒有定義完：讀數裡一出現就停下來
+# （見 ``Item.pending``）；收到紙本、使用者確認版面之後，再把那一頁寫進水性自己的 Composer。
 COMPOSERS: dict[str, type[Composer]] = {
     testtypes.SOLVENT_HALF: Composer,
-    testtypes.SOLVENT_ONE: Composer,
+    testtypes.SOLVENT_ONE: LargeTextComposer,
     testtypes.WATER_HALF: Composer,
-    testtypes.WATER_ONE: Composer,
+    testtypes.WATER_ONE: LargeTextComposer,
 }
 
 
@@ -976,5 +1053,5 @@ def spec_text(spec: dict[str, Any]) -> str:
     return json.dumps(spec, ensure_ascii=False, indent=1)
 
 
-__all__ = ["COMPOSERS", "ComposeError", "Composer", "compose", "logic", "spec_text", "decap_time", "speed",
+__all__ = ["COMPOSERS", "ComposeError", "Composer", "LargeTextComposer", "compose", "logic", "spec_text", "decap_time", "speed",
            "u2_params", "fire_text", "short_dates", "two_lines"]

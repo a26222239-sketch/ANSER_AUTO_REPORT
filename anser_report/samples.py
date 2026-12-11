@@ -781,6 +781,93 @@ def page_counts() -> tuple[Image.Image, list[dict[str, Any]]]:
     return img, truth
 
 
+def draw_large_count(page: Image.Image, cx: int, cy: int, number: str, swath: int = 200, width: int | None = None,
+                     angle: float = 0.0, flipped: bool = False, mirror: bool = False, slant: float = 0.0,
+                     tone: int = 60, part: float = 1.0) -> dict[str, Any]:
+    """在頁面上畫一個大字的「計數噴印」（一吋墨匣的連續噴印）：單行的 8 位數號碼，一個字就是整個噴印高度。
+
+    數字用套件內建的大字樣板畫。``width``：圖形的寬度（預設 5.3 個噴印高度）；``angle``：傾斜角（度）；
+    ``slant``：斜體字的斜率（紙斜著走）；``flipped``、``mirror``：紙上的樣子——轉 180°、上下鏡像
+    （兩個都是＝左右鏡像；第一個案例上半張是上下鏡像、下半張是左右鏡像）。
+    ``part``：只印出噴印高度的這個比例（翻正後的下緣那一段；墨水用完），沒印出來的地方留著幾條細橫紋。
+    回傳真實的位置與內容。
+    """
+    from .counts_large import large_templates
+
+    templates = large_templates()
+    width = int(width or round(5.3 * swath))
+    # 字寬照實際的紙本：一般的字佔 0.8 格；1 比較窄（旗子在左、直豎在右），佔的格子也比較窄，右邊的空隙比左邊大
+    slots = [0.8 if digit == "1" else 1.0 for digit in number]
+    pitch = width / float(sum(slots))
+    margin = swath
+    ink = np.zeros((swath + 2 * margin, width + 2 * margin), np.float32)        # 墨跡為正值
+    start = float(margin)
+    for digit, slot in zip(number, slots):
+        glyph_w = max(4, int(round(pitch * (0.46 if digit == "1" else 0.8))))
+        glyph = cv2.resize(templates[int(digit)], (glyph_w, swath), interpolation=cv2.INTER_CUBIC)
+        x = int(round(start + 0.1 * pitch))
+        ink[margin:margin + swath, x:x + glyph_w] = np.maximum(ink[margin:margin + swath, x:x + glyph_w], glyph)
+        start += slot * pitch
+    ink = np.clip(ink / max(1.0, float(ink.max())), 0.0, 1.0)
+    ink = np.clip((ink - 0.35) / 0.3, 0.0, 1.0)                                 # 樣板是平均出來的，邊緣偏軟：拉回清楚的筆畫
+    if part < 1.0:
+        blank = margin + int(round((1.0 - part) * swath))                       # 這一列以上沒有印出來
+        stripes = ink[margin:blank].copy()
+        ink[margin:blank] = 0.0
+        for row in range(blank - 6, max(margin, blank - int(0.3 * swath)), -9):  # 快沒墨時殘留的細橫紋
+            ink[row:row + 2] = stripes[row - margin:row - margin + 2]
+    if slant:
+        matrix = np.float32([[1.0, -slant, slant * ink.shape[0] / 2.0], [0.0, 1.0, 0.0]])
+        ink = cv2.warpAffine(ink, matrix, (ink.shape[1], ink.shape[0]), flags=cv2.INTER_LINEAR)
+    patch = 255.0 - ink * (255.0 - tone)
+    if mirror:
+        patch = patch[::-1]
+    if flipped:
+        patch = patch[::-1, ::-1]
+    patch = np.ascontiguousarray(patch)
+    pivot = (patch.shape[1] / 2.0, patch.shape[0] / 2.0)
+    if abs(angle) > 1e-6:
+        matrix = cv2.getRotationMatrix2D(pivot, -angle, 1.0)
+        patch = cv2.warpAffine(patch, matrix, (patch.shape[1], patch.shape[0]), flags=cv2.INTER_CUBIC,
+                               borderMode=cv2.BORDER_CONSTANT, borderValue=255)
+    patch = np.clip(patch, 0, 255).astype(np.uint8)
+    px, py = int(round(cx - pivot[0])), int(round(cy - pivot[1]))
+    x0, y0 = max(0, px), max(0, py)                                             # 超出紙張的部分不畫
+    x1, y1 = min(page.width, px + patch.shape[1]), min(page.height, py + patch.shape[0])
+    region = np.asarray(page.crop((x0, y0, x1, y1)).convert("RGB")).copy()
+    region = np.minimum(region, patch[y0 - py:y1 - py, x0 - px:x1 - px, None])
+    page.paste(Image.fromarray(region), (x0, y0))
+    return {"number": number, "center": [cx, cy], "width": width, "height": swath, "angle": angle,
+            "flipped": flipped, "mirror": mirror, "part": part}
+
+
+LARGE_PRINTS = [  # (號碼, 中心 x, 中心 y, 參數)；紙上的字是鏡像的：上半張上下鏡像、下半張左右鏡像
+    ("00006143", 760, 300, {"mirror": True}),
+    ("00006142", 980, 560, {"mirror": True, "angle": -1.5, "width": 900}),      # 紙走得快：比較窄
+    ("00006452", 900, 1060, {"flipped": True, "mirror": True, "slant": 0.12}),  # 紙斜著走：斜體
+    ("00006453", 1150, 1320, {"flipped": True, "mirror": True, "angle": 1.0, "width": 1240}),
+]
+
+
+def page_counts_large(last: bool = False) -> tuple[Image.Image, list[dict[str, Any]]]:
+    """大字的連續噴印取樣紙（一吋墨匣）：橫放的白紙，上半張、下半張各接兩個大字的計數噴印（都是鏡像的），
+    另有超出紙張的。``last=True``：墨水用完的最後一張——藍筆的表頭，下半張兩個只印出一小截的圖形，
+    旁邊手寫「沒墨」。回傳 (頁面, 各個圖形的真實位置)。"""
+    img = Image.new("RGB", (PAGE_H, PAGE_W), (255, 255, 255))                    # 橫放
+    draw = ImageDraw.Draw(img)
+    pen = (40, 60, 175)
+    if last:
+        for n, text in enumerate(("MFG 20250306", "DP-3K-2  IUT308ANSV2", "35C / 50%  U2S", "129.66 - 86.65 = 43.01g")):
+            draw.text((500, 180 + n * 80), text, font=_font(52), fill=pen)
+        truth = [draw_large_count(img, 1150, 1050, "00006018", flipped=True, mirror=True, part=0.34),
+                 draw_large_count(img, 1000, 1310, "00006019", flipped=True, mirror=True, part=0.34, angle=-0.5)]
+        draw.text((1900, 1250), "沒墨", font=_font(56), fill=pen)
+        return img, truth
+    truth = [draw_large_count(img, cx, cy, number, **options) for number, cx, cy, options in LARGE_PRINTS]
+    draw_large_count(img, PAGE_H - 200, 300, "00006053", mirror=True)           # 超出紙張右緣（第 6 個字被切掉）
+    return img, truth
+
+
 def scanify(img: Image.Image, angle: float = 1.2, seed: int = 0, border: bool = True,
             jpeg_quality: int = 72) -> Image.Image:
     """模擬掃描：泛黃紙色、照明不均、模糊、雜訊、歪斜、掃描黑邊與 JPEG 壓縮。"""
@@ -812,7 +899,8 @@ def scanify(img: Image.Image, angle: float = 1.2, seed: int = 0, border: bool = 
 def write_samples(outdir: str | Path, scanned: bool = True) -> dict[str, Any]:
     """寫出範例掃描檔：``scan_sample.pdf``（兩頁）、``scan_form.jpg``（單頁影像）、
     ``scan_strips.png``（噴印測試表單）、``scan_content.png``（工作頻率測試頁）、
-    ``scan_counts.png``（連續噴印取樣紙）與 ``form_<項目>.png``（ANSER 的測試表單、補充噴印、空白頁）。"""
+    ``scan_counts.png``（連續噴印取樣紙）、``scan_counts_large.png``／``scan_counts_large_last.png``
+    （大字的連續噴印取樣紙、墨水用完的最後一張）與 ``form_<項目>.png``（ANSER 的測試表單、補充噴印、空白頁）。"""
     out = Path(outdir)
     out.mkdir(parents=True, exist_ok=True)
     report, truth_report = page_report()
@@ -820,6 +908,8 @@ def write_samples(outdir: str | Path, scanned: bool = True) -> dict[str, Any]:
     strips, truth_strips = page_strips()
     content, truth_content = page_content()
     counts, truth_counts = page_counts()
+    large, truth_large = page_counts_large()
+    large_last, truth_large_last = page_counts_large(last=True)
     if scanned:
         report_scan = scanify(report, angle=1.3, seed=1)
         form_scan = scanify(form, angle=-0.9, seed=2)
@@ -834,6 +924,10 @@ def write_samples(outdir: str | Path, scanned: bool = True) -> dict[str, Any]:
     content_scan.save(content_path, dpi=(200, 200))
     counts_path = out / "scan_counts.png"
     counts_scan.save(counts_path, dpi=(200, 200))
+    large_path, large_last_path = out / "scan_counts_large.png", out / "scan_counts_large_last.png"
+    for n, (sheet, path) in enumerate(((large, large_path), (large_last, large_last_path))):
+        (scanify(sheet, angle=0.0, seed=6 + n, border=False, jpeg_quality=90) if scanned else sheet
+         ).save(path, dpi=(200, 200))
     forms: dict[str, Path] = {}                       # ANSER 的測試表單、補充噴印與空白頁（判定測試項目用）
     sheets = {kind: page_test_form(kind) for kind in ("od", "decap", "shelf_life", "substrate")}
     sheets["extra"] = page_extra()
@@ -856,11 +950,13 @@ def write_samples(outdir: str | Path, scanned: bool = True) -> dict[str, Any]:
         "strips": strips_path,
         "content": content_path,
         "counts": counts_path,
+        "counts_large": large_path,
+        "counts_large_last": large_last_path,
         "forms": forms,
         "clean_report": clean_report,
         "clean_form": clean_form,
         "truth": {"report": truth_report, "form": truth_form, "strips": truth_strips, "content": truth_content,
-                  "counts": truth_counts},
+                  "counts": truth_counts, "counts_large": truth_large, "counts_large_last": truth_large_last},
     }
 
 

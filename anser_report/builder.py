@@ -315,7 +315,7 @@ class _Builder:
                                    enhance=ref.get("enhance", payload.get("enhance")),
                                    cache=self.crop_cache,
                                    strip=ref.get("strip"), part=ref.get("part"),
-                                   flip=bool(ref.get("flip", False)))
+                                   flip=bool(ref.get("flip", False)), mirror=bool(ref.get("mirror", False)))
             except (JobError, ValueError) as exc:
                 self.problem(str(exc))
                 return None

@@ -271,8 +271,11 @@ def normalize(raw: Any) -> dict[str, Any]:
             weight = test.get("weight")
             if weight:
                 _need(weight, f"{where}｜weight", "start", "end", "used")
+                unit = weight.get("unit")
                 weight = {key: text(weight[key], f"{where}｜weight", r"\d+\.\d\d|待確認", "重量照紙本寫到小數 2 位")
                           for key in ("start", "end", "used")}
+                if unit:                                 # 紙本有寫單位（g）才寫
+                    weight["unit"] = text(unit, f"{where}｜weight｜unit")
             tests.append({
                 "model": model(test["model"], where), "temp": text(test["temp"], where),
                 "hum": text(test["hum"], where) if test.get("hum") else None,
@@ -282,7 +285,9 @@ def normalize(raw: Any) -> dict[str, Any]:
                 "date": date(test["date"], where) if test.get("date") else None,
                 "weight": weight or None, "picks": picks, "short": bool(test.get("short")),
                 "marks": {number(k): text(v, where) for k, v in (test.get("marks") or {}).items()},
-                "before": {number(k): text(v, where) for k, v in (test.get("before") or {}).items()}})
+                "before": {number(k): text(v, where) for k, v in (test.get("before") or {}).items()},
+                # 紙本另外寫的（沒寫就省略）：MFG＝表頭寫的 MFG 日期；fire＝這一組自己的噴印參數（和 models 的不一樣時）
+                **{name: text(test[name], f"{where}｜{name}") for name in ("mfg", "fire") if test.get(name)}})
         out["cp"] = {"tests": tests}
 
     # ---- Shelf Life ----
