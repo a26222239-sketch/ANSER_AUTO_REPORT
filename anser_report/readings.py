@@ -286,8 +286,9 @@ def normalize(raw: Any) -> dict[str, Any]:
                 "weight": weight or None, "picks": picks, "short": bool(test.get("short")),
                 "marks": {number(k): text(v, where) for k, v in (test.get("marks") or {}).items()},
                 "before": {number(k): text(v, where) for k, v in (test.get("before") or {}).items()},
-                # 紙本另外寫的（沒寫就省略）：MFG＝表頭寫的 MFG 日期；fire＝這一組自己的噴印參數（和 models 的不一樣時）
-                **{name: text(test[name], f"{where}｜{name}") for name in ("mfg", "fire") if test.get(name)}})
+                # 紙本另外寫的（沒寫就省略）：fire＝這一組自己的噴印參數（和 models 的不一樣時）。
+                # 製造日期（MFG）不用寫進報告（使用者 2026-12-11），所以沒有這個欄位。
+                **({"fire": text(test["fire"], f"{where}｜fire")} if test.get("fire") else {})})
         out["cp"] = {"tests": tests}
 
     # ---- Shelf Life ----

@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import json
 import shutil
+import time
 from pathlib import Path
 
 import pytest
@@ -273,7 +274,10 @@ def test_flow_from_scans_to_manifest(real_format, samples, capsys):
     assert [page["test"] for page in manifest["pages"]] == ["od", "substrate"]
     assert [page["auto"] for page in manifest["pages"]] == ["od", "substrate"]
 
-    # 重新 build：PPTX 換了一份，要再檢查一次
+    # 重新 build：PPTX 換了一份，要再檢查一次。
+    # 檢查紀錄記的是 PPTX 的雜湊；PPTX 裡的時間只記到秒（zip 的時間 2 秒一格），同一格裡用同一份規格重新 build
+    # 會得到一模一樣的檔案——那樣檢查紀錄仍然有效是對的。這裡要測的是「換了一份」，所以先等時間過一格。
+    time.sleep(2.1)
     assert main(["build", "--no-preview"]) == 0
     assert _next(capsys) == "目視檢查"
     # 讀數改了：規格、報告都要重做

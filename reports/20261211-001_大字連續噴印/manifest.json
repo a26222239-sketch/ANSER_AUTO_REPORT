@@ -3,7 +3,7 @@
  "report_id": "20261211-001_大字連續噴印",
  "title": "DP-3K-2 墨水測試報告",
  "created_at": "2026-12-11T09:58:46+08:00",
- "finalized_at": "2026-12-11T11:34:11+08:00",
+ "finalized_at": "2026-12-11T11:55:26+08:00",
  "generator": {
   "name": "anser-report",
   "version": "0.1.0"
@@ -1148,17 +1148,17 @@
  ],
  "output": {
   "file": "20261211-001_大字連續噴印.pptx",
-  "bytes": 4632707,
-  "sha256": "2bbdbdc52d4f3dcb5ec23578ecc030f1de4ac99670befbe39721c34c6c7b202c",
+  "bytes": 4632632,
+  "sha256": "762f35bcf38a0324bec53b7854d25ba74f8605cc49c62814ec8d72b6fef4142b",
   "slides": 8
  },
  "workflow": {
   "test_type": "水性一吋墨匣測試",
   "readings": {
    "file": "readings.yaml",
-   "sha256": "0248b3a08c7d4852e05250093662a135a0561e0eb4968ae5bacfd17831714929"
+   "sha256": "d4bc5dc5f9576ca761352cef9f81c7c946f7ebdb83a81bea2ea46b353d0ff623"
   },
-  "logic": "2026-12-11.1",
+  "logic": "2026-12-11.2",
   "classify_version": 2,
   "pages_by_test": {
    "cp": "1–24"
@@ -1171,9 +1171,10 @@
    "Continuous Printing｜平均噴印重量": "43.66 g",
    "Continuous Printing｜最低噴印重量": "42.79 g（35°C／50%｜3P/1s｜#2）",
    "Continuous Printing｜最低噴印重量的筆數": "6,715 筆",
-   "Continuous Printing｜擦拭次數（合計）": "0 次"
+   "Continuous Printing｜擦拭次數（合計）": "0 次",
+   "Continuous Printing｜抽墨次數（合計）": "3 次"
   },
-  "reviewed_at": "2026-12-11T11:33:51+08:00"
+  "reviewed_at": "2026-12-11T11:55:26+08:00"
  },
  "preview": "preview/sheet.jpg",
  "delivered_to": null,

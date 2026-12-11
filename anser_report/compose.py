@@ -301,13 +301,26 @@ class Composer:
         return key(f"{int(self.cp_lowest(tests)['picks'][-1]['number']):,} 筆", 17)
 
     @staticmethod
-    def cp_wipes(tests: list[dict[str, Any]]) -> dict[str, Any]:
-        return key(f"{sum(1 for t in tests for v in t['marks'].values() if v == '擦拭')} 次", 17)
+    def cp_marks(tests: list[dict[str, Any]], mark: str) -> int:
+        return sum(1 for t in tests for v in t["marks"].values() if v == mark)
+
+    @classmethod
+    def cp_wipes(cls, tests: list[dict[str, Any]]) -> dict[str, Any]:
+        return key(f"{cls.cp_marks(tests, '擦拭')} 次", 17)
+
+    @classmethod
+    def cp_purges(cls, tests: list[dict[str, Any]]) -> dict[str, Any]:
+        """抽墨和擦拭分開計算（使用者 2026-12-11）：擦拭次數只算「擦拭」，抽墨另外算。"""
+        return key(f"{cls.cp_marks(tests, '抽墨')} 次", 17)
 
     def cp_rows(self) -> list[tuple[str, Callable[[list[dict[str, Any]]], dict[str, Any]]]]:
-        """結論的連續噴印合併成 4 列（使用者 2026-12-10 看過第十六版後）。"""
-        return [("平均噴印重量", self.cp_average), ("最低噴印重量", self.cp_lowest_cell),
+        """結論的連續噴印合併成 4 列（使用者 2026-12-10 看過第十六版後）；
+        紙本有「抽墨」的標註時另外加一列抽墨次數（使用者 2026-12-11：抽墨跟擦拭分開計算）。"""
+        rows = [("平均噴印重量", self.cp_average), ("最低噴印重量", self.cp_lowest_cell),
                 ("最低噴印重量的筆數", self.cp_lowest_count), ("擦拭次數（合計）", self.cp_wipes)]
+        if self.cp_marks(self.cp, "抽墨"):
+            rows.append(("抽墨次數（合計）", self.cp_purges))
+        return rows
 
     # ---------------------------------------------------------- Shelf life
     def _check_shelf(self) -> None:
@@ -396,6 +409,8 @@ class Composer:
             out["Continuous Printing｜最低噴印重量"] = f"{low['weight']['used']}{self.cp_unit()}（{self.cp_name(low)}）"
             out["Continuous Printing｜最低噴印重量的筆數"] = self.cp_lowest_count(self.cp)["text"]
             out["Continuous Printing｜擦拭次數（合計）"] = self.cp_wipes(self.cp)["text"]
+            if self.cp_marks(self.cp, "抽墨"):
+                out["Continuous Printing｜抽墨次數（合計）"] = self.cp_purges(self.cp)["text"]
         if self.shelf:
             for test in self.shelf["tests"]:
                 verdict = "變差" if self.sl_worse(test) else "未變差"
@@ -849,8 +864,6 @@ class Composer:
                 info = [["Ink name", self.ink], ["機型", test["model"]], ["Fire Parameter", self.cp_fire(test)]]
                 if test["cartridge"]:                                   # 紙本沒有寫的不寫
                     info.append(["Cartridge", test["cartridge"]])
-                if test.get("mfg"):
-                    info.append(["MFG", test["mfg"]])
                 if test["date"]:
                     info.append(["Testing Date", test["date"]])
                 info.append(["Temperature", test["temp"]])

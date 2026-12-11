@@ -177,6 +177,8 @@ def _items(c: Criteria) -> dict[str, Item]:
             "噴印速度寫成「噴印次數P/秒數s」（紙本 1S3P → 3P/1s）",
             "結論合併成 4 列：平均噴印重量、最低噴印重量、最低噴印重量的筆數、擦拭次數（合計）"
             "〔名詞的算法是提案第 53 項，使用者還沒有逐項確認〕",
+            "抽墨和擦拭分開計算（使用者 2026-12-11）：擦拭次數只算「擦拭」；紙本有「抽墨」的標註時，"
+            "結論另外加一列「抽墨次數（合計）」〔加一列的寫法是提案第 76 項〕",
         ) + (() if c.cp_text == "small" else (
             f"一頁 {c.cp_per_slide} 個：「計數｜噴印」一欄 {c.cp_per_slide} 列，圖形調成一樣大"
             "〔一欄的排法與圖形的固定尺寸是提案第 64 項（第一個大字案例的試做版），使用者還沒有確認〕",
@@ -252,7 +254,7 @@ def _define() -> dict[str, TestType]:
         _make(WATER_HALF, half, WATER_ITEMS, logic=UNTRIED, defined=said,
               differs=f"和{SOLVENT_HALF}的差異只有：不測附著力（Substrate），改測乾燥時間——"
                       "水性墨水噴印在銅板紙與牛皮紙上，然後擦拭，測試乾燥時間"),
-        _make(WATER_ONE, one, WATER_ITEMS, logic="2026-12-11.1", defined=said,
+        _make(WATER_ONE, one, WATER_ITEMS, logic="2026-12-11.2", defined=said,
               differs=f"和{WATER_HALF}的差別只有：連續噴印使用大字噴印",
               trial="第一個案例 DP-3K-2，卡匣 IUT308ANSV2、機型 U2SmartONE：只做了大字的連續噴印（報告 20261211-001），"
                     "版面是提案、等使用者確認；其餘的項目還沒有收到紙本"),

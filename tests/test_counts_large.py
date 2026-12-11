@@ -259,7 +259,7 @@ def large_readings() -> dict:
     return {"schema": "anser-report/readings@1", "test_type": T.SOLVENT_ONE, "ink": "Test ink",
             "models": {"U2 Smart": "29.0 97 0 15.4"}, "pages": {"1-4": "cp"},
             "cp": {"tests": [
-                run("1-2", [36, 2108, 4039, 5234, 5807, 6588], 1, mfg="20250625", date="2025.07.14"),
+                run("1-2", [36, 2108, 4039, 5234, 5807, 6588], 1, date="2025.07.14"),
                 run("3-4", [5, 1931, 3897, 5118, 5968, 6715], 3, date="2025.07.14", fire="28.0 97 0 1…",
                     weight={"start": "131.52", "end": "88.73", "used": "42.79", "unit": "g"}),
             ]}}
@@ -293,7 +293,7 @@ def test_large_layout_is_one_column_of_six():
         last = grid["rows"][-1][0]
         assert "沒墨" in str(last)                                                            # 標註寫在計數底下
     text = str(slides[0]) + str(slides[1])
-    assert "20250625" in text and "MFG" in text                                               # 紙本有寫的才列
+    assert "MFG" not in text                                    # 製造日期不用寫進報告（使用者 2026-12-11）
     assert "28, 0, 97, 0, 1…" in str(slides[1]) and "29, 0, 97, 0, 15, 4" in str(slides[0])   # 這一組自己的參數
     blank = large_readings()                                    # 這一組的紙本沒有寫參數：寫「—」，不拿機型的參數來補
     blank["cp"]["tests"][1]["fire"] = "—"
@@ -304,6 +304,7 @@ def test_large_layout_is_one_column_of_six():
     assert found["Continuous Printing｜最低噴印重量"] == "42.79 g（35°C／50%｜3P/1s｜#2）"
     assert found["Continuous Printing｜最低噴印重量的筆數"] == "6,715 筆"
     assert found["Continuous Printing｜擦拭次數（合計）"] == "0 次"                            # 沒墨不是擦拭
+    assert "Continuous Printing｜抽墨次數（合計）" not in found and "抽墨次數" not in str(spec)   # 沒有抽墨：不加這一列
     # 同一份讀數換成半吋的類型（小字、每頁 8 個）：停下來，不會默默套用大字的版面
     raw = large_readings()
     raw["test_type"] = T.SOLVENT_HALF
@@ -345,7 +346,13 @@ def test_large_run_with_marks_uses_two_slides():
     spec, found = P.compose(normalize(raw))
     titles = [s["fields"]["標題"] for s in cp_slides(spec)]
     assert titles == ["Continuous Printing｜35°C｜3P/1s (1/2)", "Continuous Printing｜35°C｜3P/1s (2/2)"]   # 只有一組：不編號
-    assert found["Continuous Printing｜擦拭次數（合計）"] == "0 次"                            # 抽墨不算擦拭
+    # 抽墨跟擦拭分開計算（使用者 2026-12-11）：擦拭次數只算擦拭，結論另外加一列抽墨次數
+    assert found["Continuous Printing｜擦拭次數（合計）"] == "0 次"
+    assert found["Continuous Printing｜抽墨次數（合計）"] == "3 次"
+    conclusion = next(s for s in spec["slides"] if s["fields"].get("標題") == "結論")
+    labels = [str(row) for row in find_tables(conclusion)[0]["rows"]]
+    assert sum("擦拭次數（合計）" in row for row in labels) == 1 and "抽墨次數（合計）" in labels[-1]
+    assert "3 次" in labels[-1]
 
 
 @pytest.mark.parametrize("change, message", [
