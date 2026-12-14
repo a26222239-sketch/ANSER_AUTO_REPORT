@@ -94,6 +94,37 @@ od:
 
 括號前的文字相同的列算同一種解析度（300 x 400 的 Single left／right 合併成一個值）。
 
+**一吋的類型**（溶劑一吋、水性一吋）用的是另一張表單「One Inch Resolution」（使用者 2026-12-14：呈現原則與半吋大同小異，
+但噴印的表格不同）：一個機型一張，各有 1st、Recovery 兩條噴印——寫成 `sheets`，一張紙本一組：
+
+```yaml
+od:
+  doc: "01180511"
+  sheets:
+    - model: U2SmartONE           # 紙本沒有寫 Mask：U2SmartONE 默認 Mask 75%（不用寫，compose 會歸到 Mask 75%）
+      page: 33
+      fire: "28.0 97 0 15 4"      # 這一張自己寫的參數（和 models 的不一樣時才寫）
+      date: "2025.03.12"
+      temp: "22.1°C"
+      hum: "58%"
+      rows:                       # [Test Conditions, 1st／Recovery, 第幾條噴印, [C, M, Y, K]]
+        - ["300 x 300", 1st, 1, ["1.04", "1.01", "1.04", "1.02"]]
+        - ["300 x 300", Recovery, 2, ["1.04", "1.00", "1.04", "1.02"]]
+    - model: X1
+      page: 35
+      mask: "Mask 75%"            # 紙本有寫才寫（X1 有寫才有）
+      note: "regv: 0x7deb"        # 紙本上其他的手寫標註（有才寫）
+      date: "2025.03.11"
+      rows:
+        - ["300 x 300", 1st, 1, ["1.02", "1.00", "1.03", "1.01"]]
+        - ["300 x 300", Recovery, 2, ["1.03", "1.0?", "1.03", "1.0?"]]
+```
+
+- **Mask 75%**（使用者 2026-12-14）：噴印時使用遮罩，消除幾個點來換取噴印筆數增加的作法——1000／0001／0100／0010 這樣的矩陣，
+  16 個點只噴印 12 個點。**U2SmartONE 默認 Mask 75%，X1 紙本有寫才有**。結論表把沒有遮罩的與 Mask 75% 的分成兩列。
+- **讀不到的位數寫「?」**（例：`"1.0?"`）：掃描時被紙邊切掉的那一位不要猜。讀得到的最高值已經不低於它可能的最大值
+  （`1.0?` 最高是 1.09）時，最高值仍然確定；否則報告上寫「待確認」，交付時請使用者補上或重掃。
+
 ### `decap`（Decap Time）
 
 ```yaml
@@ -112,6 +143,39 @@ decap:
 ```
 
 直線判定分不出來（?）的補充噴印不要寫——先請使用者判定。
+
+**一吋的類型**用的是「One Inch Decap Time」：每個 Testing Time 後面跟著一列 Recovery（共 18 列），一張紙本 5 列——
+一個機型、一個溫度一組 4 張（BASELINE…5 MIN｜…15 MIN 的 Recovery｜20…60 MIN｜…120 MIN 的 Recovery）。
+表頭（日期、溫濕度、參數）是各組自己的，所以寫在每一組裡面：
+
+```yaml
+decap:
+  doc: "01180510"
+  conditions:
+    - label: 高溫                 # 依各組紙本的 Temperature 分 高溫／室溫／低溫
+      tests:
+        X1:
+          pages: [40, 41, 42, 43]           # 這一組的 4 張，依 Testing Time 的順序
+          fire: "11090/261/221/0/296"       # 這一組自己寫的參數（和 models 的不一樣時才寫）
+          date: "2025.03.14"                # 跨兩天的寫成清單：["2025.03.12", "2025.03.13"]
+          temp: "35°C"
+          hum: "50%"
+          result:   [OK, OK, OK, OK, OK, OK, OK, NG, NG]    # 9 個 Testing Time 的 Conclusion
+          recovery: [OK, OK, OK, OK, OK, OK, OK, NG, NG]    # 每個 Testing Time 後面那一列 Recovery 的 Conclusion
+        U2SmartONE:
+          pages: [36, 37, 38, 39]
+          # …
+      extra:                      # 表格下面另外加印、沒有標 re 的噴印；verdict＝直線判定
+        - {model: U2SmartONE, label: "1h", page: 39, strip: 4, verdict: NG}
+```
+
+- 噴印依表單的列對到每一張的第幾條（第 1 張的 S1–S5＝BASELINE、Recovery、1 MIN、Recovery、5 MIN…）：
+  每一張的噴印條數要對（`strips` 的偵測圖），多出來的是另外加印的。
+- **Decap Time 只看 `result`**（Testing Time 那幾列）；`recovery` 照紙本放進報告，不算進 Decap Time（提案）。
+- **讀不到的結果寫 `"?"`**（掃描時被切掉、圈了又塗掉）：報告上寫「待確認」；它在判定 OK 的最高時間之後時，
+  Decap Time 也寫「待確認」。掃描檔的右緣被切掉、看不到 NG 那一側時怎麼讀，見 `CLAUDE.md` 的「一吋的 OD 與 Decap」。
+- 各機型的溫濕度不一樣時（各組在不同天測），報告的標題只寫「室溫」，溫濕度寫在各機型自己的格子裡。
+- **一吋的 `shelf_life` 還沒有定義**（Shelf life 用的就是 Decap 的表單；還沒有收到過紙本）：寫了會停下來，先問使用者。
 
 ### `wf`（Working Frequency）
 

@@ -43,16 +43,26 @@ def test_there_is_no_default_type(written, message):
 
 def test_the_four_types_differ_only_where_the_user_said():
     """使用者 2026-12-10 的說明：一吋＝連續噴印改大字；水性＝不測附著力、改測乾燥時間；其餘都相同。
-    2026-12-11 補充：一吋卡匣測試的 Working Frequency 會加測一吋的速度噴印。"""
+    2026-12-11 補充：一吋卡匣測試的 Working Frequency 會加測一吋的速度噴印。
+    2026-12-14 補充：一吋卡匣（溶劑跟水性都適用）的 OD 跟 Decap 噴印的表格不同；OD 多一個 Mask 75%，
+    U2SmartONE 默認、X1 有寫才有。"""
     half, one, water, water_one = (T.get(name) for name in (T.SOLVENT_HALF, T.SOLVENT_ONE, T.WATER_HALF, T.WATER_ONE))
     large = dataclasses.replace(half.criteria, cp_text="large", cp_per_slide=6, cp_limit=12,      # 大字：每頁 6 個、最多 12 個
-                                wf_inch=("QR code＋一維碼",))                                     # 加測一吋速度噴印：一個等級
+                                wf_inch=("QR code＋一維碼",),                                     # 加測一吋速度噴印：一個等級
+                                inch_forms=True, od_mask="Mask 75%", od_mask_default=("U2SmartONE",),   # 一吋的表單、遮罩
+                                decap_recovery=True, decap_sheet_rows=5)                          # 每個時間後面一列 Recovery
     assert one.criteria == large and one.keys == half.keys
     assert water.criteria == half.criteria and water_one.criteria == large
     assert water.keys == water_one.keys == ("od", "decap", "wf", "dry", "cp", "shelf_life")       # 乾燥時間取代 Substrate
     assert water.criteria.dry_papers == ("銅板紙", "牛皮紙")
-    for key in ("od", "decap", "shelf_life"):                         # 其餘項目的判斷標準一字不差
-        assert one.item(key) == water.item(key) == water_one.item(key) == half.item(key)
+    for key in ("od", "decap", "shelf_life"):                         # 半吋的兩個類型、一吋的兩個類型各自一字不差
+        assert water.item(key) == half.item(key) and water_one.item(key) == one.item(key)
+        base, extra = half.item(key).standards, one.item(key).standards
+        assert extra[:len(base)] == base                              # 一吋的只是在半吋的後面多了幾條
+    assert "Mask 75%" in "".join(one.item("od").standards) and "U2SmartONE 默認" in "".join(one.item("od").standards)
+    assert "16 個點只噴印 12 個點" in "".join(one.item("od").standards)
+    assert "Recovery" in "".join(one.item("decap").standards) and "Mask" not in "".join(half.item("od").standards)
+    assert not half.criteria.inch_forms and not half.criteria.od_mask and not half.criteria.decap_recovery
     # Working Frequency：半吋的兩個類型一樣；一吋的兩個類型多了加測一吋速度噴印，其餘一字不差
     assert water.item("wf") == half.item("wf") and water_one.item("wf") == one.item("wf")
     assert not half.criteria.wf_inch and not water.criteria.wf_inch
@@ -60,9 +70,12 @@ def test_the_four_types_differ_only_where_the_user_said():
     assert extra[:len(base)] == base and T.WF_INCH in "".join(extra[len(base):])
     assert T.WF_INCH in one.differs and T.WF_INCH in water_one.differs
     assert water.item("cp") == half.item("cp") and water_one.item("cp") == one.item("cp")
-    # 還沒有收到過紙本的部分才標成待確認：大字的連續噴印、乾燥時間 2026-12-11 都收到紙本、已經做得出來
-    assert not half.pending and half.tried and not one.pending
-    assert not water.pending and not water_one.pending
+    # 還沒有收到過紙本的部分才標成待確認：大字的連續噴印、乾燥時間（2026-12-11）、一吋的 OD 與 Decap（2026-12-14）
+    # 都收到紙本、已經做得出來；一吋的 Shelf Life（用的 Decap 表單和半吋不同）還沒有收到過
+    assert not half.pending and half.tried and not water.pending
+    for inch in (one, water_one):
+        assert [item.key for item in inch.items if item.pending] == ["shelf_life"]
+        assert "還沒有收到過紙本" in inch.item("shelf_life").pending
     assert water.item("dry") == water_one.item("dry")
     assert water.criteria.dry_colors == {"kraft": "牛皮紙", "white": "銅板紙"}         # 黃色底材＝牛皮紙、白色底材＝銅板紙
     assert (water.criteria.dry_baseline, water.criteria.dry_unit, water.criteria.dry_per_slide) == ("B", "sec", 9)
@@ -157,9 +170,15 @@ def test_water_based_types_test_dry_time_instead_of_substrate():
 
 
 def test_one_inch_types_use_the_large_text_layout():
-    """一吋：連續噴印是大字（每頁 6 個、一欄）；其餘的頁和溶劑半吋一樣。半吋的讀數（8 個）不會被當成大字排。"""
+    """一吋：連續噴印是大字（每頁 6 個、一欄）。半吋的讀數（8 個）不會被當成大字排。
+    OD 與 Decap 用一吋的表單（使用者 2026-12-14）：半吋表單的寫法在一吋的類型會被擋下來（tests/test_inch_forms.py）。"""
     raw = small()
     raw["test_type"] = T.SOLVENT_ONE
+    with pytest.raises(ReadingsError, match="少了 sheets"):            # OD 還是半吋表單的寫法
+        normalize(raw)
+    for key in ("od", "decap"):                                        # 這個測試只看連續噴印：留 Substrate 與連續噴印
+        del raw[key]
+    raw["pages"] = {4: "substrate"}
     assert P.compose(normalize(raw))[1]["Substrate｜60 sec"] == "2/3"
     raw["cp"] = {"tests": [cp_test()]}
     raw["pages"]["5-6"] = "cp"

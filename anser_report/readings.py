@@ -74,9 +74,13 @@ def pages_of(key: Any, where: str) -> list[int]:
     return sorted(pages)
 
 
-def _results(value: Any, where: str, count: int) -> list[str]:
-    if not isinstance(value, list) or len(value) != count or any(v not in ("OK", "NG") for v in value):
-        _fail(where, f"要有 {count} 個 OK／NG（一個 Testing Time 一個），收到 {value!r}")
+UNREAD = "?"                         # 紙本上有、但掃描圖上讀不到的結果（一吋的表單：被紙邊切掉、塗改）——報告上寫「待確認」
+
+
+def _results(value: Any, where: str, count: int, unread: bool = False) -> list[str]:
+    allowed = ("OK", "NG", UNREAD) if unread else ("OK", "NG")
+    if not isinstance(value, list) or len(value) != count or any(v not in allowed for v in value):
+        _fail(where, f"要有 {count} 個 {'／'.join(allowed)}（一個 Testing Time 一個），收到 {value!r}")
     return list(value)
 
 
@@ -166,7 +170,35 @@ def normalize(raw: Any) -> dict[str, Any]:
     out["expect"] = {str(name): text(value, f"expect｜{name}") for name, value in expect.items()}
 
     # ---- Resolution／Optical Density ----
-    if raw.get("od"):
+    if raw.get("od") and crit.inch_forms:
+        # 一吋的表單（One Inch Resolution）：一個機型一張，各有 1st、Recovery 兩條；X1 用遮罩的那一張另外寫著 Mask 75%
+        od = raw["od"]
+        _need(od, "od", "sheets")
+        if not isinstance(od["sheets"], list):
+            _fail("od｜sheets", "要寫成清單：一張紙本一組（model、page、rows…）")
+        sheets = []
+        for n, sheet in enumerate(od["sheets"], start=1):
+            _need(sheet, f"od｜sheets 第 {n} 張", "model", "page", "rows")
+            where = f"od｜{sheet['model']}｜第 {sheet['page']} 頁"
+            rows = []
+            for row in sheet["rows"]:
+                if not isinstance(row, list) or len(row) != 4 or not isinstance(row[3], list) or len(row[3]) != 4:
+                    _fail(where, "rows 的每一列要寫成 [Test Conditions, 1st／Recovery, 第幾條噴印, [C, M, Y, K]]")
+                rows.append({"condition": text(row[0], where), "run": text(row[1], where), "strip": int(row[2]),
+                             "values": [text(v, where, r"\d\.\d[\d?]", "OD 讀值照紙本寫到小數 2 位；"
+                                             "掃描時被切掉、讀不到的那一位寫「?」（例：1.0?），不要猜")
+                                        for v in row[3]]})
+            mask = text(sheet["mask"], where) if sheet.get("mask") else None
+            if mask and mask != crit.od_mask:
+                _fail(where, f"mask 只能寫「{crit.od_mask}」（紙本有寫才寫；{'、'.join(crit.od_mask_default)} 默認就是，不用寫）："
+                             f"收到 {mask!r}——別種遮罩先問使用者")
+            sheets.append({"model": model(sheet["model"], where), "page": int(sheet["page"]), "mask": mask, "rows": rows,
+                           "date": date(sheet["date"], where) if sheet.get("date") else None,
+                           "temp": text(sheet["temp"], where) if sheet.get("temp") else None,
+                           "hum": text(sheet["hum"], where) if sheet.get("hum") else None,
+                           **{key: text(sheet[key], f"{where}｜{key}") for key in ("fire", "note") if sheet.get(key)}})
+        out["od"] = {"doc": text(od["doc"], "od｜doc") if od.get("doc") else None, "sheets": sheets}
+    elif raw.get("od"):
         od = raw["od"]
         _need(od, "od", "page", "model", "rows")
         rows = []
@@ -182,7 +214,43 @@ def normalize(raw: Any) -> dict[str, Any]:
                      "temp": od.get("temp"), "hum": od.get("hum")}
 
     # ---- Decap Time ----
-    if raw.get("decap"):
+    if raw.get("decap") and crit.decap_recovery:
+        # 一吋的表單（One Inch Decap Time）：每個 Testing Time 後面跟著一列 Recovery；一個機型、一個溫度一組好幾張，
+        # 表頭（日期、溫濕度、參數）是各組自己的
+        decap = raw["decap"]
+        _need(decap, "decap", "conditions")
+        sheets = -(-2 * times // crit.decap_sheet_rows)
+        conditions = []
+        for cond in decap["conditions"]:
+            _need(cond, "decap｜conditions", "label", "tests")
+            where = f"decap｜{cond['label']}"
+            tests = {}
+            for name, test in cond["tests"].items():
+                here = f"{where}｜{name}"
+                _need(test, here, "pages", "result", "recovery", "temp")
+                if not isinstance(test["pages"], list) or len(test["pages"]) != sheets:
+                    _fail(here, f"pages 要列出這一組的 {sheets} 張紙本（依 Testing Time 的順序；一張 {crit.decap_sheet_rows} 列）："
+                                f"收到 {test['pages']!r}")
+                days = test.get("date")
+                days = [days] if isinstance(days, str) else list(days or [])
+                tests[model(name, where)] = {
+                    "pages": [int(page) for page in test["pages"]],
+                    "result": _results(test["result"], f"{here}｜result", times, unread=True),
+                    "recovery": _results(test["recovery"], f"{here}｜recovery", times, unread=True),
+                    "temp": text(test["temp"], here), "hum": text(test["hum"], here) if test.get("hum") else None,
+                    "dates": [date(day, here) for day in days],
+                    **({"fire": text(test["fire"], f"{here}｜fire")} if test.get("fire") else {})}
+            extras = []
+            for item in cond.get("extra") or []:
+                _need(item, f"{where}｜extra", "model", "label", "page", "strip", "verdict")
+                if item["verdict"] not in ("OK", "NG"):
+                    _fail(f"{where}｜extra", f"直線判定要寫 OK 或 NG（分不出來的不要放，先請使用者判定）：{item!r}")
+                extras.append({"model": model(item["model"], f"{where}｜extra"), "label": text(item["label"], where),
+                               "page": int(item["page"]), "strip": int(item["strip"]), "verdict": item["verdict"]})
+            conditions.append({"label": text(cond["label"], where), "tests": tests, "extra": extras})
+        out["decap"] = {"doc": text(decap["doc"], "decap｜doc") if decap.get("doc") else None,
+                        "conditions": conditions}
+    elif raw.get("decap"):
         decap = raw["decap"]
         _need(decap, "decap", "conditions")
         conditions = []
@@ -379,9 +447,11 @@ def referenced_pages(readings: dict[str, Any]) -> dict[str, set[int]]:
     """各測試項目實際用到的頁：``{項目: {頁碼}}``。連續噴印的每個噴印條件算它整段的取樣紙。"""
     used: dict[str, set[int]] = {key: set() for key in TEST_KEYS}
     if "od" in readings:
-        used["od"].add(readings["od"]["page"])
+        od = readings["od"]                     # 一吋的表單一個機型一張（sheets）
+        used["od"].update(sheet["page"] for sheet in od["sheets"]) if "sheets" in od else used["od"].add(od["page"])
     for cond in readings.get("decap", {}).get("conditions", []):
-        used["decap"].update(test["page"] for test in cond["tests"].values())
+        for test in cond["tests"].values():     # 一吋的表單一組好幾張（pages）
+            used["decap"].update(test["pages"] if "pages" in test else [test["page"]])
         used["decap"].update(item["page"] for item in cond["extra"])
     for test in readings.get("wf", {}).get("tests", []):
         used["wf"].add(test["page"])
@@ -448,5 +518,5 @@ def pages_by_test(readings: dict[str, Any]) -> dict[str, list[int]]:
     return out
 
 
-__all__ = ["READINGS", "SCHEMA", "TEST_KEYS", "PAGE_KINDS", "ReadingsError", "load_readings", "normalize",
+__all__ = ["READINGS", "SCHEMA", "TEST_KEYS", "PAGE_KINDS", "UNREAD", "ReadingsError", "load_readings", "normalize",
            "referenced_pages", "check_pages", "pages_by_test", "pages_of", "text", "date"]

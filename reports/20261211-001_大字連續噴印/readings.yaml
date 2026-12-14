@@ -4,6 +4,7 @@
 #       WF_OneInch_20261211120142943.pdf（4 頁）只讀入第 1 頁 → 第 28 頁
 #         （使用者：「這份你只要看第一張就好」；第 2–4 頁沒有讀入）
 #       DryTime_20261211132543264.pdf（4 頁，乾燥時間）→ 第 29–32 頁
+#       OD_Decap_OneInch_20261214095005168.pdf（27 頁，一吋的 OD 與 Decap；使用者 2026-12-14 提供）→ 第 33–59 頁
 #
 # 使用者 2026-12-11 的說明與回覆：
 #   - 「這是大字連續噴印的圖，邏輯跟小字一樣，改變的只有噴印的字體大小，PPT展示6個圖」
@@ -37,10 +38,16 @@
 #   - 「代表取模糊最明顯的，Baseline取最清楚的。其餘都對」
 #     （其餘＝同一種紙、同一個機型的紙本當成同一隻卡匣；Baseline 只放一個；一頁 9 列）
 #   - Working Frequency：「當快速噴印都能保持a grade時，慢速噴印一定也會是A，所以A對應速度，比他慢的也必為A」
+# 使用者提供一吋卡匣的 OD 與 Decap 掃描檔時的說明（2026-12-14）：
+#   - 「一寸卡匣(溶劑跟水性都適用)的OD跟Decap，呈現原則與半吋大同小異，但噴印的表格不同」
+#   - 「OD會多一個Mask 75%，這是指噴印時使用遮罩的OD會消除幾個點來換取噴印比數增加的作法，
+#     MASK 75%指的是 1000／0001／0100／0010 這樣的矩陣，16個點只噴印12個點來換取噴印量，
+#     U2SmartONE默認MASK75%，X1有寫才有」
 schema: anser-report/readings@1
 test_type: 水性一吋墨匣測試
 ink: DP-3K-2
 cartridge: IUT308ANSV2          # 使用者：三組卡匣都是 IUT308ANSV2（#3 的紙本另外寫了 (PE)，寫在它自己的那一頁）
+ink_batch: "2025.03.06"         # OD、Decap 表單的 Ink batch 欄（27 張都寫 20250306）
 models:
   # X1 的噴印參數：使用者 2026-12-11 確認是「11.09V，2.2us」（第 27、28 頁的字跡我們原本讀成像「11.0 9.0V」「2.2 μs」）。
   # 寫法比照第一個案例（8.47 V／1.9 μs）。第 25 頁（2025.06.27）左上角另外寫了兩行、放大後仍讀不出來
@@ -53,6 +60,146 @@ pages:
   1-24: cp
   25-28: wf        # 第 25–27 頁是一般的圖形（ABC＋QR code＋條碼）；第 28 頁是一吋速度噴印（QR code＋實心區塊＋條碼）
   29-32: dry       # 乾燥時間：第 29 頁是牛皮紙（黃色底材），第 30–32 頁是銅板紙（白色底材）
+  33-35: od        # One Inch Resolution（文件編號 01180511）：U2SmartONE、X1、X1 Mask 75% 各一張
+  36-59: decap     # One Inch Decap Time（文件編號 01180510）：一個機型、一個溫度一組 4 張，共 6 組
+
+# ── Resolution／Optical Density（一吋的表單）──────────────────────────────────
+# 表單：Test Conditions 300 x 300，分 1st、Recovery 兩大列，每列一條噴印（S1＝1st、S2＝Recovery），右邊手寫 C／M／Y／K。
+# 這一批掃描檔的右緣被切掉（紙比掃描範圍寬）：Optical Density 那一欄最右邊的位數有的看不到——
+# 讀不到的那一位寫「?」，不猜。Technician 欄只看得到簽名的左半邊，讀不出來，不寫。
+# 參數：這三張與 Decap 的 U2SmartONE 紙本寫的是「28.0 97 0 15 4」（第 37 頁寫得最清楚：28.0.97.0 15.4），
+# 和連續噴印那三組（使用者確認 29, 0, 97, 0, 15, 4）不一樣——照這幾張紙本寫，交付時請使用者確認。
+od:
+  doc: "01180511"
+  sheets:
+    # 第 33 頁：表頭上方手寫「U2S1」＝U2SmartONE。紙本沒有寫 Mask——使用者：U2SmartONE 默認 Mask 75%（compose 會標出來）。
+    - model: U2SmartONE
+      page: 33
+      fire: "28.0 97 0 15 4"
+      date: "2025.03.12"
+      temp: "22.1°C"
+      hum: "58%"
+      rows:
+        - ["300 x 300", 1st, 1, ["1.04", "1.01", "1.04", "1.02"]]
+        - ["300 x 300", Recovery, 2, ["1.04", "1.00", "1.04", "1.02"]]
+    # 第 34 頁：「X1」「11.090 V / 2.2 μs」（＝這份報告 X1 的參數）。
+    # 1st 的四個讀值最後一位都被切掉（只看得到「1.0」）；Recovery 的 K 也被切掉（看得到「1.0」和下一位的上緣）。
+    - model: X1
+      page: 34
+      date: "2025.03.11"
+      temp: "21.5°C"
+      hum: "80.3%"
+      rows:
+        - ["300 x 300", 1st, 1, ["1.0?", "1.0?", "1.0?", "1.0?"]]
+        - ["300 x 300", Recovery, 2, ["1.09", "1.06", "1.09", "1.0?"]]
+    # 第 35 頁：表頭上方手寫「Mask 75%」「regv: 0x7deb」「X1」。
+    # Recovery 的 M（「1.0」後面那一位貼著紙邊，看起來像 0 但後面還有一撇）與 K（只看得到「1.0」）讀不完整。
+    - model: X1
+      page: 35
+      mask: "Mask 75%"
+      note: "regv: 0x7deb"
+      date: "2025.03.11"
+      temp: "21.5°C"
+      hum: "80.3%"
+      rows:
+        - ["300 x 300", 1st, 1, ["1.02", "1.00", "1.03", "1.01"]]
+        - ["300 x 300", Recovery, 2, ["1.03", "1.0?", "1.03", "1.0?"]]
+
+# ── Decap Time（一吋的表單）───────────────────────────────────────────────────
+# 表單：每個 Testing Time 後面跟著一列 Recovery，共 18 列；一張 5 列，所以一組 4 張：
+#   第 1 張 BASELINE、Recovery、1 MIN、Recovery、5 MIN｜第 2 張 Recovery、10 MIN、Recovery、15 MIN、Recovery
+#   第 3 張 20 MIN、Recovery、30 MIN、Recovery、60 MIN｜第 4 張 Recovery、120 MIN、Recovery（下面兩列有的另外加印）
+# result＝9 個 Testing Time 的 Conclusion；recovery＝每個 Testing Time 後面那一列 Recovery 的 Conclusion。
+#
+# Conclusion 欄怎麼讀（這一批掃描檔的右緣被切掉：第 36–55 頁只看得到「OK /」，「NG」那一側在掃描範圍外）：
+#   - OK 被圈起來 → OK。
+#   - OK 沒有被圈、斜線後面看得到一段圓弧（NG 那個圈的左緣）→ NG。
+#   - OK 沒有被圈、也看不到圓弧 → 也寫 NG：這張表單每一列都有圈選，OK 沒有被圈就是圈了 NG（圈在掃描範圍外）。
+#     這幾格是：高溫 U2SmartONE 20、30 MIN｜高溫 X1 120 MIN｜低溫 X1 10、15、20、30、120 MIN｜低溫 U2SmartONE 60 MIN。
+#     工具的直線判定：7 格 NG、2 格（高溫 U2SmartONE 20 MIN、低溫 X1 20 MIN）分不出來，沒有一格是 OK——交付時請使用者確認。
+#   - 第 56–59 頁（X1 室溫）掃得比較完整，看得到「OK / NG」。
+# 溫度依紙本的 Temperature 欄分：35°C＝高溫、21.4°C／23°C＝室溫、15°C＝低溫。
+decap:
+  doc: "01180510"
+  conditions:
+    - label: 高溫
+      tests:
+        # 第 40–43 頁：「X1」；Fire Parameter 寫的是「11090/261/221/0/296」（和 OD、室溫那幾張的「11.090 V / 2.2 μs」寫法不同，
+        # 照紙本寫——交付時請使用者確認是不是同一組參數的另一種寫法）。Temperature 35°C（第 40 頁第一個字像 2）、Humidity 50%。
+        # 第 42 頁：20 MIN、Recovery、30 MIN、Recovery 的圈比較小、比較淡，但都圈在 OK 上；60 MIN 斜線後面有圓弧 → NG。
+        # 第 43 頁：Recovery（60 MIN 後）有圓弧 → NG；120 MIN 沒有圈 → NG；Recovery 有圓弧 → NG。
+        X1:
+          pages: [40, 41, 42, 43]
+          fire: "11090/261/221/0/296"
+          date: "2025.03.14"
+          temp: "35°C"
+          hum: "50%"
+          result:   [OK, OK, OK, OK, OK, OK, OK, NG, NG]
+          recovery: [OK, OK, OK, OK, OK, OK, OK, NG, NG]
+        # 第 36–39 頁：「U2S1」；Testing Date 前三張 2025.03.14，第 39 頁最後一位不是 4，讀成 2025.03.17（也可能是 19）。
+        # 第 38 頁：20 MIN、30 MIN 沒有圈 → NG；60 MIN 有一個比較淡的大圈圈在 OK 上（紙邊另外有兩小段筆跡，看不出是什麼）→ OK。
+        # 第 39 頁：Recovery（60 MIN 後）OK；120 MIN、Recovery 斜線後面有圓弧 → NG。
+        U2SmartONE:
+          pages: [36, 37, 38, 39]
+          fire: "28.0 97 0 15 4"
+          date: ["2025.03.14", "2025.03.17"]
+          temp: "35°C"
+          hum: "50%"
+          result:   [OK, OK, OK, OK, OK, NG, NG, OK, NG]
+          recovery: [OK, OK, OK, OK, OK, OK, OK, OK, NG]
+      extra:
+        # 第 39 頁表格下面另外加印兩列，左邊紅筆寫「1h」「re」，右邊手寫 NG、N…（被切掉）。
+        # 「re」＝重噴，不看；「1h」沒有標 re → 放進報告，依直線判定（NG，和紙本手寫的 NG 一樣）。
+        - {model: U2SmartONE, label: "1h", page: 39, strip: 4, verdict: NG}
+        # 第 43 頁表格下面另外加印兩列，左邊藍筆寫「10min」「15min」，右邊手寫的字被切掉（看起來像 o…、ok）。
+        # 沒有標 re → 放進報告，依直線判定（都是 OK）。
+        - {model: X1, label: "10min", page: 43, strip: 4, verdict: OK}
+        - {model: X1, label: "15min", page: 43, strip: 5, verdict: OK}
+    - label: 室溫
+      tests:
+        # 第 56–59 頁：「X1」「11.090 V / 2.2 μs」（第 56 頁寫 11090 mV / 2.2 μs）；2025.03.11；21.4°C；80.1%。每一列都圈 OK。
+        X1:
+          pages: [56, 57, 58, 59]
+          date: "2025.03.11"
+          temp: "21.4°C"
+          hum: "80.1%"
+          result:   [OK, OK, OK, OK, OK, OK, OK, OK, OK]
+          recovery: [OK, OK, OK, OK, OK, OK, OK, OK, OK]
+        # 第 52–55 頁：「U2S1」；第 52、53 頁 2025.03.12，第 54、55 頁 2025.03.13；23°C；77.7%。每一列都圈 OK。
+        U2SmartONE:
+          pages: [52, 53, 54, 55]
+          fire: "28.0 97 0 15 4"
+          date: ["2025.03.12", "2025.03.13"]
+          temp: "23°C"
+          hum: "77.7%"
+          result:   [OK, OK, OK, OK, OK, OK, OK, OK, OK]
+          recovery: [OK, OK, OK, OK, OK, OK, OK, OK, OK]
+    - label: 低溫
+      tests:
+        # 第 44–47 頁：「X1」「11090/261/221/0/296」；2025.03.13；15°C；30%。
+        # 第 45 頁：10 MIN、15 MIN 沒有圈 → NG（Recovery 都圈 OK）。第 46 頁：20 MIN、30 MIN 沒有圈 → NG；60 MIN 有圓弧 → NG。
+        # 第 47 頁：120 MIN 沒有圈 → NG。
+        X1:
+          pages: [44, 45, 46, 47]
+          fire: "11090/261/221/0/296"
+          date: "2025.03.13"
+          temp: "15°C"
+          hum: "30%"
+          result:   [OK, OK, OK, NG, NG, NG, NG, NG, NG]
+          recovery: [OK, OK, OK, OK, OK, OK, OK, OK, OK]
+        # 第 48–51 頁：第 48、50、51 頁寫「U2S1」，第 49 頁寫「X1」——但第 49 頁的參數（28.0 97 0 15 4）、噴印的寬度、
+        # 日期與溫濕度都和這一組相同，Testing Time 也接得起來（5 MIN 的 Recovery、10 MIN、15 MIN）：當成 U2SmartONE，交付時說明。
+        # 第 49 頁：15 MIN 有圓弧 → NG。第 50 頁：20、30 MIN 有圓弧 → NG；60 MIN 沒有圈 → NG。
+        # 第 51 頁：120 MIN 有圓弧 → NG；最後一列 Recovery 在 OK 上畫了圈、又用斜線塗掉——讀不出最後的結果，寫「?」
+        # （工具的直線判定是 OK）。
+        U2SmartONE:
+          pages: [48, 49, 50, 51]
+          fire: "28.0 97 0 15 4"
+          date: "2025.03.13"
+          temp: "15°C"
+          hum: "30%"
+          result:   [OK, OK, OK, OK, NG, NG, NG, NG, NG]
+          recovery: [OK, OK, OK, OK, OK, OK, OK, OK, "?"]
 
 # ── Working Frequency ─────────────────────────────────────────────────────────
 # 紙本是橫著掃的（讀入後轉 -90° 轉正）：每個頻率一條，由上到下 S1＝最低的頻率。
@@ -223,6 +370,19 @@ cp:
 # 使用者 2026-12-11：抽墨跟擦拭分開計算）
 expect:
   Testing Date: "2025.03.10–07.14"
+  # OD 值＝這一張所有讀值的最高值。X1（沒有遮罩）：讀得到的最高 1.09，被切掉的四個都是 1.0?（最高 1.09）→ 1.09 確定；
+  # X1 Mask 75%：讀得到的最高 1.03，被切掉的兩個是 1.0?（可能到 1.09）→ 待確認；U2SmartONE（默認 Mask 75%）1.04。
+  Optical Density｜300 x 300｜X1: "1.09"
+  Optical Density｜300 x 300｜Mask 75%｜U2SmartONE: "1.04"
+  Optical Density｜300 x 300｜Mask 75%｜X1: "待確認"
+  # Decap Time＝Testing Time 那幾列判定為 OK 的最高時間（Recovery 不算）。
+  # 高溫 U2SmartONE：20、30 MIN 是 NG，60 MIN 圈 OK → 60 MIN（表格下面另外加印的「1h」是 NG——交付時請使用者確認）。
+  Decap Time｜高溫｜X1: "30 MIN"
+  Decap Time｜高溫｜U2SmartONE: "60 MIN"
+  Decap Time｜室溫｜X1: "120 MIN"
+  Decap Time｜室溫｜U2SmartONE: "120 MIN"
+  Decap Time｜低溫｜X1: "5 MIN"
+  Decap Time｜低溫｜U2SmartONE: "10 MIN"
   Working Frequency｜X1｜#1: "12K"
   Working Frequency｜U2SmartONE: "12K"
   Working Frequency｜X1｜#2: "12K"

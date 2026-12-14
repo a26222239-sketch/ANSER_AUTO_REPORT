@@ -77,6 +77,20 @@ LINE_STATES = {"complete": "完整", "faint": "偏淡", "broken": "缺失或斷�
 
 # ---- 圖文噴印（文字＋QR code＋實心區塊＋條碼）-----------------------------------
 # 距離一律以「噴印高度」（實心區塊的高）為單位：實心區塊的寬會因為條碼糊在一起而變寬，高度則很穩定。
+# 實心區塊的寬／高：半吋的噴印約 0.8–1.9；一吋的噴印 X1 的實心區塊又窄又高（第一個案例 0.41，
+# 原本的下限 0.4 剛好卡在邊上、有時找不到）、U2SmartONE 約 0.8
+SOLID_ASPECT = (0.3, 2.5)
+SOLID_NARROW = 0.4      # 比這窄的實心區塊（原本不認的）：右邊要緊接著橫線區才算噴印條
+INCH_SOLID = 0.8        # 實心區塊的高度超過這麼多吋＝一吋的噴印（實測 1.0 吋；半吋的 0.5 吋）
+TALL_LEFT = 0.06        # 一吋的噴印：直線區比同報告的其他噴印條長這麼多（以實心區塊的寬度為單位）就是帶到了表單的框線
+GRID_UPRIGHT = 0.85     # 格線的直線：水平帶裡這個比例以上的列都有墨跡
+GRID_LINES = 3          # 直線的左邊緊鄰至少這麼多條橫線才算格線的一部分
+GRID_LOOK = 0.08        # 「左邊緊鄰」看多寬（以實心區塊的寬度為單位）
+GRID_TRIM = 0.2         # 格線後面多帶了這麼寬以上的墨跡才修（以實心區塊的寬度為單位）
+BROKEN_GAP = 0.12       # 被白線（不出墨的噴嘴）切開的實心區塊：白線不超過噴印高度的這個比例就接起來
+BROKEN_TOL = 0.08       # 接起來之後，寬度與高度要和同一頁完整的實心區塊差在這個比例以內
+BROKEN_SIDE = (6, 2)     # 實心區塊左邊第 2–6 個像素（300 dpi）：直線區和實心區塊之間的空隙
+BROKEN_FILL = 0.45      # 接起來的範圍裡，至少這個比例的列是墨跡
 CONTENT_GAP = 0.22      # 圖形內部各元素之間的空白不會超過這個寬度；比這寬＝這條噴印結束（旁邊是手寫字）
 CONTENT_MIN = 2.5       # 整條至少這麼長（不然只是剛好挨著別的東西的實心區塊）
 CONTENT_TOL = 0.12      # 同頁的圖文噴印，左右端的相對位置相差在這以內算一致
@@ -112,6 +126,8 @@ class Strip:
     kind: str = "nozzle"
     # 圖文噴印：這一條自己量到的墨跡範圍（不含旁邊的手寫字）
     extent: Box | None = None
+    # 一吋的噴印（實心區塊一吋高）：表單上排得很滿，左右都挨著框線，範圍的修正比半吋的嚴
+    tall: bool = False
 
     def box(self, part: str) -> Box | None:
         return getattr(self, part)
@@ -173,6 +189,7 @@ def find_solids(ink: np.ndarray, dpi: float = 300.0) -> list[Box]:
     lo, hi = 0.22 * dpi, 1.35 * dpi
     height, width = ink.shape
     found: list[Box] = []
+    rejected: list[Box] = []
     for i in range(1, n):
         x0, y0, w, h, _ = (int(v) for v in stats[i])
         x1, y1 = x0 + w, y0 + h
@@ -199,13 +216,61 @@ def find_solids(ink: np.ndarray, dpi: float = 300.0) -> list[Box]:
             else:
                 break
         w, h = x1 - x0, y1 - y0
-        if not (lo <= w <= hi and lo <= h <= hi) or not 0.4 <= w / h <= 2.5:
+        if not (lo <= w <= hi and lo <= h <= hi) or not SOLID_ASPECT[0] <= w / h <= SOLID_ASPECT[1]:
+            rejected.append(Box(x0, y0, x1, y1))
             continue
         if ink[y0:y1, x0:x1].mean() < 0.9:
+            rejected.append(Box(x0, y0, x1, y1))
             continue
         found.append(Box(x0, y0, x1, y1))
+    found += _broken_solids(ink, found, rejected)
     found.sort(key=lambda b: (b.y0, b.x0))
     return found
+
+
+def _broken_solids(ink: np.ndarray, found: Sequence[Box], rejected: Sequence[Box]) -> list[Box]:
+    """很多噴嘴不出墨的噴印條：實心區塊被一道道橫向的白線切成好幾段，密度不夠、找不到。
+
+    同一頁有完整的實心區塊當範本時才找：寬度和範本一樣、上下把「被白線隔開的墨跡」接起來之後高度也和範本一樣，
+    才算（寧可不認，不可認錯）。
+    """
+    if not found or not rejected:
+        return []
+    width = float(np.median([b.w for b in found]))
+    height = float(np.median([b.h for b in found]))
+    gap = max(3, int(BROKEN_GAP * height))
+    limit = ink.shape[0]
+    out: list[Box] = []
+    for box in sorted(rejected, key=lambda b: -b.w * b.h):
+        if abs(box.w - width) > BROKEN_TOL * width or box.h > (1 + BROKEN_TOL) * height:
+            continue
+        # 這一列橫跨整個寬度都是墨跡，而且左邊緊鄰的空隙（直線區和實心區塊之間）沒有墨跡——
+        # 表單的橫線也橫跨整個寬度，但它會一路畫過去
+        side = ink[:, max(0, box.x0 - BROKEN_SIDE[0]):max(1, box.x0 - BROKEN_SIDE[1])].mean(axis=1) >= 0.3
+        side = np.convolve(side.astype(np.uint8), np.ones(5, dtype=np.uint8), mode="same") > 0   # 橫線的上下緣也算
+        rows = (ink[:, box.x0:box.x1].mean(axis=1) >= 0.6) & ~side
+        y0, y1 = box.y0, box.y1
+        miss = 0
+        while y0 > 0 and miss <= gap and y1 - y0 <= 1.3 * height:  # 往上接：白線不超過 gap 列
+            y0 -= 1
+            miss = 0 if rows[y0] else miss + 1
+        y0 += miss
+        miss = 0
+        while y1 < limit and miss <= gap and y1 - y0 <= 1.3 * height:
+            miss = 0 if rows[y1] else miss + 1
+            y1 += 1
+        y1 -= miss
+        merged = Box(box.x0, y0, box.x1, y1)
+        if abs(merged.h - height) > BROKEN_TOL * height or rows[y0:y1].mean() < BROKEN_FILL:
+            continue
+        if any(_overlap(merged, other) for other in list(found) + out):
+            continue
+        out.append(merged)
+    return out
+
+
+def _overlap(a: Box, b: Box) -> bool:
+    return a.x0 < b.x1 and b.x0 < a.x1 and a.y0 < b.y1 and b.y0 < a.y1
 
 
 def _columns(ink: np.ndarray, band: tuple[int, int], x0: int, x1: int) -> tuple[np.ndarray, np.ndarray]:
@@ -216,8 +281,29 @@ def _columns(ink: np.ndarray, band: tuple[int, int], x0: int, x1: int) -> tuple[
     return fill, lines
 
 
-def _segment(ink: np.ndarray, solid: Box) -> Strip:
-    """沿著實心區塊所在的水平帶，往右找橫線區、噴嘴編號格線，往左找直線區。"""
+def _grid_end(sub: np.ndarray, lines: np.ndarray, start: int, stop: int, bw: int) -> int | None:
+    """噴嘴編號格線真正的右端（``sub``＝水平帶裡的墨跡，``lines``＝每一直行的線條數；回傳直行的位置）。
+
+    格線是一格一格的：每一格的右邊都有一條由上到下的直線，直線的左邊緊鄰好幾條橫線。
+    表單的框線、旁邊手寫的字雖然挨著格線（墨跡沒有斷開），但左邊沒有橫線——最後一條「左邊有橫線」的直線就是格線的右端。
+    """
+    wide = cv2.dilate(sub, np.ones((1, 5), np.uint8))           # 直線略斜、斷續時也算
+    upright = wide.mean(axis=0) >= GRID_UPRIGHT
+    look = max(6, int(GRID_LOOK * bw))
+    end = None
+    for a, b in _runs(upright[start:stop]):
+        a, b = start + a, start + b
+        left = lines[max(start, a - look):a]
+        if len(left) and float(np.median(left)) >= GRID_LINES:
+            end = b
+    return end
+
+
+def _segment(ink: np.ndarray, solid: Box, trim: bool = False) -> Strip:
+    """沿著實心區塊所在的水平帶，往右找橫線區、噴嘴編號格線，往左找直線區。
+
+    ``trim``：格線的右邊挨著別的墨跡時，退回格線真正的右端（一吋的噴印很長，會一路排到表單右邊的欄位）。
+    """
     h, w = ink.shape
     bw, bh = solid.w, solid.h
     inset = max(2, int(0.04 * bh))
@@ -253,6 +339,10 @@ def _segment(ink: np.ndarray, solid: Box) -> Strip:
             if ra - gb > big_gap:
                 break
             gb = rb
+        if trim:
+            end = _grid_end(ink[band[0]:band[1], right0:right1], lines, ga, gb, bw)
+            if end is not None and gb - end > GRID_TRIM * bw and end - ga >= 1.5 * bw:
+                gb = end
         if gb - ga >= 1.5 * bw:
             strip.grid = Box(right0 + ga, solid.y0, right0 + gb, solid.y1)
 
@@ -470,7 +560,13 @@ def _solid_near(ink: np.ndarray, approx: Box, dpi: float) -> Box | None:
 
 
 def _is_strip(strip: Strip) -> bool:
-    """確實是噴印條：右邊有橫線區或格線、或左邊有直線區。"""
+    """確實是噴印條：右邊有橫線區或格線、或左邊有直線區。
+
+    又窄又高的實心區塊（寬／高不到 ``SOLID_NARROW``，一吋的 X1 才有）要右邊緊接著橫線區才算——
+    一般文件上的長條圖、粗框線也是又窄又高的深色塊，旁邊剛好有幾條直線就會被誤認。
+    """
+    if strip.solid.w < SOLID_NARROW * strip.solid.h:
+        return strip.hatch is not None
     return strip.hatch is not None or strip.grid is not None or strip.lines is not None
 
 
@@ -690,7 +786,8 @@ def analyse(ink: np.ndarray, dpi: float = 300.0, gray: np.ndarray | None = None,
     有給彩色影像 ``color`` 時，圖文噴印的範圍會排除帶色的手寫字。
     """
     solids = find_solids(ink, dpi)
-    segments = {solid: _segment(ink, solid) for solid in solids}
+    tall = {solid: solid.h >= INCH_SOLID * dpi for solid in solids}      # 一吋的噴印（半吋的結果不變）
+    segments = {solid: _segment(ink, solid, tall[solid]) for solid in solids}
     contents = _find_contents(ink, solids, segments, dpi, gray, color)
     placed: list[tuple[tuple[int, int], Strip]] = [((origin.y0, origin.x0), strip) for origin, strip in contents]
     for solid in solids:
@@ -704,12 +801,13 @@ def analyse(ink: np.ndarray, dpi: float = 300.0, gray: np.ndarray | None = None,
             pivot = ((solid.x0 + solid.x1) / 2.0, (solid.y0 + solid.y1) / 2.0)
             level = rotate_about(ink, pivot, angle)
             again = _solid_near(level, solid, dpi)
-            candidate = _segment(level, again) if again is not None else None
+            candidate = _segment(level, again, tall[solid]) if again is not None else None
             if candidate is not None and _is_strip(candidate):
                 candidate.angle, candidate.pivot = float(angle), pivot
                 strip = candidate
         if gray is not None:
             strip.check = check_lines(gray, strip)
+        strip.tall = tall[solid]
         placed.append(((solid.y0, solid.x0), strip))
     placed.sort(key=lambda item: item[0])                      # 由上到下、由左到右（依原本頁面上的位置）
     return [strip for _, strip in placed]
@@ -777,7 +875,7 @@ def regularize(strips: Sequence[Strip], ink: np.ndarray, reference: dict[str, fl
             if own is None or own < ref - 0.06:
                 notes.append("直線區不完整：已依同報告其他噴印條的位置補足左側範圍")
                 use = ref
-            elif own > ref * 1.2:
+            elif own > (ref + TALL_LEFT if strip.tall else ref * 1.2):
                 notes.append("直線區左側有額外墨跡：已依其他噴印條的位置排除")
                 use = ref
             else:

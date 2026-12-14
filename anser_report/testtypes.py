@@ -13,7 +13,8 @@ Continuous Printing、Shelf Life）定義成**溶劑半吋墨匣測試**。其�
 
 * **沒有預設值**——使用者沒有說是哪一種墨匣的測試時先問，不要自己選；
 * 不認得的類型會停下來——新的類型先請使用者說明它和已定義的類型差在哪裡，不要直接套用別的類型的規則；
-* 類型裡**還沒有定義完的項目**（``Item.pending``：還沒有收到過紙本的項目；目前沒有）做到那裡會停下來，
+* 類型裡**還沒有定義完的項目**（``Item.pending``：還沒有收到過紙本的項目——目前是一吋類型的 Shelf Life，
+  它用的 Decap 表單和半吋不同）做到那裡會停下來，
   訊息說明要先看紙本、向使用者確認什麼。其餘的項目照定義做。
 
 一個類型的內容：
@@ -78,6 +79,12 @@ class Criteria:
     # ---- Working Frequency 的加測（一吋的類型；使用者 2026-12-11） ----
     wf_inch: tuple[str, ...] = ()                   # 一吋速度噴印每個頻率手寫的等級，依序是什麼；空的＝這個類型不加測
     wf_inch_judge: int = 0                          # 一吋速度噴印用第幾個等級判定（0 起算）
+    # ---- 一吋卡匣的 OD 與 Decap（使用者 2026-12-14：呈現原則與半吋大同小異，但噴印的表格不同） ----
+    inch_forms: bool = False                        # OD、Decap 用一吋的表單（One Inch Resolution／One Inch Decap Time）
+    od_mask: str = ""                               # OD 多測的遮罩條件（Mask 75%：16 個點只噴印 12 個點）；空的＝沒有
+    od_mask_default: tuple[str, ...] = ()           # 默認就用遮罩的機型（其他機型紙本有寫才有）
+    decap_recovery: bool = False                    # Decap 的表單每個 Testing Time 後面跟著一列 Recovery
+    decap_sheet_rows: int = 0                       # Decap 一張紙本幾列（0＝整張表單一張紙；一吋 5 列，18 列分 4 張）
 
 
 @dataclass(frozen=True)
@@ -140,13 +147,37 @@ CP_TEXT = {"small": "小字（同一個 8 位數號碼重複 4 行）",
 def _items(c: Criteria) -> dict[str, Item]:
     grades = "、".join(f"{grade}＝{text}" for grade, text, _ in c.wf_grades)
     humidity = "、".join(f"{temp}＝{hum}" for temp, hum in c.cp_humidity.items())
+    # 一吋卡匣的 OD 與 Decap：2026-12-14 收到第一份紙本（DP-3K-2），使用者說明了表單不同與 Mask 75%。
+    # 讀數的寫法與版面已經補上（compose.LargeTextComposer）；Recovery 列、結論表怎麼列 Mask 75% 等做法是提案。
+    od_inch = () if not c.inch_forms else (
+        "一吋的表單是「One Inch Resolution」：呈現原則與半吋大同小異，但噴印的表格不同（使用者 2026-12-14）；"
+        "Test Conditions 是 300 x 300，各有 1st 與 Recovery，一個機型一張",
+        f"多一個 {c.od_mask}：噴印時使用遮罩，消除幾個點來換取噴印筆數增加的作法——"
+        "1000／0001／0100／0010 這樣的矩陣，16 個點只噴印 12 個點來換取噴印量；"
+        f"{'、'.join(c.od_mask_default)} 默認 {c.od_mask}，X1 紙本有寫才有（使用者 2026-12-14）",
+        f"結論表一種「解析度（＋遮罩）」一列：沒有遮罩的與 {c.od_mask} 的分開，各機型一格；"
+        f"默認用遮罩的機型（{'、'.join(c.od_mask_default)}）紙本沒寫也歸在 {c.od_mask}〔提案第 101 項〕",
+        "讀值有讀不到的位數（掃描時被切掉，讀數寫「?」）時不猜：讀得到的最高值已經不低於它可能的最大值才算確定，"
+        "否則最高值寫「待確認」〔提案第 104 項〕",
+    )
+    decap_inch = () if not c.inch_forms else (
+        "一吋的表單是「One Inch Decap Time」：呈現原則與半吋大同小異，但噴印的表格不同（使用者 2026-12-14）；"
+        f"每個 Testing Time 後面多一列 Recovery，一張紙本 {c.decap_sheet_rows} 列——一個機型、一個溫度一組 "
+        f"{-(-2 * len(c.decap_times) // c.decap_sheet_rows)} 張，表頭（日期、溫濕度、參數）是各組自己的",
+        "Decap Time 只看 Testing Time 那幾列；Recovery 的結果照紙本放進報告，不算進 Decap Time〔提案第 102 項〕",
+        "讀不到的結果（掃描時被切掉、塗改；讀數寫「?」）報告上寫「待確認」；"
+        "它在判定 OK 的最高時間之後時，Decap Time 也寫「待確認」〔提案第 104 項〕",
+    )
+    shelf_pending = "" if not c.inch_forms else (
+        "一吋的 Decap 表單和半吋不同（每個 Testing Time 多一列 Recovery、一組好幾張）；Shelf life 測的就是 Decap，"
+        "一吋的還沒有收到過紙本——收到後先看表單、問使用者怎麼比較與呈現，再補上讀數的寫法與版面")
     items = [
         Item("od", "Resolution／Optical Density", (
             "一種解析度一個值＝該解析度所有讀值的最高值（C／M／Y／K 四個讀值、1st 與 Recovery 都算，不分第幾次）；"
             "300 x 400 的 Single left／right 合併成一個值",
             "只列數值，不判定合格與否（沒有合格標準）",
             "噴印截整個測試圖形",
-        )),
+        ) + od_inch),
         Item("decap", "Decap Time", (
             f"Testing Time：{'、'.join(c.decap_times)}",
             "OK／NG 先看紙本圈選的紀錄；沒有紀錄時看噴印最左邊的 10 條直線——第 1 條有缺失或斷線判 NG，"
@@ -156,7 +187,7 @@ def _items(c: Criteria) -> dict[str, Item]:
             "全部 OK 寫測到的最長時間，不寫「≥」）",
             "高溫／室溫／低溫依紙本記載的溫度判定，一個溫度一頁",
             "噴印只截前段（不含後面的噴嘴編號格線）",
-        )),
+        ) + decap_inch),
         Item("wf", "Working Frequency", (
             f"每個頻率手寫 {len(c.wf_columns)} 個等級，依序是：{'｜'.join(c.wf_columns)}",
             "每一條旁邊手寫的數字是頻率的 K 數（3＝3K）；紙本沒有寫頻率時數噴印圖形，10 個就代表 3K–12K；"
@@ -223,7 +254,7 @@ def _items(c: Criteria) -> dict[str, Item]:
             "老化卡匣的 Decap Time 比原有短＝變差；一樣或較長＝未變差；每隻卡匣各自比",
             "這個產品的 shelf life（月）＝從最短的老化時間連續算起、每隻卡匣都沒有變差的最長老化時間；"
             "只寫一個值，各機型不同時取較短的〔連續算起的算法是提案第 51 項〕",
-        )),
+        ), pending=shelf_pending),
     ]
     return {item.key: item for item in items}
 
@@ -255,6 +286,8 @@ SOLVENT_ITEMS = ("od", "decap", "wf", "substrate", "cp", "shelf_life")
 WATER_ITEMS = ("od", "decap", "wf", "dry", "cp", "shelf_life")       # 不測附著力（Substrate），改測乾燥時間
 DRY_TINTS = {"white": "白色底材", "kraft": "黃色底材"}                # 工具量到的紙的底色（wipes.py）怎麼稱呼
 WF_INCH = "一吋速度噴印"                                             # Working Frequency 的加測（一吋的類型）在報告上的名稱
+# 一吋的類型：OD 與 Decap 的差異（使用者 2026-12-14；寫在類型的 differs）
+INCH_FORMS = "OD 與 Decap 用一吋的表單（呈現原則與半吋大同小異，但噴印的表格不同），OD 多一個 Mask 75%"
 UNTRIED = "2026-12-10.0"                                             # 還沒有試做過的類型的邏輯版本
 
 
@@ -282,7 +315,10 @@ def _define() -> dict[str, TestType]:
     )
     # 大字噴印：每張投影片最多 6 個、一個噴印條件最多 12 個（使用者 2026-12-10 看過第十版後的指示）
     # Working Frequency 加測一吋的速度噴印（使用者 2026-12-11）：圖形只有 QR code 與一維碼，所以只有一個等級
-    one = replace(half, cp_text="large", cp_per_slide=6, cp_limit=12, wf_inch=("QR code＋一維碼",))
+    # OD 與 Decap 用一吋的表單；OD 多一個 Mask 75%，U2SmartONE 默認、X1 有寫才有（使用者 2026-12-14）
+    one = replace(half, cp_text="large", cp_per_slide=6, cp_limit=12, wf_inch=("QR code＋一維碼",),
+                  inch_forms=True, od_mask="Mask 75%", od_mask_default=("U2SmartONE",),
+                  decap_recovery=True, decap_sheet_rows=5)
     said = "使用者 2026-12-10 的說明"
     types = [
         _make(SOLVENT_HALF, half, SOLVENT_ITEMS, logic="2026-12-10.17",
@@ -290,16 +326,18 @@ def _define() -> dict[str, TestType]:
               tried="第一個案例 Sigma plus，卡匣 305SLV1：報告 20261209-001"),
         _make(SOLVENT_ONE, one, SOLVENT_ITEMS, logic=UNTRIED, defined=said,
               differs=f"和{SOLVENT_HALF}幾乎相同，只有連續噴印噴印的是大字噴印，其餘都相同；"
-                      f"Working Frequency 加測{WF_INCH}（使用者 2026-12-11 補充）"),
+                      f"Working Frequency 加測{WF_INCH}（使用者 2026-12-11 補充）；"
+                      f"{INCH_FORMS}（使用者 2026-12-14 補充）"),
         _make(WATER_HALF, half, WATER_ITEMS, logic=UNTRIED, defined=said,
               differs=f"和{SOLVENT_HALF}的差異只有：不測附著力（Substrate），改測乾燥時間——"
                       "水性墨水噴印在銅板紙與牛皮紙上，然後擦拭，測試乾燥時間"),
-        _make(WATER_ONE, one, WATER_ITEMS, logic="2026-12-11.6", defined=said,
+        _make(WATER_ONE, one, WATER_ITEMS, logic="2026-12-14.8", defined=said,
               differs=f"和{WATER_HALF}的差別只有：連續噴印使用大字噴印；"
-                      f"Working Frequency 加測{WF_INCH}（使用者 2026-12-11 補充）",
-              trial="第一個案例 DP-3K-2，卡匣 IUT308ANSV2、機型 X1 與 U2SmartONE：做了 Working Frequency（含一吋速度噴印的"
-                    "加測）、乾燥時間與大字的連續噴印（報告 20261211-001），版面是提案、等使用者確認；"
-                    "OD、Decap、Shelf Life 還沒有收到紙本"),
+                      f"Working Frequency 加測{WF_INCH}（使用者 2026-12-11 補充）；"
+                      f"{INCH_FORMS}（使用者 2026-12-14 補充）",
+              trial="第一個案例 DP-3K-2，卡匣 IUT308ANSV2、機型 X1 與 U2SmartONE：做了 OD 與 Decap（一吋的表單）、"
+                    "Working Frequency（含一吋速度噴印的加測）、乾燥時間與大字的連續噴印（報告 20261211-001 第八版），"
+                    "版面是提案、等使用者確認；Shelf Life 還沒有收到紙本"),
     ]
     return {t.name: t for t in types}
 
@@ -399,7 +437,7 @@ def markdown() -> str:
                   "- 判定條件（怎麼分辨每一頁是哪個測試項目）：`docs/classify.md`",
                   "- 紙本讀數檔的寫法：`docs/readings.md`", ""]
         if t.pending:
-            lines += ["**待確認（還沒有收到過紙本）**", ""] + [f"- {text}" for text in t.pending] + [""]
+            lines += ["**待確認（還沒有定義完，做到這裡會停下來）**", ""] + [f"- {text}" for text in t.pending] + [""]
         lines += ["### 測試項目與判斷標準", ""]
         for item in t.items:
             table = BY_KEY.get(item.key)

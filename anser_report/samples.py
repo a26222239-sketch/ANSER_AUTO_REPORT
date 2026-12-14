@@ -320,13 +320,16 @@ def page_form() -> tuple[Image.Image, dict[str, list[int]]]:
 
 def draw_print_strip(page: Image.Image, x: int, y: int, swath: int = 100, solid_w: int = 82,
                      missing: int = 0, partial: int = 0, angle: float = 0.0, seed: int = 0,
-                     first_strength: float = 1.0, broken: Sequence[int] = ()) -> dict[str, Any]:
+                     first_strength: float = 1.0, broken: Sequence[int] = (),
+                     streaks: Sequence[tuple[float, float]] = ()) -> dict[str, Any]:
     """在頁面上畫一條噴嘴測試圖形：直線區 → 實心區塊 → 橫線區 → 噴嘴編號格線。
 
     ``missing``／``partial``：起噴時整條沒印出來、斷斷續續的直線數（Decap 測試停噴太久的樣子）。
     ``first_strength``：第 1 條直線的濃度（1＝和其他直線一樣；0.75＝略淡但沒有斷開）。
     ``broken``：中間有一段沒印出來的直線（從左數，1 起算），例如 ``(4,)``。
     ``angle``：整條的傾斜角（度，正值＝右端較低），以實心區塊中心為軸。
+    ``streaks``：不出墨的噴嘴（噴印高度的比例，例如 ``[(0.2, 0.24)]``）：整條圖形在這幾段高度是一道道白線。
+    ``swath``＝200 時是一吋的噴印（半吋是 100）；一吋的 X1 實心區塊又窄又高（``solid_w`` 82 上下）。
     回傳各段的方框（轉正後的座標，也就是沒有傾斜時的位置）。
     """
     rng = np.random.default_rng(seed)
@@ -380,6 +383,8 @@ def draw_print_strip(page: Image.Image, x: int, y: int, swath: int = 100, solid_
                 draw.text((cx0 + 6, ly + 3), str(1 + c * 5 + r * 30), font=small, fill=30)
         draw.rectangle([cx0, oy, cx0 + 1, oy + height - 1], fill=30)
     draw.rectangle([gx1 - 2, oy, gx1 - 1, oy + height - 1], fill=30)
+    for a, b in streaks:                                  # 不出墨的噴嘴：整條圖形橫向的白線
+        draw.rectangle([0, oy + int(a * height), patch.width, oy + int(b * height) - 1], fill=255)
 
     pivot = (sx + solid_w / 2.0, oy + height / 2.0)
     arr = np.asarray(patch)
@@ -491,6 +496,7 @@ def page_test_form(kind: str = "decap", ink_lines: Sequence[str] | None = None, 
     """ANSER 的測試表單（印刷字取自內建樣板，位置和真實表單相同）。
 
     ``kind``：``"od"``（Resolution，8 列）、``"decap"``（Decap Time，9 列，Ink name 欄寫一行）、
+    ``"od_inch"``、``"decap_inch"``（一吋墨匣的表單：One Inch Resolution、One Inch Decap Time，見 :func:`_page_inch_form`）、
     ``"shelf_life"``（同一張 Decap Time 表單，Ink name 欄寫「墨水／shelf life N／老化時間」三行）、
     ``"substrate"``（直式，一列一種材質，沒有噴印）。
     ``ink_lines``：Ink name 欄的手寫字（一行一個字串）；``strips``：印幾條噴印（預設每一列都有）；
@@ -514,6 +520,8 @@ def page_test_form(kind: str = "decap", ink_lines: Sequence[str] | None = None, 
         draw.text((0.80 * PAGE_W, (first + 20 * row + 0.012) * PAGE_H), "4/30   29/30", font=note, fill=pen)
         return img
 
+    if kind in ("od_inch", "decap_inch"):
+        return _page_inch_form(kind, ink_lines, strips, pen)
     if kind not in ("od", "decap", "shelf_life"):
         raise ValueError(f"沒有這種表單：{kind}")
     img = Image.new("RGB", (PAGE_H, PAGE_W), (255, 255, 255))            # 橫放
@@ -561,6 +569,57 @@ def page_test_form(kind: str = "decap", ink_lines: Sequence[str] | None = None, 
             cx = (0.865 if n < count - 1 else 0.905) * w
             draw.text((0.85 * w, y + 28), "OK  /  NG", font=_font(34), fill=INK)
             draw.ellipse([cx - 44, y + 18, cx + 44, y + 82], outline=pen, width=3)
+    return img
+
+
+def _page_inch_form(kind: str, ink_lines: Sequence[str] | None, strips: int | None,
+                    pen: tuple[int, int, int]) -> Image.Image:
+    """一吋墨匣的表單（``page_test_form`` 的 ``"od_inch"``、``"decap_inch"``）：One Inch Resolution（1st、Recovery 兩大列）
+    與 One Inch Decap Time（一張 5 列：Testing Time 與 Recovery 交替）。噴印是一吋高的（swath 200）。"""
+    img = Image.new("RGB", (PAGE_H, PAGE_W), (255, 255, 255))            # 橫放
+    w, h = img.size
+    draw = ImageDraw.Draw(img)
+    _printed_word(img, "logo_anser")
+    label = _printed_word(img, "ink_name", at=(0.075, 0.125) if kind == "decap_inch" else (0.075, 0.20))
+    if kind == "od_inch":
+        for name in ("title_inch_resolution", "test_conditions_inch", "test_pattern_inch"):
+            _printed_word(img, name)
+        top, head, bottom = 0.17, 0.235, 0.79
+        bands = [(0.265, 0.53), (0.53, 0.79)]                            # 1st、Recovery 兩大列（各有一小列標題）
+        c1, c3 = 0.17, 0.885
+        _rules(img, (0.03, top, 0.99, bottom), [head, 0.265, 0.295, 0.53, 0.56],
+               [(c1, head, 0.295), (c1, 0.53, 0.56), (c3, head, bottom)])
+        draw.text((0.28 * w, 0.11 * h), "X1", font=_font(40), fill=pen)
+        count = 2 if strips is None else strips
+        for n in range(count):
+            y = int((bands[n][0] + 0.03) * h + ((bands[n][1] - bands[n][0] - 0.03) * h - 200) / 2)
+            draw_print_strip(img, int(0.22 * w) + 60 * n, y, swath=200, seed=n)
+            draw = ImageDraw.Draw(img)
+            for k, letter in enumerate("CMYK"):                          # 右邊手寫的讀值
+                draw.text((0.90 * w, y - 30 + 62 * k), f"{letter} 1.0{k + 2}", font=_font(34), fill=pen)
+        return img
+    _printed_word(img, "title_inch_decap")
+    top, head, first, row, count = 0.105, 0.155, 0.18, 0.144, 5
+    c1, c2 = 0.125, 0.94
+    _rules(img, (0.03, top, 0.99, first + count * row), [head, first] + [first + n * row for n in range(1, count)],
+           [(c1, head, first + count * row), (c2, head, first + count * row)])
+    cell_right = label[2] + 150                                          # Ink name 欄的右邊界
+    draw.line([(cell_right, top * h), (cell_right, head * h)], fill=INK, width=2)
+    lines = list(ink_lines) if ink_lines is not None else ["DP-3K-2"]
+    pitch = (head - top) * h / max(1, len(lines))
+    for n, text in enumerate(lines):
+        size = 28 if len(lines) == 1 else 24
+        draw.text((label[2] + 6, top * h + (n + 0.5) * pitch - size * 0.62), text, font=_font(size), fill=pen)
+    draw.text((0.22 * w, 0.05 * h), "X1", font=_font(40), fill=pen)
+    names = ["BASELINE", "Recovery", "1 MIN", "Recovery", "5 MIN"]
+    count = count if strips is None else strips
+    for n in range(count):
+        y = int((first + n * row) * h + (row * h - 200) / 2)
+        draw.text((0.045 * w, y + 80), names[n], font=_font(34), fill=INK)
+        draw_print_strip(img, int(c1 * w) + 120 + 40 * (n % 2), y, swath=200, seed=n)
+        draw = ImageDraw.Draw(img)
+        draw.text((0.948 * w, y + 78), "OK /", font=_font(34), fill=INK)    # 掃描時右緣被切掉：只看得到 OK
+        draw.ellipse([0.946 * w, y + 62, 0.982 * w, y + 132], outline=pen, width=3)
     return img
 
 

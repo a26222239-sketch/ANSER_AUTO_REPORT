@@ -31,7 +31,7 @@ import numpy as np
 from .imgio import read_image, to_rgb, write_png
 from .strips import _runs, colored_mask, ink_mask
 
-VERSION = 3                 # 特徵或條件表改了就加 1：job.json 裡舊的判定會重算（2＝分出大字的計數噴印；3＝乾燥時間的擦拭圖形）
+VERSION = 4                 # 特徵或條件表改了就加 1：job.json 裡舊的判定會重算（2＝分出大字的計數噴印；3＝乾燥時間的擦拭圖形；4＝一吋的表單）
 WORK_DPI = 100.0            # 量表格線、比對印刷字時用的解析度
 WORD_FOUND = 0.75           # 樣板相似度高於這個值：這個字印在這一頁上（實測：有印 0.74–0.99，沒印 ≤ 0.61）
 WORD_ZONE = (0.16, 0.12)    # 印刷字在表單上的位置是固定的：只在預期位置附近找（頁寬、頁高的比例）
@@ -40,6 +40,8 @@ RULE_H = 0.45               # 橫線：連續墨跡超過頁寬的這個比例
 RULE_V = 0.30               # 直線：連續墨跡超過頁高的這個比例
 FORM_H, FORM_V = 6, 2       # 橫線、直線至少這麼多條：整頁是印好的表格
 ROWS_STRIP = (9, 16)        # 一列一條噴印的表單（Resolution 8 列、Decap Time 9 列）量到的橫線數：12–13
+ROWS_INCH_OD = (6, 10)      # 一吋的 Resolution 表單（1st、Recovery 兩大列）量到的橫線數：8
+ROWS_INCH_DECAP = (7, 12)   # 一吋的 Decap Time 表單（一張 5 列）量到的橫線數：8–9
 ROWS_MANY = 18              # 一列一種材質的表單（Substrate 20 列）量到的橫線數：24
 CELL_ONE, CELL_MANY = 0.08, 0.13   # Ink name 欄的手寫字同時佔到欄位上緣與下緣的比例：低於前者＝一行，高於後者＝好幾行
 SPREAD_ONE, SPREAD_MANY = 0.25, 0.40   # Ink name 欄各個詞的中心上下差多少（欄位高度的比例）：一行 ≤ 0.16、好幾行 ≥ 0.49
@@ -366,8 +368,18 @@ NO_FORM_WORDS = Check("沒有 ANSER 商標、也沒有表單標題", _no_form_wo
 STRIP_ROWS = Check(f"橫線 {ROWS_STRIP[0]}–{ROWS_STRIP[1]} 條（一列一條噴印的表單）",
                    lambda f: ROWS_STRIP[0] <= f["h_rules"] <= ROWS_STRIP[1])
 ONLY_NOZZLE = Check("沒有圖文噴印、計數噴印", lambda f: f["strips"]["content"] == 0 and f["strips"]["count"] == 0)
+
+
+def _not_inch(name: str) -> Check:
+    """半吋的表單：標題不是一吋的那一張（一吋的標題多了「One Inch」，後半段的字一樣，光看後半段會認錯）。"""
+    text = form_words()[name]["text"]
+    return Check(f"標題不是「{text}」（一吋墨匣的表單是另一張：先確認測試類型）",
+                 lambda f: f["words"].get(name, 0.0) < WORD_FOUND, weight=0, must=True)
+
+
 _DECAP_FORM = (
     FORM,
+    _not_inch("title_inch_decap"),
     _printed("title_decap_time", 4),
     _printed("conclusion"), _printed("baseline"), _printed("min_120"),
     LOGO, LANDSCAPE,
@@ -382,6 +394,7 @@ TESTS: tuple[TestItem, ...] = (
         "每列一條完整的噴嘴測試圖形，右邊手寫 C／M／Y／K 四個讀值",
         (
             FORM,
+            _not_inch("title_inch_resolution"),
             _printed("title_resolution", 4),
             _printed("test_conditions"), _printed("test_pattern"), _printed("optical_density"), _printed("recovery"),
             LOGO, LANDSCAPE,
@@ -563,6 +576,83 @@ CP_LARGE = TestItem(
     "「Continuous Printing｜<溫度>｜<速度>」一組一頁（6 個取樣，一欄 6 列）；結論表合併成 4 列",
     "anser-report split（分出各組）→ 放大讀表頭 → anser-report pick（依取樣規則挑圖；沒墨的用 --end）",
 )
+# 一吋墨匣的 OD 與 Decap（使用者 2026-12-14：呈現原則與半吋大同小異，但噴印的表格不同）。第一個案例 DP-3K-2 的 27 頁：
+# One Inch Resolution 3 張（U2SmartONE、X1、X1 Mask 75%；每張 2 條噴印）、One Inch Decap Time 24 張
+# （一個機型、一個溫度一組 4 張；每張 5 條，最後一張 3 條——有的另外加印 2 條）。
+# 這一批掃描檔的右緣被切掉（Optical Density、Conclusion 兩欄只看得到一半），所以不拿這兩個欄位的字當條件。
+OD_INCH = TestItem(
+    "od", "Resolution／Optical Density（一吋）",
+    "橫式表單，標題 One Inch Resolution（文件編號 01180511）：Test Conditions 是 300 x 300，分 1st、Recovery 兩大列，"
+    "每列一條完整的噴嘴測試圖形（一吋高），右邊手寫 C／M／Y／K 四個讀值；一個機型一張，"
+    "表頭上方手寫機型——X1 用遮罩噴印的那一張另外寫著「Mask 75%」",
+    (
+        FORM,
+        _printed("title_inch_resolution", 4),
+        _printed("test_conditions_inch"), _printed("test_pattern_inch"),
+        LOGO, LANDSCAPE,
+        Check("噴嘴測試圖形 1–2 條（表單有 1st、Recovery 兩列）", lambda f: 1 <= f["strips"]["nozzle"] <= 2, 2),
+        ONLY_NOZZLE,
+        Check(f"橫線 {ROWS_INCH_OD[0]}–{ROWS_INCH_OD[1]} 條（兩大列的表單）",
+              lambda f: ROWS_INCH_OD[0] <= f["h_rules"] <= ROWS_INCH_OD[1]),
+    ),
+    ("標題是 One Inch Resolution、右下角的文件編號是 01180511",
+     "表頭上方手寫的機型（X1／U2S1＝U2SmartONE）與 Fire Parameter；有沒有寫「Mask 75%」"
+     "（U2SmartONE 默認 Mask 75%，X1 有寫才有）",
+     "右欄每一列手寫的 C／M／Y／K 四個讀值——掃描時右緣被切掉的位數不要猜"),
+    "和 One Inch Decap Time 的表單很像（都是橫式、一吋高的噴印）：看標題與欄位——Resolution 有「Test Conditions／"
+    "Test Pattern／Optical Density」，Decap Time 有「Testing Time／Conclusion（OK / NG）」。"
+    "半吋的 Resolution 表單（標題沒有 One Inch、8 列）在一吋的類型會標「?」——先確認測試類型。",
+    "「Resolution｜Optical Density」一頁：一張紙本一組（機型｜1st／Recovery｜整條噴印｜C／M／Y／K｜最高值），"
+    "Mask 75% 的另外標示；結論表的 Optical Density 分「300 x 300」與「300 x 300｜Mask 75%」兩列",
+    "anser-report strips（整條）→ 放大讀表頭、機型、Mask 與 C／M／Y／K",
+)
+_DECAP_INCH_FORM = (
+    FORM,
+    _printed("title_inch_decap", 4),
+    _printed("ink_name"),
+    LOGO, LANDSCAPE,
+    Check("有噴嘴測試圖形（一張 5 列，一列一條）", lambda f: f["strips"]["nozzle"] >= 1, 2),
+    ONLY_NOZZLE,
+    Check(f"橫線 {ROWS_INCH_DECAP[0]}–{ROWS_INCH_DECAP[1]} 條（一張 5 列的表單）",
+          lambda f: ROWS_INCH_DECAP[0] <= f["h_rules"] <= ROWS_INCH_DECAP[1]),
+)
+DECAP_INCH = TestItem(
+    "decap", "Decap Time（一吋）",
+    "橫式表單，標題 One Inch Decap Time（文件編號 01180510）：每個 Testing Time（BASELINE、1–120 MIN）後面跟著一列 Recovery，"
+    "共 18 列、一張 5 列——一個機型、一個溫度一組 4 張（5＋5＋5＋3 列）；每列一條噴嘴測試圖形（一吋高），"
+    "右邊圈選 OK／NG；Ink name 欄只寫墨水名稱",
+    _DECAP_INCH_FORM + (
+        Check("Ink name 欄的手寫字只有一行（只寫墨水名稱）",
+              lambda f: _none_if(f["ink_name_lines"], lambda: f["ink_name_lines"] == "one"), 2, must=True),
+    ),
+    ("標題是 One Inch Decap Time、右下角的文件編號是 01180510",
+     "哪 4 張是同一組：表頭上方手寫的機型、Temperature／Humidity、Testing Date，"
+     "以及左欄的 Testing Time 接不接得起來（BASELINE…5 MIN → …15 MIN → 20…60 MIN → 120 MIN）",
+     "機型寫錯的頁（第一個案例有一張寫 X1、噴印與參數卻是 U2SmartONE 的）：看噴印的寬度與 Fire Parameter",
+     "每一列圈選的 OK／NG（Testing Time 與 Recovery 都有）；掃描時右緣被切掉、看不到 NG 那一側時要說明",
+     "最後一張表格下面另外加印、手寫標註的列（1h、10min…；標 re 的不看）"),
+    "和 One Inch Resolution 的表單很像：見上一節。半吋的 Decap Time 表單（標題沒有 One Inch、一張 9 列）"
+    "在一吋的類型會標「?」——先確認測試類型。Ink name 欄寫了好幾行的可能是 Shelf life（一吋的還沒有收到過紙本）。",
+    "「Decap Time｜結果總表」＋一個溫度一頁（每個 Testing Time 一列：各機型的前段噴印、Conclusion 與 Recovery）；"
+    "結論表的 Decap Time 列",
+    "anser-report strips --lines → 整理每一組是哪 4 張 → 放大讀表頭與每列的 OK／NG",
+)
+# 一吋的 Shelf life 還沒有收到過紙本。Shelf life 測的就是 Decap（使用者 2026-12-10），半吋的用同一張 Decap 表單、
+# Ink name 欄多寫卡匣與老化時間——一吋的先比照這個推定，才分得出「這不是一般的 Decap」；判成這一項之後，
+# 測試類型的定義（``Item.pending``）會讓工作流停下來，先看紙本、問使用者。
+SHELF_INCH = TestItem(
+    "shelf_life", "Shelf Life（一吋；還沒有收到過紙本）",
+    "推定：和 One Inch Decap Time 同一張表單，Ink name 欄另外寫著卡匣編號與老化時間（好幾行）——還沒有收到過紙本",
+    _DECAP_INCH_FORM + (
+        Check("Ink name 欄的手寫字有好幾行（墨水名稱以外還寫了別的）",
+              lambda f: _none_if(f["ink_name_lines"], lambda: f["ink_name_lines"] == "many"), 2, must=True),
+    ),
+    ("Ink name 欄寫了什麼：是不是卡匣編號與老化時間",
+     "一吋的 Shelf life 還沒有定義讀數的寫法與版面：先請使用者說明怎麼比較與呈現"),
+    "和 One Inch Decap Time 用同一張表單：Ink name 欄只寫墨水名稱的是 Decap。",
+    "還沒有定義（收到第一份紙本、使用者說明後才補上）",
+    "先停下來：把紙本給使用者看，確認是不是 Shelf life、怎麼比較與呈現",
+)
 # 水性墨匣的乾燥時間（Dry Time；使用者 2026-12-11 的說明）。第一個案例 DP-3K-2 的 4 頁：牛皮紙 1 張（4 個圖形）、
 # 銅板紙 3 張（5、6、4 個圖形）；3 秒、5 秒擦拭的被抹開，10 秒以上的沒有明顯抹開；每張都有倒著印的或正的混在一起。
 WIPE_MAX = 8                # 一張紙上的擦拭圖形不超過這麼多個（第一個案例 4–6 個）
@@ -611,7 +701,9 @@ def tests_for(test_type: Any = None) -> tuple[TestItem, ...]:
     if test_type is None:
         return TESTS
     large = test_type.criteria.cp_text == "large"            # 一吋：連續噴印的取樣紙是大字的
-    table = tuple(CP_LARGE if large and test.key == "cp" else test
+    # 一吋：OD、Decap 的表單不同（Shelf life 用的也是 Decap 的表單）
+    inch = {"od": OD_INCH, "decap": DECAP_INCH, "shelf_life": SHELF_INCH} if test_type.criteria.inch_forms else {}
+    table = tuple(CP_LARGE if large and test.key == "cp" else inch.get(test.key, test)
                   for test in TESTS if test.key in test_type.keys or test.key in COMPATIBLE)
     if "dry" in test_type.keys:                              # 水性：乾燥時間（排在 Working Frequency 後面）
         at = next((i + 1 for i, test in enumerate(table) if test.key == "wf"), len(table))
@@ -742,8 +834,9 @@ def rules_markdown() -> str:
         f"適用的測試類型：**{'、'.join(DEFINED)}**（各類型的測試項目、判斷標準與報告內容見 `docs/testtypes.md`）。"
         "每個類型只用它有的測試項目的條件（水性不測 Substrate）。",
         "",
-        "這張表是用溶劑半吋墨匣測試的紙本建立的；一吋墨匣的連續噴印（大字）用它自己的條件（倒數第二節，"
-        "用第一個大字案例的 24 頁建立）；水性墨匣的乾燥時間（Dry Time）是最後一節（用第一個案例 DP-3K-2 的 4 頁建立）。",
+        "這張表是用溶劑半吋墨匣測試的紙本建立的；一吋墨匣的連續噴印（大字）、Resolution 與 Decap Time 用它們自己的條件"
+        "（後面「一吋墨匣的類型」的四節，用第一個案例 DP-3K-2 的紙本建立：大字 24 頁、One Inch Resolution 3 頁、"
+        "One Inch Decap Time 24 頁；一吋的 Shelf Life 還沒有收到過紙本，條件是比照半吋推定的）；水性墨匣的乾燥時間（Dry Time）是最後一節（用第一個案例 DP-3K-2 的 4 頁建立）。",
         "",
         "## 怎麼判定",
         "",
@@ -759,8 +852,8 @@ def rules_markdown() -> str:
         "",
         "| 紙本 | 再看 | 測試項目 |",
         "|---|---|---|",
-        "| 印好的表單（有表格線、ANSER 商標） | 標題 Resolution | Resolution／Optical Density |",
-        "| | 標題 Decap Time，Ink name 欄只寫墨水名稱 | Decap Time |",
+        "| 印好的表單（有表格線、ANSER 商標） | 標題 Resolution（一吋的類型：One Inch Resolution） | Resolution／Optical Density |",
+        "| | 標題 Decap Time（一吋的類型：One Inch Decap Time），Ink name 欄只寫墨水名稱 | Decap Time |",
         "| | 標題 Decap Time，Ink name 欄另外寫著 shelf life N／老化時間 | Shelf Life |",
         "| | 標題 Substrate（直式、沒有噴印） | Substrate |",
         "| 空白紙（沒有表格） | 圖文噴印（ABC＋QR code＋條碼） | Working Frequency |",
@@ -771,9 +864,10 @@ def rules_markdown() -> str:
         "| 以上都不是 | — | 標「?」：可能是新的測試項目，先問使用者 |",
         "",
     ]
-    for test in TESTS + (CP_LARGE, DRY):
+    for test in TESTS + (CP_LARGE, OD_INCH, DECAP_INCH, SHELF_INCH, DRY):
         if test is CP_LARGE:
-            lines += ["一吋墨匣的類型（溶劑一吋、水性一吋）用下面這一節取代上面的 Continuous Printing：", ""]
+            lines += ["一吋墨匣的類型（溶劑一吋、水性一吋）用下面四節取代上面的 Continuous Printing、"
+                      "Resolution／Optical Density、Decap Time 與 Shelf Life：", ""]
         if test is DRY:
             lines += ["水性墨匣的類型（水性半吋、水性一吋）不測 Substrate，改測乾燥時間：", ""]
         lines += [f"## {test.name}（`{test.key}`）", "", f"**紙本**：{test.paper}", "", "**工具自動量的條件**", ""]

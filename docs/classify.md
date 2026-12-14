@@ -4,7 +4,7 @@
 
 適用的測試類型：**溶劑半吋墨匣測試、溶劑一吋墨匣測試、水性半吋墨匣測試、水性一吋墨匣測試**（各類型的測試項目、判斷標準與報告內容見 `docs/testtypes.md`）。每個類型只用它有的測試項目的條件（水性不測 Substrate）。
 
-這張表是用溶劑半吋墨匣測試的紙本建立的；一吋墨匣的連續噴印（大字）用它自己的條件（倒數第二節，用第一個大字案例的 24 頁建立）；水性墨匣的乾燥時間（Dry Time）是最後一節（用第一個案例 DP-3K-2 的 4 頁建立）。
+這張表是用溶劑半吋墨匣測試的紙本建立的；一吋墨匣的連續噴印（大字）、Resolution 與 Decap Time 用它們自己的條件（後面「一吋墨匣的類型」的四節，用第一個案例 DP-3K-2 的紙本建立：大字 24 頁、One Inch Resolution 3 頁、One Inch Decap Time 24 頁；一吋的 Shelf Life 還沒有收到過紙本，條件是比照半吋推定的）；水性墨匣的乾燥時間（Dry Time）是最後一節（用第一個案例 DP-3K-2 的 4 頁建立）。
 
 ## 怎麼判定
 
@@ -16,8 +16,8 @@
 
 | 紙本 | 再看 | 測試項目 |
 |---|---|---|
-| 印好的表單（有表格線、ANSER 商標） | 標題 Resolution | Resolution／Optical Density |
-| | 標題 Decap Time，Ink name 欄只寫墨水名稱 | Decap Time |
+| 印好的表單（有表格線、ANSER 商標） | 標題 Resolution（一吋的類型：One Inch Resolution） | Resolution／Optical Density |
+| | 標題 Decap Time（一吋的類型：One Inch Decap Time），Ink name 欄只寫墨水名稱 | Decap Time |
 | | 標題 Decap Time，Ink name 欄另外寫著 shelf life N／老化時間 | Shelf Life |
 | | 標題 Substrate（直式、沒有噴印） | Substrate |
 | 空白紙（沒有表格） | 圖文噴印（ABC＋QR code＋條碼） | Working Frequency |
@@ -34,6 +34,7 @@
 **工具自動量的條件**
 
 - 整頁是印好的表格（長的橫線 6 條以上、直線 2 條以上）（必要）
+- 標題不是「One Inch Resolution」（一吋墨匣的表單是另一張：先確認測試類型）（必要）
 - 標題印著「Resolution」（比重 4）
 - 印著「Test Conditions」（比重 1）
 - 印著「Test Pattern」（比重 1）
@@ -64,6 +65,7 @@
 **工具自動量的條件**
 
 - 整頁是印好的表格（長的橫線 6 條以上、直線 2 條以上）（必要）
+- 標題不是「One Inch Decap Time」（一吋墨匣的表單是另一張：先確認測試類型）（必要）
 - 標題印著「Decap Time」（比重 4）
 - 印著「Conclusion」（比重 1）
 - 印著「BASELINE」（比重 1）
@@ -95,6 +97,7 @@
 **工具自動量的條件**
 
 - 整頁是印好的表格（長的橫線 6 條以上、直線 2 條以上）（必要）
+- 標題不是「One Inch Decap Time」（一吋墨匣的表單是另一張：先確認測試類型）（必要）
 - 標題印著「Decap Time」（比重 4）
 - 印著「Conclusion」（比重 1）
 - 印著「BASELINE」（比重 1）
@@ -244,7 +247,7 @@
 
 **下一步**：—
 
-一吋墨匣的類型（溶劑一吋、水性一吋）用下面這一節取代上面的 Continuous Printing：
+一吋墨匣的類型（溶劑一吋、水性一吋）用下面四節取代上面的 Continuous Printing、Resolution／Optical Density、Decap Time 與 Shelf Life：
 
 ## Continuous Printing（連續噴印｜大字）（`cp`）
 
@@ -275,6 +278,91 @@
 **報告上的呈現**：「Continuous Printing｜<溫度>｜<速度>」一組一頁（6 個取樣，一欄 6 列）；結論表合併成 4 列
 
 **下一步**：anser-report split（分出各組）→ 放大讀表頭 → anser-report pick（依取樣規則挑圖；沒墨的用 --end）
+
+## Resolution／Optical Density（一吋）（`od`）
+
+**紙本**：橫式表單，標題 One Inch Resolution（文件編號 01180511）：Test Conditions 是 300 x 300，分 1st、Recovery 兩大列，每列一條完整的噴嘴測試圖形（一吋高），右邊手寫 C／M／Y／K 四個讀值；一個機型一張，表頭上方手寫機型——X1 用遮罩噴印的那一張另外寫著「Mask 75%」
+
+**工具自動量的條件**
+
+- 整頁是印好的表格（長的橫線 6 條以上、直線 2 條以上）（必要）
+- 標題印著「One Inch Resolution」（比重 4）
+- 印著「Test Conditions」（比重 1）
+- 印著「Test Pattern」（比重 1）
+- 左上角有 ANSER 商標（比重 1）
+- 紙張橫放（比重 1）
+- 噴嘴測試圖形 1–2 條（表單有 1st、Recovery 兩列）（比重 2）
+- 沒有圖文噴印、計數噴印（比重 1）
+- 橫線 6–10 條（兩大列的表單）（比重 1）
+
+**目視確認**（工具量不到）
+
+- 標題是 One Inch Resolution、右下角的文件編號是 01180511
+- 表頭上方手寫的機型（X1／U2S1＝U2SmartONE）與 Fire Parameter；有沒有寫「Mask 75%」（U2SmartONE 默認 Mask 75%，X1 有寫才有）
+- 右欄每一列手寫的 C／M／Y／K 四個讀值——掃描時右緣被切掉的位數不要猜
+
+**容易混淆**：和 One Inch Decap Time 的表單很像（都是橫式、一吋高的噴印）：看標題與欄位——Resolution 有「Test Conditions／Test Pattern／Optical Density」，Decap Time 有「Testing Time／Conclusion（OK / NG）」。半吋的 Resolution 表單（標題沒有 One Inch、8 列）在一吋的類型會標「?」——先確認測試類型。
+
+**報告上的呈現**：「Resolution｜Optical Density」一頁：一張紙本一組（機型｜1st／Recovery｜整條噴印｜C／M／Y／K｜最高值），Mask 75% 的另外標示；結論表的 Optical Density 分「300 x 300」與「300 x 300｜Mask 75%」兩列
+
+**下一步**：anser-report strips（整條）→ 放大讀表頭、機型、Mask 與 C／M／Y／K
+
+## Decap Time（一吋）（`decap`）
+
+**紙本**：橫式表單，標題 One Inch Decap Time（文件編號 01180510）：每個 Testing Time（BASELINE、1–120 MIN）後面跟著一列 Recovery，共 18 列、一張 5 列——一個機型、一個溫度一組 4 張（5＋5＋5＋3 列）；每列一條噴嘴測試圖形（一吋高），右邊圈選 OK／NG；Ink name 欄只寫墨水名稱
+
+**工具自動量的條件**
+
+- 整頁是印好的表格（長的橫線 6 條以上、直線 2 條以上）（必要）
+- 標題印著「One Inch Decap Time」（比重 4）
+- 印著「Ink name :」（比重 1）
+- 左上角有 ANSER 商標（比重 1）
+- 紙張橫放（比重 1）
+- 有噴嘴測試圖形（一張 5 列，一列一條）（比重 2）
+- 沒有圖文噴印、計數噴印（比重 1）
+- 橫線 7–12 條（一張 5 列的表單）（比重 1）
+- Ink name 欄的手寫字只有一行（只寫墨水名稱）（必要，比重 2）
+
+**目視確認**（工具量不到）
+
+- 標題是 One Inch Decap Time、右下角的文件編號是 01180510
+- 哪 4 張是同一組：表頭上方手寫的機型、Temperature／Humidity、Testing Date，以及左欄的 Testing Time 接不接得起來（BASELINE…5 MIN → …15 MIN → 20…60 MIN → 120 MIN）
+- 機型寫錯的頁（第一個案例有一張寫 X1、噴印與參數卻是 U2SmartONE 的）：看噴印的寬度與 Fire Parameter
+- 每一列圈選的 OK／NG（Testing Time 與 Recovery 都有）；掃描時右緣被切掉、看不到 NG 那一側時要說明
+- 最後一張表格下面另外加印、手寫標註的列（1h、10min…；標 re 的不看）
+
+**容易混淆**：和 One Inch Resolution 的表單很像：見上一節。半吋的 Decap Time 表單（標題沒有 One Inch、一張 9 列）在一吋的類型會標「?」——先確認測試類型。Ink name 欄寫了好幾行的可能是 Shelf life（一吋的還沒有收到過紙本）。
+
+**報告上的呈現**：「Decap Time｜結果總表」＋一個溫度一頁（每個 Testing Time 一列：各機型的前段噴印、Conclusion 與 Recovery）；結論表的 Decap Time 列
+
+**下一步**：anser-report strips --lines → 整理每一組是哪 4 張 → 放大讀表頭與每列的 OK／NG
+
+## Shelf Life（一吋；還沒有收到過紙本）（`shelf_life`）
+
+**紙本**：推定：和 One Inch Decap Time 同一張表單，Ink name 欄另外寫著卡匣編號與老化時間（好幾行）——還沒有收到過紙本
+
+**工具自動量的條件**
+
+- 整頁是印好的表格（長的橫線 6 條以上、直線 2 條以上）（必要）
+- 標題印著「One Inch Decap Time」（比重 4）
+- 印著「Ink name :」（比重 1）
+- 左上角有 ANSER 商標（比重 1）
+- 紙張橫放（比重 1）
+- 有噴嘴測試圖形（一張 5 列，一列一條）（比重 2）
+- 沒有圖文噴印、計數噴印（比重 1）
+- 橫線 7–12 條（一張 5 列的表單）（比重 1）
+- Ink name 欄的手寫字有好幾行（墨水名稱以外還寫了別的）（必要，比重 2）
+
+**目視確認**（工具量不到）
+
+- Ink name 欄寫了什麼：是不是卡匣編號與老化時間
+- 一吋的 Shelf life 還沒有定義讀數的寫法與版面：先請使用者說明怎麼比較與呈現
+
+**容易混淆**：和 One Inch Decap Time 用同一張表單：Ink name 欄只寫墨水名稱的是 Decap。
+
+**報告上的呈現**：還沒有定義（收到第一份紙本、使用者說明後才補上）
+
+**下一步**：先停下來：把紙本給使用者看，確認是不是 Shelf life、怎麼比較與呈現
 
 水性墨匣的類型（水性半吋、水性一吋）不測 Substrate，改測乾燥時間：
 

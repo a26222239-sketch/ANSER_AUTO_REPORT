@@ -35,13 +35,15 @@ from . import testtypes, textmetrics
 from .classify import page_ranges
 from .counts import END_MARK
 from .job import JobError
-from .readings import TEST_KEYS
+from .readings import TEST_KEYS, UNREAD
 
 # 判斷標準的數值（Testing Time、達標的等級、幾分算附著、濕度、擦拭前後的差距、兄弟機種…）在測試類型的 criteria；
 # 邏輯版本在測試類型的 logic。這裡只留排版用的常數。
 PANEL_X, PANEL_W = "20.25cm", "11.01cm"
 PENDING = "待確認"
 SUMMARY_ROWS = 13           # 結論表一頁最多放幾列
+OVERVIEW_FIRST = 12         # 測試總覽第一頁（表頭資訊下面）最多放幾列；超過才依測試項目分頁
+OVERVIEW_NEXT = 15          # 測試總覽之後的頁最多放幾列
 IMAGE_SIZES = {"decap_front": ["3.9cm", "1.18cm"], "od_full": ["14.4cm", "1.35cm"],
                "wf_full": ["7.1cm", "1.0cm"], "count": ["5.4cm", "2.7cm"]}
 
@@ -81,8 +83,11 @@ def speed(paper: str) -> str:
 
 def decap_time(result: list[str], times: Sequence[str]) -> str:
     """Decap Time＝這個測試判定為 OK 的最高時間（使用者 2026-12-09 的定義）。``times``＝表單上的 Testing Time。"""
-    ok = [times[i] for i, r in enumerate(result) if r == "OK"]
-    return ok[-1] if ok else "—"
+    ok = [i for i, r in enumerate(result) if r == "OK"]
+    last = ok[-1] if ok else -1
+    if UNREAD in result[last + 1:]:         # 更長的時間有讀不到的結果（可能是 OK）：Decap Time 定不下來
+        return PENDING
+    return times[last] if ok else "—"
 
 
 def two_lines(text: str) -> str | list[str]:
@@ -587,14 +592,20 @@ class Composer:
 
     # ---------------------------------------------------------- 結論數值（核對與紀錄用）
     def dates(self) -> list[str]:
-        days = [self.od["date"]] if self.od and self.od["date"] else []
+        days = self.od_dates()
         days += [self.sub["date"]] if self.sub and self.sub["date"] else []
-        days += [cond["date"] for cond in self.decap if cond["date"]]
+        days += self.decap_dates()
         days += [test["date"] for test in (self.wf or {}).get("tests", []) if test.get("date")]
         days += [test["date"] for test in self.dry if test.get("date")]
         days += [test["date"] for test in self.cp if test["date"]]
         days += [test["date"] for test in (self.shelf or {}).get("tests", [])]
         return days
+
+    def od_dates(self) -> list[str]:
+        return [self.od["date"]] if self.od and self.od["date"] else []
+
+    def decap_dates(self) -> list[str]:
+        return [cond["date"] for cond in self.decap if cond["date"]]
 
     def date_range(self) -> str | None:
         days = self.dates()
@@ -608,9 +619,7 @@ class Composer:
         out: dict[str, str] = {}
         if self.date_range():
             out["Testing Date"] = self.date_range()
-        if self.od:
-            for label, names in self.od_groups():
-                out[f"Optical Density｜{label}"] = self.od_value(names)
+        out.update(self.od_conclusions())
         for cond in self.decap:
             for model in self.models:
                 out[f"Decap Time｜{cond['label']}｜{model}"] = self.dt(cond["tests"][model]["result"])
@@ -637,6 +646,11 @@ class Composer:
             out["Shelf Life"] = self.shelf_life()
         return out
 
+    def od_conclusions(self) -> dict[str, str]:
+        if not self.od:
+            return {}
+        return {f"Optical Density｜{label}": self.od_value(names) for label, names in self.od_groups()}
+
     # ---------------------------------------------------------- 封面
     def cover(self) -> dict[str, Any]:
         first = [f"Cartridge {self.cartridge}" if self.cartridge else None,
@@ -657,17 +671,17 @@ class Composer:
         ]
         groups: list[list[list[Any]]] = []
         if self.od:
-            od_groups = self.od_groups()
+            od_rows = self.od_summary()
             groups.append([
-                ([{"text": "Optical Density", "rowspan": len(od_groups)}] if i == 0 else [])
-                + [{"text": label, "tone": "sub"}] + self.values({self.od["model"]: self.od_value(names)})
-                for i, (label, names) in enumerate(od_groups)])
+                ([{"text": "Optical Density", "rowspan": len(od_rows)}] if i == 0 else [])
+                + [{"text": label, "tone": "sub"}] + self.values(values)
+                for i, (label, values) in enumerate(od_rows)])
         if self.decap:
             rows = []
             for i, cond in enumerate(self.decap):
                 row = [{"text": "Decap Time", "rowspan": len(self.decap)}] if i == 0 else []
-                row.append({"text": f"{cond['label']} {cond['temp']}／{cond['hum']}", "tone": "sub"})
-                rows.append(row + self.values({m: self.dt(cond["tests"][m]["result"]) for m in self.models}))
+                row.append(self.decap_label(cond))
+                rows.append(row + self.values(self.decap_values(cond)))
             groups.append(rows)
         if self.wf:
             wf_rows = self.wf_summary()
@@ -726,6 +740,18 @@ class Composer:
         _require(first and groups and sum(len(g) for g in groups) <= SUMMARY_ROWS,
                  f"結論表有 {body} 列，兩頁也放不下：先向使用者提案怎麼排")
         return [page("結論 (1/2)", first), page("結論 (2/2)", groups)]
+
+    def od_summary(self) -> list[tuple[str, dict[str, Any]]]:
+        """結論表 Optical Density 的列：``[(條件, {機型: 數值})]``。"""
+        return [(label, {self.od["model"]: self.od_value(names)}) for label, names in self.od_groups()]
+
+    def decap_label(self, cond: dict[str, Any]) -> dict[str, Any]:
+        """結論表 Decap Time 這一列的條件格。"""
+        return {"text": f"{cond['label']} {cond['temp']}／{cond['hum']}", "tone": "sub"}
+
+    def decap_values(self, cond: dict[str, Any]) -> dict[str, Any]:
+        """結論表 Decap Time 這一列各機型的數值。"""
+        return {m: self.dt(cond["tests"][m]["result"]) for m in self.models}
 
     # ---------------------------------------------------------- Resolution｜Optical Density
     def od_slides(self) -> list[dict[str, Any]]:
@@ -1152,22 +1178,9 @@ class Composer:
         header = ["測試項目", "條件", "機型", "Fire Parameter", "Temperature", "Humidity", "Testing Date", "掃描頁"]
         groups: list[list[list[Any]]] = []
         if self.od:
-            od = self.od
-            groups.append([["Resolution／Optical Density", "—", od["model"], self.fire[od["model"]], od["temp"] or none,
-                            od["hum"] or none, od["date"] or none, str(od["page"])]])
+            groups.append(self.overview_od())
         if self.decap:
-            rows = []
-            for cond in self.decap:
-                for n, model in enumerate(self.models):
-                    first = [{"text": "Decap Time", "rowspan": len(self.models)},
-                             {"text": f"{cond['label']}", "rowspan": len(self.models)}] if n == 0 else []
-                    # 補充噴印另外掃的頁，併在所屬機型的掃描頁後面
-                    pages = [cond["tests"][model]["page"]] + sorted(
-                        {item["page"] for item in cond["extra"] if item["model"] == model}
-                        - {cond["tests"][model]["page"]})
-                    rows.append(first + [model, self.fire[model], cond["temp"], cond["hum"], cond["date"],
-                                         "、".join(str(p) for p in pages)])
-            groups.append(rows)
+            groups.append(self.overview_decap())
         if self.wf:
             tests = self.wf["tests"]
             # 條件欄：頻率範圍（一吋速度噴印、同一個機型好幾張時的編號寫在前後）；每一張都一樣時合併成一格
@@ -1195,8 +1208,7 @@ class Composer:
                             + [paper, model, "／".join(fires), none, none, short_dates(days) if days else none,
                                page_ranges(sorted(test["page"] for test in tests))])
             groups.append(rows)
-        cols = {"col_widths": self.model_widths([6.7, 3.6, 2.7, 4.7, 3.2, 2.5, 3.3, 2.5]), "font_size": 12,
-                "row_height": "0.84cm"}
+        cols = self.overview_cols()
         docs = [(name, doc) for name, doc in (("Resolution", (self.od or {}).get("doc")),
                                               ("Decap Time", (self.r.get("decap") or {}).get("doc")),
                                               ("Substrate", (self.sub or {}).get("doc"))) if doc]
@@ -1217,13 +1229,37 @@ class Composer:
                        "hrules": hrules}}]]
         if not groups:                    # 前面幾個項目都沒有做：第一頁只留表頭資訊，不放空的表格
             pages = [[ink_table]]
-        if self.cp:                       # 一個噴印條件一列；紙本沒有寫的（日期）寫「—」
-            cp_rows = [
-                ([{"text": "Continuous Printing", "rowspan": len(self.cp)}] if n == 0 else [])
-                + ["｜".join(part for part in (speed(test["rate"]), self.cp_tag(test)) if part), test["model"],
-                   self.cp_fire(test), test["temp"], test["hum"] or none,
-                   test["date"] or none, page_ranges(test["pages"])]
-                for n, test in enumerate(self.cp)]
+        cp_rows = [                       # 一個噴印條件一列；紙本沒有寫的（日期）寫「—」
+            ([{"text": "Continuous Printing", "rowspan": len(self.cp)}] if n == 0 else [])
+            + ["｜".join(part for part in (speed(test["rate"]), self.cp_tag(test)) if part), test["model"],
+               self.cp_fire(test), test["temp"], test["hum"] or none,
+               test["date"] or none, page_ranges(test["pages"])]
+            for n, test in enumerate(self.cp)]
+        cp_placed = False
+        if sum(len(group) for group in groups) > OVERVIEW_FIRST:
+            # 第一頁放不下（表頭資訊下面最多 OVERVIEW_FIRST 列）：依測試項目分頁，一個項目不拆開；
+            # 連續噴印放得進最後一頁就接在後面，不另外多一頁
+            chunks: list[list[list[list[Any]]]] = [[]]
+            for group in groups:
+                limit = OVERVIEW_FIRST if len(chunks) == 1 else OVERVIEW_NEXT
+                _require(len(group) <= OVERVIEW_NEXT, f"測試總覽：一個測試項目有 {len(group)} 列，一頁放不下：先向使用者提案怎麼排")
+                if chunks[-1] and sum(len(g) for g in chunks[-1]) + len(group) > limit:
+                    chunks.append([])
+                chunks[-1].append(group)
+            if cp_rows and len(chunks) > 1 and sum(len(g) for g in chunks[-1]) + len(cp_rows) <= OVERVIEW_NEXT:
+                chunks[-1].append(cp_rows)
+                cp_placed = True
+            pages = []
+            for n, chunk in enumerate(chunks):
+                marks, at = [], 1
+                for group in chunk[:-1]:
+                    at += len(group)
+                    marks.append(at)
+                box = ["2.05cm", "5.85cm", "29.2cm", "11.6cm"] if n == 0 else ["2.05cm", "3.9cm", "29.2cm", "13.6cm"]
+                table = {"box": box, "table": {"rows": [header] + [row for group in chunk for row in group], **cols,
+                                               "vrules": [2], "hrules": marks}}
+                pages.append([ink_table, table] if n == 0 else [table])
+        if self.cp and not cp_placed:
             if not groups and len(cp_rows) <= 12:      # 只做了連續噴印：和表頭資訊放在同一頁
                 pages[0].append({"box": ["2.05cm", "5.85cm", "29.2cm", "11.6cm"],
                                  "table": {"rows": [header] + cp_rows, **cols, "vrules": [2]}})
@@ -1249,6 +1285,30 @@ class Composer:
         return [{"type": "表格頁",
                  "fields": {"標題": "測試總覽" if total == 1 else f"測試總覽 ({n}/{total})"}, "extras": extras}
                 for n, extras in enumerate(pages, start=1)]
+
+    def overview_cols(self) -> dict[str, Any]:
+        """測試總覽表格的欄寬、字級與列高。"""
+        return {"col_widths": self.model_widths([6.7, 3.6, 2.7, 4.7, 3.2, 2.5, 3.3, 2.5]), "font_size": 12,
+                "row_height": "0.84cm"}
+
+    def overview_od(self) -> list[list[Any]]:
+        od, none = self.od, self.none
+        return [["Resolution／Optical Density", "—", od["model"], self.fire[od["model"]], od["temp"] or none,
+                 od["hum"] or none, od["date"] or none, str(od["page"])]]
+
+    def overview_decap(self) -> list[list[Any]]:
+        rows = []
+        for cond in self.decap:
+            for n, model in enumerate(self.models):
+                first = [{"text": "Decap Time", "rowspan": len(self.models)},
+                         {"text": f"{cond['label']}", "rowspan": len(self.models)}] if n == 0 else []
+                # 補充噴印另外掃的頁，併在所屬機型的掃描頁後面
+                pages = [cond["tests"][model]["page"]] + sorted(
+                    {item["page"] for item in cond["extra"] if item["model"] == model}
+                    - {cond["tests"][model]["page"]})
+                rows.append(first + [model, self.fire[model], cond["temp"], cond["hum"], cond["date"],
+                                     "、".join(str(p) for p in pages)])
+        return rows
 
     # ---------------------------------------------------------- 整份
     def spec(self) -> dict[str, Any]:
@@ -1285,9 +1345,321 @@ class LargeTextComposer(Composer):
     """
 
     COUNT_LARGE = ["9.8cm", "1.84cm"]         # 大字圖形的固定尺寸（第一個案例 71 個圖形的長寬比中位數 5.33）
+    # 一吋的噴嘴測試圖形（One Inch Resolution／One Inch Decap Time 的表單）。第一個案例 X1 的圖形比 U2SmartONE 窄一半
+    # （整條的長寬比 4.4 與 8.3、前段 1.3 與 2.5）：拉成一樣大會明顯變形（build 會警告），所以等比例放進同一個方框——
+    # 高度都一樣，同一個機型的圖形一樣大，不同機型的寬度照原本的比例〔提案第 103 項〕。方框的比例＝比較寬的 U2SmartONE。
+    OD_INCH_FULL = ["11.2cm", "1.35cm"]
+    DECAP_INCH_FRONT = ["2.8cm", "1.12cm"]
+    OD_INCH_SHEETS = 3                        # OD 一頁放幾張紙本（一張 2 列：1st、Recovery）
 
     def image_sizes(self) -> dict[str, list[str]]:
-        return {**IMAGE_SIZES, "count_large": self.COUNT_LARGE, "wf_inch": WF_INCH_SIZE, **self.dry_sizes()}
+        sizes = {**IMAGE_SIZES, "count_large": self.COUNT_LARGE, "wf_inch": WF_INCH_SIZE, **self.dry_sizes()}
+        if self.od:                           # 有做的報告才多這個尺寸（沒有做的報告規格不變）
+            sizes["od_inch_full"] = self.OD_INCH_FULL
+        if self.decap:
+            sizes["decap_inch_front"] = self.DECAP_INCH_FRONT
+        return sizes
+
+    # ------------------------------------------------------ OD（One Inch Resolution：一個機型一張）
+    def sheet_fire(self, model: str, own: str | None) -> str:
+        """這一張（這一組）紙本自己寫的參數；沒寫的用這一份報告這個機型的。"""
+        return fire_text(model, own, self.c.comma_params) if own else self.fire[model]
+
+    def od_mask(self, sheet: dict[str, Any]) -> str | None:
+        """這一張用的遮罩（使用者 2026-12-14：U2SmartONE 默認 Mask 75%，X1 紙本有寫才有）。"""
+        if sheet["mask"]:
+            return sheet["mask"]
+        return self.c.od_mask if sheet["model"] in self.c.od_mask_default else None
+
+    def od_mask_text(self, sheet: dict[str, Any]) -> str | None:
+        """報告上的寫法：紙本沒寫、是機型默認的，標「默認」。"""
+        mask = self.od_mask(sheet)
+        return f"{mask}（默認）" if mask and not sheet["mask"] else mask
+
+    @staticmethod
+    def od_base(condition: str) -> str:
+        return condition.split(" (")[0].strip()
+
+    def od_sheet_groups(self, sheet: dict[str, Any]) -> list[tuple[str, list[dict[str, Any]]]]:
+        """一張紙本裡，一種解析度一組列。"""
+        groups: dict[str, list[dict[str, Any]]] = {}
+        for row in sheet["rows"]:
+            groups.setdefault(self.od_base(row["condition"]), []).append(row)
+        return list(groups.items())
+
+    @staticmethod
+    def od_best(rows: list[dict[str, Any]]) -> str:
+        """OD 值＝這一組所有讀值的最高值（不分 1st／Recovery）。有讀不到的位數（寫「?」）時，
+        那一位最高是 9——讀得到的最高值已經不低於它，最高值才確定；否則寫「待確認」。"""
+        values = [v for row in rows for v in row["values"]]
+        whole = [v for v in values if UNREAD not in v]
+        best = max(whole, key=float) if whole else None
+        if best is not None and all(float(v.replace(UNREAD, "9")) <= float(best) for v in values if UNREAD in v):
+            return best
+        return PENDING
+
+    def od_label(self, sheet: dict[str, Any], base: str) -> str:
+        mask = self.od_mask(sheet)
+        return f"{base}｜{mask}" if mask else base
+
+    def od_summary(self) -> list[tuple[str, dict[str, Any]]]:
+        """結論表：一種「解析度（＋遮罩）」一列，各機型一格（沒有遮罩的排前面）。"""
+        rows: dict[str, dict[str, Any]] = {}
+        for sheet in sorted(self.od["sheets"], key=lambda sh: bool(self.od_mask(sh))):
+            for base, group in self.od_sheet_groups(sheet):
+                found = rows.setdefault(self.od_label(sheet, base), {})
+                _require(sheet["model"] not in found,
+                         f"OD：{sheet['model']} 的「{self.od_label(sheet, base)}」有兩張紙本：取哪一張、怎麼呈現先問使用者")
+                best = self.od_best(group)
+                found[sheet["model"]] = {"text": PENDING, "tone": "muted"} if best == PENDING else best
+        return list(rows.items())
+
+    def od_conclusions(self) -> dict[str, str]:
+        if not self.od:
+            return {}
+        return {f"Optical Density｜{label}｜{model}": value["text"] if isinstance(value, dict) else value
+                for label, values in self.od_summary() for model, value in values.items()}
+
+    def od_dates(self) -> list[str]:
+        return [sheet["date"] for sheet in (self.od or {}).get("sheets", []) if sheet["date"]]
+
+    def od_slides(self) -> list[dict[str, Any]]:
+        if not self.od:
+            return []
+        sheets, per = self.od["sheets"], self.OD_INCH_SHEETS
+        chunks = [sheets[i:i + per] for i in range(0, len(sheets), per)]
+        notes = any(sheet.get("note") for sheet in sheets)
+        names = ["Ink name", "Cartridge", "Ink batch", "機型", "遮罩", "Fire Parameter", "Testing Date", "Temperature",
+                 "Humidity"] + (["手寫標註"] if notes else [])
+        widths = [2.2, 3.1, 2.45, 2.9, 4.05, 3.6, 2.85, 2.9, 2.15] + ([2.8] if notes else [])   # 內容最寬的字＋邊距
+        widths = [round(w * 29.2 / sum(widths), 2) for w in widths]
+        slides = []
+        for n, chunk in enumerate(chunks, start=1):
+            info: list[Any] = [names]
+            for i, sheet in enumerate(chunk):
+                common = [{"text": value, "rowspan": len(chunk)} if value else {**self.none, "rowspan": len(chunk)}
+                          for value in (self.ink, self.cartridge, self.batch)] if i == 0 else []
+                info.append(common + [sheet["model"], self.od_mask_text(sheet) or self.none,
+                                      self.sheet_fire(sheet["model"], sheet.get("fire")), sheet["date"] or self.none,
+                                      sheet["temp"] or self.none, sheet["hum"] or self.none]
+                            + ([sheet.get("note") or self.none] if notes else []))
+            rows: list[Any] = [
+                [{"text": "機型", "rowspan": 2}, {"text": "Test Conditions", "colspan": 2, "rowspan": 2},
+                 {"text": "Test Pattern", "rowspan": 2}, {"text": "Optical Density", "colspan": 5}],
+                ["C", "M", "Y", "K", "最高值"],
+            ]
+            hrules, at = [], 2
+            for sheet in chunk:
+                mask = self.od_mask_text(sheet)
+                first = True
+                for base, group in self.od_sheet_groups(sheet):
+                    best = self.od_best(group)
+                    for k, item in enumerate(group):
+                        row: list[Any] = []
+                        if first:
+                            row.append({"text": sheet["model"], "rowspan": len(sheet["rows"])})
+                            first = False
+                        if k == 0:
+                            row.append({"text": [base, {"text": mask, "font_size": 11}] if mask else base,
+                                        "rowspan": len(group)})
+                        row.append(item["run"])
+                        row.append({"page": sheet["page"], "strip": item["strip"], "part": "full", "size": "od_inch_full",
+                                    "fit": "contain", "align": "left"})
+                        row += [{"text": v, "bold": True} if v == best else v for v in item["values"]]
+                        if k == 0:
+                            row.append({"text": PENDING, "tone": "muted", "rowspan": len(group)} if best == PENDING
+                                       else {"text": best, "tone": "key", "font_size": 17, "rowspan": len(group)})
+                        rows.append(row)
+                at += len(sheet["rows"])
+                hrules.append(at)
+            top = 3.95 + 0.7 * (len(chunk) + 1) + 0.35
+            title = "Resolution｜Optical Density" + (f" ({n}/{len(chunks)})" if len(chunks) > 1 else "")
+            slides.append({"type": "表格頁", "fields": {"標題": title}, "extras": [
+                {"box": ["2.05cm", "3.95cm", "29.2cm", f"{0.7 * (len(chunk) + 1) + 0.1:.2f}cm"],
+                 "table": {"rows": info, "col_widths": widths, "font_size": 11, "header_font_size": 11,
+                           "header_height": "0.7cm", "row_height": "0.7cm", "first_col": False, "vrules": [3]}},
+                {"box": ["2.05cm", f"{top:.2f}cm", "29.2cm", "10.7cm"],
+                 "table": {"rows": rows, "header": 2, "col_widths": [3.45, 4.05, 2.45, 11.4, 1.38, 1.38, 1.38, 1.38, 2.33],
+                           "font_size": 13, "header_height": "0.65cm", "row_height": "1.55cm", "vrules": [4, 8],
+                           "hrules": hrules[:-1]}},
+            ]})
+        return slides
+
+    # ------------------------------------------------------ Decap（One Inch Decap Time：每個 Testing Time 後面一列 Recovery）
+    def decap_common(self, cond: dict[str, Any], field: str) -> str | None:
+        """各機型這個欄位（temp、hum）都一樣時回傳它，不一樣（各組在不同天測、溫濕度略有不同）回傳 None。"""
+        values = {cond["tests"][model][field] for model in self.models}
+        return values.pop() if len(values) == 1 else None
+
+    def decap_name(self, cond: dict[str, Any]) -> str:
+        """「高溫 35°C」；各機型的溫度不一樣時只寫「室溫」。"""
+        temp = self.decap_common(cond, "temp")
+        return f"{cond['label']} {temp}" if temp else cond["label"]
+
+    @staticmethod
+    def decap_env(test: dict[str, Any]) -> str:
+        return "／".join(part for part in (test["temp"], test["hum"]) if part)
+
+    def decap_label(self, cond: dict[str, Any]) -> dict[str, Any]:
+        temp, hum = self.decap_common(cond, "temp"), self.decap_common(cond, "hum")
+        same = temp and (hum or all(cond["tests"][m]["hum"] is None for m in self.models))
+        text = f"{cond['label']} {'／'.join(part for part in (temp, hum) if part)}" if same else cond["label"]
+        return {"text": text, "tone": "sub"}
+
+    def decap_values(self, cond: dict[str, Any]) -> dict[str, Any]:
+        """各機型的 Decap Time；各機型的溫濕度不一樣時，第二行小字寫這個機型的溫濕度。"""
+        same = self.decap_label(cond)["text"] != cond["label"]
+        out: dict[str, Any] = {}
+        for model in self.models:
+            test = cond["tests"][model]
+            time = self.dt(test["result"])
+            tone = "muted" if time == PENDING else "key"
+            if same:
+                out[model] = {"text": time, "tone": tone, "font_size": 17}
+            else:
+                out[model] = {"text": [{"text": time, "tone": tone, "font_size": 14},
+                                       {"text": self.decap_env(test), "font_size": 11, "bold": False, "tone": "muted"}]}
+        return out
+
+    def decap_dates(self) -> list[str]:
+        return [day for cond in self.decap for test in cond["tests"].values() for day in test["dates"]]
+
+    def decap_strip(self, test: dict[str, Any], row: int) -> dict[str, Any]:
+        """表單第幾列（0 起算：BASELINE、Recovery、1 MIN、Recovery…）的噴印：一張紙本 ``decap_sheet_rows`` 列。"""
+        per = self.c.decap_sheet_rows
+        return {"page": test["pages"][row // per], "strip": row % per + 1, "part": "front", "size": "decap_inch_front",
+                "fit": "contain"}
+
+    @staticmethod
+    def decap_cell(result: str) -> Any:
+        return {"text": PENDING, "tone": "muted", "font_size": 10} if result == UNREAD else result
+
+    def decap_slides(self) -> list[dict[str, Any]]:
+        if not self.decap:
+            return []
+        self._two_models("Decap Time ")
+        _require(self.c.decap_recovery and self.c.decap_sheet_rows,
+                 f"{self.t.name}的 Decap 表單沒有定義 Recovery 列與一張幾列：先問使用者")
+        models, n, times = self.models, len(self.decap), self.c.decap_times
+        # ---- 結果總表：照表單的列（每個 Testing Time 後面一列 Recovery）----
+        head1: list[Any] = [{"text": "Testing Time", "rowspan": 2}]
+        head2: list[Any] = []
+        for cond in self.decap:
+            env = self.decap_label(cond)["text"]
+            head1.append({"text": env, "colspan": 2})
+            head2 += models
+        matrix = [head1, head2]
+        for t, time in enumerate(times):
+            matrix.append([time] + [self.decap_cell(cond["tests"][m]["result"][t]) for cond in self.decap for m in models])
+            matrix.append([{"text": "Recovery", "tone": "sub", "bold": False}]
+                          + [self.decap_cell(cond["tests"][m]["recovery"][t]) for cond in self.decap for m in models])
+        summary = [[{"text": "條件", "rowspan": 2}, {"text": "Decap Time", "colspan": 2}], models]
+        for cond in self.decap:
+            summary.append([self.decap_name(cond)]
+                           + [key(self.dt(cond["tests"][m]["result"]), 15) for m in models])
+        slides = [{"type": "表格頁", "fields": {"標題": "Decap Time｜結果總表"}, "extras": [
+            {"box": ["2.05cm", "3.95cm", "20.0cm", "12.9cm"],
+             "table": {"rows": matrix, "header": 2, "col_widths": [2.7] + [round(17.3 / (2 * n), 2)] * (2 * n),
+                       "font_size": 11, "header_font_size": 10, "header_height": "0.68cm", "row_height": "0.64cm",
+                       "tones": {"OK": "ok", "NG": "ng"}, "vrules": [1 + 2 * i for i in range(n)],
+                       "hrules": [2 + 2 * i for i in range(1, len(times))]}},
+            {"box": ["22.5cm", "3.95cm", "8.75cm", "6cm"],
+             "table": {"rows": summary, "header": 2, "col_widths": [2.75, 3.0, 3.0], "font_size": 12,
+                       "header_font_size": 11, "row_height": "1.1cm", "vrules": [1, 2]}},
+        ]}]
+        # ---- 一個溫度一頁：每個 Testing Time 一列，各機型的噴印、Conclusion 與它後面的 Recovery ----
+        panel_x, panel_w = "23.4cm", 7.85
+        for cond in self.decap:
+            head1 = [{"text": "Testing Time", "rowspan": 2, "font_size": 9}]
+            head2 = []
+            for model in models:
+                fire = self.sheet_fire(model, cond["tests"][model].get("fire"))
+                head1.append({"text": f"{model}（{fire}）", "colspan": 4})
+                head2 += [{"text": "噴印（前段）｜Conclusion", "colspan": 2, "font_size": 9},
+                          {"text": "Recovery｜Conclusion", "colspan": 2, "font_size": 9}]
+            rows: list[Any] = [head1, head2]
+            for t, time in enumerate(times):
+                row: list[Any] = [time]
+                for model in models:
+                    test = cond["tests"][model]
+                    row += [self.decap_strip(test, 2 * t), self.decap_cell(test["result"][t]),
+                            self.decap_strip(test, 2 * t + 1), self.decap_cell(test["recovery"][t])]
+                rows.append(row)
+            info = [["Ink name", self.ink], ["Cartridge", self.cartridge], ["Ink batch", self.batch]]
+            info += [["Technician", self.tech]] if self.tech else []
+            extras = [
+                {"box": ["2.05cm", "3.9cm", "21.0cm", "13.8cm"],
+                 "table": {"rows": rows, "header": 2, "col_widths": [2.6] + [3.0, 1.6, 3.0, 1.6] * len(models),
+                           "font_size": 11, "header_font_size": 10, "header_height": "0.68cm", "row_height": "1.38cm",
+                           "tones": {"OK": "ok", "NG": "ng"}, "vrules": [1, 3, 5, 7]}},
+                {"box": [panel_x, "3.9cm", f"{panel_w}cm", "3cm"],
+                 "table": {"rows": info, "header": 0, "variant": "info", "col_widths": [2.6, panel_w - 2.6], "font_size": 11,
+                           "row_height": "0.66cm", "align": ["left", "left"]}},
+            ]
+            y = 3.9 + len(info) * 0.66 + 0.35
+            def per_model(make: Callable[[dict[str, Any]], Any]) -> list[Any]:
+                return [make(cond["tests"][model]) for model in models]
+            dates = per_model(lambda test: ([test["dates"][0]] + ["／" + day[5:] if day[:5] == test["dates"][0][:5] else day
+                                                                  for day in test["dates"][1:]]
+                                            if len(test["dates"]) > 1 else test["dates"][0] if test["dates"] else self.none))
+            env = [["", *({"text": model, "font_size": 9} for model in models)],
+                   ["Testing Date", *dates],
+                   ["Temperature", *per_model(lambda test: test["temp"])],
+                   ["Humidity", *per_model(lambda test: test["hum"] or self.none)],
+                   ["Decap Time", *per_model(lambda test: key(self.dt(test["result"]), 15))]]
+            side = round((panel_w - 2.65) / len(models), 2)
+            extras.append({"box": [panel_x, f"{y:.2f}cm", f"{panel_w}cm", "5.2cm"],
+                           "table": {"rows": env, "col_widths": [2.65] + [side] * len(models), "font_size": 10,
+                                     "header_font_size": 10, "header_height": "0.7cm", "row_height": "0.8cm",
+                                     "vrules": [1]}})
+            y += 0.7 + 4 * 0.8 + 0.5 + 0.35
+            if cond["extra"]:
+                # 表格下面另外加印的噴印（沒有標 re 的）：依直線判定，表頭寫「直線判定」和紙本的紀錄區分
+                ex_rows: list[Any] = [["機型／手寫標註", "補充噴印（前段）", "直線判定"]]
+                for item in cond["extra"]:
+                    ex_rows.append([{"text": [item["model"], {"text": item["label"], "bold": False}]},
+                                    {"page": item["page"], "strip": item["strip"], "part": "front",
+                                     "size": "decap_inch_front", "fit": "contain"}, item["verdict"]])
+                extras.append({"box": [panel_x, f"{y:.2f}cm", f"{panel_w}cm", "5cm"],
+                               "table": {"rows": ex_rows, "col_widths": [2.75, 3.2, 1.9], "font_size": 10,
+                                         "header_font_size": 9, "header_height": "0.7cm", "row_height": "1.38cm",
+                                         "tones": {"OK": "ok", "NG": "ng"}}})
+            slides.append({"type": "表格頁", "fields": {"標題": f"Decap Time｜{self.decap_name(cond)}"},
+                           "extras": extras})
+        return slides
+
+    # ------------------------------------------------------ 測試總覽（一吋的 OD、Decap：一張／一組一列）
+    def overview_cols(self) -> dict[str, Any]:
+        if not (self.od or self.decap):
+            return super().overview_cols()
+        # 一組 Decap 會跨兩天、X1 的參數有比較長的寫法：欄寬重新分配、字級小一號
+        return {"col_widths": self.model_widths([6.05, 4.8, 3.0, 4.25, 2.9, 2.15, 4.05, 2.0], 11), "font_size": 11,
+                "row_height": "0.84cm"}
+
+    def overview_od(self) -> list[list[Any]]:
+        sheets, none = self.od["sheets"], self.none
+        rows = []
+        for n, sheet in enumerate(sheets):
+            labels = "、".join(self.od_label(sheet, base) for base, _ in self.od_sheet_groups(sheet))
+            rows.append(([{"text": "Resolution／Optical Density", **({"rowspan": len(sheets)} if len(sheets) > 1 else {})}]
+                         if n == 0 else [])
+                        + [labels, sheet["model"], self.sheet_fire(sheet["model"], sheet.get("fire")),
+                           sheet["temp"] or none, sheet["hum"] or none, sheet["date"] or none, str(sheet["page"])])
+        return rows
+
+    def overview_decap(self) -> list[list[Any]]:
+        rows = []
+        total = len(self.decap) * len(self.models)
+        for i, cond in enumerate(self.decap):
+            for n, model in enumerate(self.models):
+                test = cond["tests"][model]
+                first = [{"text": "Decap Time", "rowspan": total}] if i == 0 and n == 0 else []
+                first += [{"text": cond["label"], "rowspan": len(self.models)}] if n == 0 else []
+                pages = sorted(set(test["pages"]) | {item["page"] for item in cond["extra"] if item["model"] == model})
+                rows.append(first + [model, self.sheet_fire(model, test.get("fire")), test["temp"],
+                                     test["hum"] or self.none,
+                                     short_dates(test["dates"]) if test["dates"] else self.none, page_ranges(pages)])
+        return rows
 
     def cp_table(self, chunk: list[dict[str, Any]], test: dict[str, Any]) -> dict[str, Any]:
         per_slide = self.c.cp_per_slide

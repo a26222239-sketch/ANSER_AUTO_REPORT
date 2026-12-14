@@ -36,6 +36,34 @@ def _profile_score(bw: np.ndarray, angle: float) -> float:
     return float((np.diff(rows) ** 2).sum() + (np.diff(cols) ** 2).sum())
 
 
+RULE_LENGTH = 0.45      # 「長框線」：由上到下連續超過頁高的這個比例（噴印圖形裡的直線只有一個噴印高度）
+RULE_COUNT = 2          # 至少要有幾條長框線才採信
+RULE_DISAGREE = 0.6     # 長框線的角度和投影最銳利的角度差這麼多度以上：看看照框線轉是不是也一樣銳利
+RULE_SCORE = 0.6        # 照框線的角度轉，投影的銳利度至少是最銳利那個角度的這個比例，才以框線為準
+                        # （第一個案例被斜線帶走的 6 頁 0.86–1.5；模擬頁上掃描黑邊造成的假框線 0.13）
+
+
+def _rule_skew(bw: np.ndarray, max_angle: float = 7.0) -> float | None:
+    """表單由上到下的長框線量到的歪斜角（和 ``estimate_skew`` 同一個方向）；沒有這種線時回傳 None。"""
+    h, w = bw.shape
+    lines = cv2.HoughLinesP(bw * 255, 1, np.pi / 1800, threshold=int(h * RULE_LENGTH * 0.6),
+                            minLineLength=int(h * RULE_LENGTH), maxLineGap=max(2, int(h * 0.01)))
+    if lines is None:
+        return None
+    angles, columns = [], []
+    for x0, y0, x1, y1 in np.asarray(lines).reshape(-1, 4):
+        if y1 < y0:
+            x0, y0, x1, y1 = x1, y1, x0, y0
+        lean = float(np.degrees(np.arctan2(x1 - x0, y1 - y0)))     # 往下走時往右偏幾度
+        if abs(lean) <= max_angle:
+            angles.append(-lean)
+            columns.append((x0 + x1) / 2.0)
+    distinct = len({int(round(x / max(4.0, w * 0.01))) for x in columns})
+    if distinct < RULE_COUNT:
+        return None
+    return float(np.median(angles))
+
+
 def estimate_skew(img: np.ndarray, max_angle: float = 7.0) -> tuple[float, float]:
     """估計歪斜角度。
 
@@ -52,12 +80,28 @@ def estimate_skew(img: np.ndarray, max_angle: float = 7.0) -> tuple[float, float
     baseline = float(np.median(scores)) + 1e-9
     confidence = float(scores.max()) / baseline
 
+    best = _refine(bw, best)[0]
+    # 表單上的噴印圖形有一大片「本來就是斜的」細線（一吋噴印的橫線區與噴嘴編號格線，斜 1–2.5°、佔了大半頁）：
+    # 投影最銳利的角度可能是那些斜線的，不是紙張的。表單由上到下的長框線不會騙人——兩者差很多、
+    # 而且照框線的角度轉也一樣銳利（表單的橫線、文字都對齊了）時，以框線為準。
+    # 只有長直線、轉過去卻不銳利的（掃描的黑邊、紙張的邊緣）不算。
+    rule = _rule_skew(bw, max_angle)
+    if rule is not None and abs(rule - best) > RULE_DISAGREE:
+        other, score = _refine(bw, round(rule * 2) / 2)
+        if score >= RULE_SCORE * _profile_score(bw, best):
+            best = other
+    return round(best, 2), round(confidence, 2)
+
+
+def _refine(bw: np.ndarray, start: float) -> tuple[float, float]:
+    """從 ``start`` 附近細找投影最銳利的角度，回傳 (角度, 銳利度)。"""
+    best, score = start, 0.0
     for step in (0.1, 0.02):
         span = step * 5
         fine = np.arange(best - span, best + span + 1e-9, step)
         fine_scores = [_profile_score(bw, a) for a in fine]
-        best = float(fine[int(np.argmax(fine_scores))])
-    return round(best, 2), round(confidence, 2)
+        best, score = float(fine[int(np.argmax(fine_scores))]), float(max(fine_scores))
+    return best, score
 
 
 def _edge_color(img: np.ndarray) -> tuple[float, ...]:

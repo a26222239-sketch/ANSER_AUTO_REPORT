@@ -172,15 +172,17 @@ anser-report flow        # 手上的報告做到工作流的哪一步、下一�
     卡匣型號都一樣時封面與測試總覽寫這個型號；測試總覽的機型欄放不下時加寬；
     **抽墨次數的寫法**（第 76 項）：有「抽墨」的標註時，結論在「擦拭次數（合計）」下面加一列「抽墨次數（合計）」，
     整份報告都沒有抽墨時不加（已交付的 Sigma plus 報告沒有抽墨，維持 4 列）。
-  - 第一份大字的報告：`reports/20261211-001_大字連續噴印`（DP-3K-2；第七版 14 張，邏輯版本 `2026-12-11.6`）：
-    封面 → 結論 → Working Frequency｜X1｜#1、U2SmartONE、X1｜#2、X1｜一吋速度噴印
+  - 第一份大字的報告：`reports/20261211-001_大字連續噴印`（DP-3K-2；第八版 20 張，邏輯版本 `2026-12-14.8`）：
+    封面 → 結論 (1/2)、(2/2) → Resolution｜Optical Density → Decap Time｜結果總表、高溫 35°C、室溫、低溫 15°C
+    → Working Frequency｜X1｜#1、U2SmartONE、X1｜#2、X1｜一吋速度噴印
     → Dry Time｜X1（銅板紙與牛皮紙在同一張表，各一欄）
     → Continuous Printing｜35°C｜3P/1s｜#1、#2、#3 (1/2)、(2/2) → 測試總覽 (1/2)、(2/2) → 結束。
-    結論：Working Frequency 兩列（6K–12K：X1 12K、U2SmartONE 12K；一吋速度噴印｜5K–12K：X1 12K）
+    結論（欄：X1｜U2SmartONE）：Optical Density 兩列（300 x 300：X1 1.09；300 x 300｜Mask 75%：X1 待確認、U2SmartONE 1.04）
+    ＋Decap Time 三列（高溫 35°C／50%：30 MIN、60 MIN；室溫：120 MIN、120 MIN；低溫 15°C／30%：5 MIN、10 MIN）
+    ＋Working Frequency 兩列（6K–12K：X1 12K、U2SmartONE 12K；一吋速度噴印｜5K–12K：X1 12K）
     ＋Dry Time 兩列（銅板紙：X1 60 sec；牛皮紙：X1 3 sec）＋連續噴印 5 列
     （平均 43.66 g、最低 42.79 g（#2）、6,715 筆、擦拭 0 次、抽墨 3 次）。
-    這個類型其餘的項目（OD、Decap、Shelf Life）還沒有收到紙本——收到後用
-    `anser-report add` 加進同一份報告、補上讀數再重新產生。
+    這個類型還沒有收到紙本的只剩 Shelf Life——一吋的 Shelf life 還沒有定義（見「測試類型」），收到後先問使用者。
     使用者的計畫（2026-12-11）：**先把所有測項放進來，再改報告的呈現規則**——版面都還是提案。
 - **使用者說明的乾燥時間（Dry Time）**（2026-12-11，提供乾燥時間的掃描檔 4 頁時；全文在 `rules`）：
   - **黃色底材的紙＝kraft paper（牛皮紙）的測試；白色底材＝copper paper（銅板紙）的測試。**
@@ -233,6 +235,15 @@ anser-report flow        # 手上的報告做到工作流的哪一步、下一�
     一吋速度噴印自己一頁、結論多一列；推不出來的等級留空寫「—」；同一個機型好幾張紙本編號 #1、#2；
     日期與卡匣型號列在右側；結論表各機型一欄、測試總覽分兩頁。2025.06.27 那張 X1（左上角另外兩行讀不出來）
     也照 11.09 V／2.2 μs 寫，是我們的認定。
+- **使用者說明的一吋 OD 與 Decap**（2026-12-14，提供掃描檔 27 頁時；全文在 `rules`，做法見「一吋的 OD 與 Decap」一節）：
+  - **一吋卡匣（溶劑跟水性都適用）的 OD 跟 Decap：呈現原則與半吋大同小異，但噴印的表格不同。**
+  - **OD 會多一個 Mask 75%**：噴印時使用遮罩，消除幾個點來換取噴印筆數增加的作法——
+    **1000／0001／0100／0010 這樣的矩陣，16 個點只噴印 12 個點**來換取噴印量。
+  - **U2SmartONE 默認 Mask 75%；X1 紙本有寫才有。**
+  - 其餘是提案（`format.yaml` 末尾第 101–111 項，使用者還沒有確認）：結論表把沒有遮罩的與 Mask 75% 的分成兩列；
+    Recovery 的結果放進報告但不算進 Decap Time；一吋的圖形同一個高度、等比例（不拉成一樣大）；
+    讀不到的內容寫「?」／「待確認」；右緣被切掉時 OK 沒有被圈就讀成 NG；各組自己的表頭；表格下面另外加印的列；
+    測試總覽依項目分頁。
 - 目前的排法以 `reports/20261209-001_OD與Decap測試/spec.json` 為準（第十七版，35 張）：封面 → 結論
   → Resolution｜Optical Density → Decap Time｜結果總表 → Decap Time｜高溫／室溫／低溫
   → Working Frequency｜X1／U2 Smart（一個機型一頁）→ Substrate｜材質附著
@@ -295,6 +306,10 @@ anser-report flow        # 手上的報告做到工作流的哪一步、下一�
   代表取模糊最明顯的、Baseline 取最清楚的且只放一個、同一種紙同一個機型當成同一隻卡匣、一頁 9 列（原第 97–98 項）。
   第七版後確認、不再是提案的（2026-12-11「以上都對，請寫入規則」）：選代表靠目視並記在讀數檔（原第 99 項）、
   Working Frequency「A 以下必為 A」套用時的做法（原第 100 項）。
+  一吋 OD 與 Decap 的提案（第 101–111 項，報告 20261211-001 第八版）：OD 結論表分「300 x 300」與「300 x 300｜Mask 75%」兩列、
+  默認的標「（默認）」；Recovery 放進報告但不算進 Decap Time；一吋的圖形同一個高度、等比例；讀不到的寫「?」／「待確認」；
+  右緣被切掉時 OK 沒有被圈＝NG；各組自己的表頭、各機型溫濕度不同時標題只寫「室溫」；表格下面另外加印的列當補充噴印；
+  機型寫錯的頁依參數與噴印判斷；測試總覽依項目分頁；封面的 Ink batch 用 OD／Decap 表單的；一吋的 Shelf Life 待確認。
 - 使用者的做法（2026-12-01）：會提供「測試表單＋對應做好的 PPT」當範例，要機器人從中學會怎麼剪圖、
   怎麼設計表格、怎麼比較或下結論，再寫成規則。收到後照下面「學習報告邏輯」一節處理。
 
@@ -372,9 +387,9 @@ anser-report flow        # 手上的報告做到工作流的哪一步、下一�
 | 測試類型 | 測試項目 | 連續噴印 | 狀態 |
 |---|---|---|---|
 | **溶劑半吋墨匣測試** | OD、Decap、Working Frequency、Substrate、連續噴印、Shelf Life | 小字（每頁 8 個、最多 16 個） | 已確認（第一個案例 Sigma plus，報告 20261209-001） |
-| **溶劑一吋墨匣測試** | 同溶劑半吋；**Working Frequency 加測一吋速度噴印** | **大字**（每頁 6 個、最多 12 個） | 已定義、還沒有試做（大字的連續噴印與一吋速度噴印已用水性一吋的第一個案例補上，版面是提案） |
+| **溶劑一吋墨匣測試** | 同溶劑半吋；**OD、Decap 用一吋的表單（OD 多一個 Mask 75%）**；**Working Frequency 加測一吋速度噴印** | **大字**（每頁 6 個、最多 12 個） | 已定義、還沒有試做（大字的連續噴印、一吋速度噴印、一吋的 OD 與 Decap 已用水性一吋的第一個案例補上，版面是提案）；Shelf Life 待確認 |
 | **水性半吋墨匣測試** | OD、Decap、Working Frequency、**乾燥時間（Dry Time）**、連續噴印、Shelf Life（**不測 Substrate**） | 小字 | 已定義、還沒有試做（乾燥時間已用水性一吋的第一個案例補上，版面是提案） |
-| **水性一吋墨匣測試** | 同水性半吋；**Working Frequency 加測一吋速度噴印** | **大字** | **試做中**：第一個案例 DP-3K-2（卡匣 IUT308ANSV2、機型 X1 與 U2SmartONE）做了 Working Frequency（含一吋速度噴印）、乾燥時間與大字的連續噴印（報告 20261211-001，版面是提案）；OD、Decap、Shelf Life 還沒有收到紙本 |
+| **水性一吋墨匣測試** | 同水性半吋；**OD、Decap 用一吋的表單（OD 多一個 Mask 75%）**；**Working Frequency 加測一吋速度噴印** | **大字** | **試做中**：第一個案例 DP-3K-2（卡匣 IUT308ANSV2、機型 X1 與 U2SmartONE）做了 OD、Decap、Working Frequency（含一吋速度噴印）、乾燥時間與大字的連續噴印（報告 20261211-001 第八版，版面是提案）；Shelf Life 還沒有收到紙本（待確認） |
 
 - **沒有預設的類型**：使用者沒有說這份掃描檔是哪一種墨匣的測試時，**先問，不要自己選**（也不要從墨水名稱或卡匣型號去猜）。
   不在表上的類型（例如別的墨水或尺寸）：先請使用者說明它和已定義的類型差在哪裡，確認後才定義。
@@ -385,7 +400,12 @@ anser-report flow        # 手上的報告做到工作流的哪一步、下一�
   （Decap 的時間點、Working Frequency 達 B 以上、附著 3 分以上、連續噴印每頁幾個、擦拭前後 200、各溫度的濕度…）、
   報告的排法與邏輯版本（`compose`）。`anser-report types <類型>` 會列出這個類型每個項目的紙本、判斷標準與報告內容。
 - **待確認的項目**（還沒有收到過紙本、定義不完的項目，做到那裡工作流會停下來，訊息會說明要先確認什麼）——
-  **目前沒有**：大字的連續噴印與乾燥時間 2026-12-11 都收到紙本、補上了；但它們的版面與做法還是提案：
+  **目前只有一吋的 Shelf Life**（溶劑一吋、水性一吋）：Shelf life 測的就是 Decap，而一吋的 Decap 表單和半吋不同
+  （每個 Testing Time 多一列 Recovery、一組 4 張）——還沒有收到過紙本，收到後先看表單、問使用者怎麼比較與呈現。
+  大字的連續噴印與乾燥時間（2026-12-11）、一吋的 OD 與 Decap（2026-12-14）都收到紙本、補上了；但版面與做法還是提案：
+  - **一吋的 OD 與 Decap**：2026-12-14 收到第一份紙本（DP-3K-2，27 頁），使用者說明了表單不同與 Mask 75%（已寫進 `rules`）；
+    判定（One Inch Resolution／One Inch Decap Time 的條件）、讀數的寫法與版面都已補上。**做法是提案**（第 101–111 項）。
+    做法見「一吋的 OD 與 Decap」一節。
   - **大字的連續噴印**（一吋）：2026-12-11 收到第一份紙本，偵測、讀號碼、取樣（`pick` 依類型自動用每頁 6 個、最多 12 個）
     與版面（一頁一欄 6 列）都已補上，做得出來、不會停下來；但**版面與做法是提案**（第 64–76 項），交付時要說明，
     使用者確認後才寫進 `rules`。做法見「連續噴印」一節的「大字」。第一份報告（水性一吋，20261211-001）第二版已交付；
@@ -462,7 +482,8 @@ anser-report flow        # 手上的報告做到工作流的哪一步、下一�
 
 `anser-report classify` 量出每一頁的特徵，對照**條件表**判定它是哪種測試。條件表的全文在 `docs/classify.md`
 （由程式產生：`anser-report classify --rules`），定義在 `anser_report/classify.py` 的 `TESTS`。
-條件表只用**這份報告的測試類型**有的項目（水性沒有 Substrate、有乾燥時間；一吋的連續噴印認大字、不認小字，半吋相反）。
+條件表只用**這份報告的測試類型**有的項目（水性沒有 Substrate、有乾燥時間；一吋的連續噴印認大字、不認小字，半吋相反；
+**一吋的 OD、Decap 認一吋的表單、不認半吋的，半吋相反**——表單和類型對不上的頁會標「?」：先確認測試類型）。
 
 - **先分紙本的種類，再看內容**：
 
@@ -470,6 +491,8 @@ anser-report flow        # 手上的報告做到工作流的哪一步、下一�
   |---|---|---|
   | 印好的表單（有表格線、ANSER 商標） | 標題 Resolution；欄位 Test Conditions／Optical Density | Resolution／Optical Density（`od`） |
   | | 標題 Decap Time；Ink name 欄只寫墨水名稱（一行） | Decap Time（`decap`） |
+  | | 標題 **One Inch Resolution**（1st、Recovery 兩大列） | Resolution／Optical Density（`od`；一吋的類型） |
+  | | 標題 **One Inch Decap Time**（一張 5 列：Testing Time 與 Recovery 交替）；Ink name 欄一行 | Decap Time（`decap`；一吋的類型） |
   | | 標題 Decap Time；Ink name 欄寫「墨水／shelf life N／老化時間」（三行） | Shelf Life（`shelf_life`） |
   | | 標題 Substrate；直式、一列一種材質、沒有噴印 | Substrate（`substrate`） |
   | 空白紙（沒有表格） | 圖文噴印（ABC＋QR code＋條碼），左邊手寫頻率、右邊手寫等級 | Working Frequency（`wf`） |
@@ -513,6 +536,9 @@ anser-report flow        # 手上的報告做到工作流的哪一步、下一�
   工具把正倒判反時加 `"flip": true`。大字的計數噴印寫法相同（鏡像的會翻正）；工具把鏡像判錯時加 `"mirror": true`。
   疊在一起、工具沒有框到的計數噴印通常不放（最小／最大值疊圖時取同一頁次小／次大的）；確實非放不可時才用千分座標：
   `{"page": 81, "box": [152.5, 327.5, 223.2, 392], "snap": false, "flip": true}`——`flip` 對千分座標也有效（轉 180°）。
+  一吋的噴嘴測試圖形（One Inch Resolution／Decap Time）寫法相同（OD `"part": "full"`、Decap `"part": "front"`），
+  但 X1 的圖形比 U2SmartONE 窄一半：用 `"size": "od_inch_full"`／`"decap_inch_front"` 加 `"fit": "contain"`
+  （同一個高度、等比例；提案第 103 項）——不要拉成一樣大，`build` 會警告變形。
 - 掃描底色會自動拉白（照片、色紙除外）；要保留原貌加 `"enhance": "none"`。
 
 ## 噴印測試表單（OD／Resolution、Decap Time…）
@@ -567,6 +593,63 @@ anser-report flow        # 手上的報告做到工作流的哪一步、下一�
     **U2SmartONE**（使用者 2026-12-11：U2 Smart 專門用在一吋卡匣的機種；紙本寫「U2S1」）是第四種機型，
     一樣不可以當成 U2 Smart。它的參數照 U2 系列的寫法（紙本「29.0 97 0 15.4」→「29, 0, 97, 0, 15, 4」；
     使用者 2026-12-11 回覆時就是這樣寫的）。
+
+## 一吋的 OD 與 Decap（One Inch Resolution／One Inch Decap Time）
+
+使用者 2026-12-14 的說明（全文在 `rules`）：**一吋卡匣（溶劑跟水性都適用）的 OD 跟 Decap，呈現原則與半吋大同小異，
+但噴印的表格不同**；**OD 多一個 Mask 75%**（噴印時用遮罩消除幾個點來換取噴印筆數——1000／0001／0100／0010 的矩陣，
+16 個點只噴印 12 個點）；**U2SmartONE 默認 Mask 75%，X1 紙本有寫才有**。其餘的做法是提案（第 101–111 項）。
+
+**表單**
+
+- **One Inch Resolution**（文件編號 01180511）：Test Conditions 是 300 x 300，分 1st、Recovery 兩大列，各一條噴印
+  （S1＝1st、S2＝Recovery），右邊手寫 C／M／Y／K。**一個機型一張**；機型、Mask 手寫在表頭上方。
+- **One Inch Decap Time**（文件編號 01180510）：每個 Testing Time 後面跟著一列 Recovery，共 18 列；**一張 5 列，
+  一個機型、一個溫度一組 4 張**（BASELINE、R、1 MIN、R、5 MIN｜R、10 MIN、R、15 MIN、R｜20 MIN、R、30 MIN、R、60 MIN｜
+  R、120 MIN、R）。每張都有自己的表頭：**日期、溫濕度、參數各組不一定相同**（同一組也可能跨兩天）。
+- 一吋的噴印是一吋高；X1 的圖形比 U2SmartONE 窄一半。U2SmartONE 的圖形很長，會一路排到右邊的欄位。
+
+**做法**
+
+1. 讀入後看 `work/overview.png`：表單的框線要是正的（歪斜校正會參考表單的長框線；框線歪了就 `deskew -p N`）。
+2. `anser-report strips --lines`：OD 一張 2 條；Decap 一張 5 條（最後一張 3 條，多出來的是表格下面另外加印的）。
+   **每一張的條數都要對**——報告是照「第幾張的第幾條」對到表單的列。
+3. `anser-report classify`：一吋的類型認這兩張表單（半吋的表單在一吋的類型會標「?」，反過來也是）。
+   **把 4 張一組整理出來**：看表頭上方手寫的機型、Temperature／Humidity、Testing Date，以及左欄的 Testing Time 接不接得起來。
+   機型寫錯的頁（第一個案例第 49 頁寫 X1，其實是 U2SmartONE）看參數與噴印的寬度，交付時說明。
+4. `readings.yaml`（寫法見 `docs/readings.md`）：
+   - `od.sheets`：一張紙本一組（model、page、date、temp、hum、rows）；**紙本有寫 Mask 才寫 `mask`**
+     （U2SmartONE 默認，不用寫）；紙本上其他的手寫標註寫 `note`；這一張的參數和 `models` 的不一樣時寫 `fire`。
+   - `decap.conditions[].tests.<機型>`：`pages`（4 張）、`result`（9 個 Testing Time）、`recovery`（9 個）、
+     `temp`、`hum`、`date`、`fire`；表格下面另外加印、沒有標 re 的寫在 `extra`（依直線判定）。
+   - **讀不到的不要猜**：OD 被切掉的位數寫「?」（`"1.0?"`）；Decap 讀不到的結果寫 `"?"`。
+5. **結論的算法**（`compose` 的 `LargeTextComposer`）：
+   - OD 值＝這一張同一種解析度所有讀值的最高值（1st、Recovery 都算）。結論表一種「解析度（＋遮罩）」一列：
+     `300 x 300`（沒有遮罩）與 `300 x 300｜Mask 75%`；**U2SmartONE 的值歸在 Mask 75% 那一列**。
+     有讀不到的位數時，讀得到的最高值已經不低於它可能的最大值（`1.0?` 最高 1.09）才算確定，否則寫「待確認」。
+   - **Decap Time 只看 Testing Time 那幾列**（判定為 OK 的最高時間，和半吋相同）；Recovery 的結果放進報告、不算進去。
+     讀不到的結果在判定 OK 的最高時間之後時，Decap Time 寫「待確認」。
+6. **排法**：「Resolution｜Optical Density」一頁（上面一張紙本一列的資訊：機型、遮罩、參數、日期、溫濕度、手寫標註；
+   下面每張 2 列：整條噴印、C／M／Y／K、最高值）→「Decap Time｜結果總表」（照表單的 18 列）→ 一個溫度一頁
+   （每個 Testing Time 一列：各機型的「噴印（前段）｜Conclusion｜Recovery 的噴印｜Conclusion」；右側是各機型的日期、
+   溫濕度、Decap Time 與另外加印的補充噴印）。各機型的溫度不一樣時標題只寫「室溫」。
+   圖形**同一個高度、等比例**（X1 比較窄；不拉成一樣大——提案第 103 項）。
+7. **掃描檔的右緣被切掉時**（第一個案例：紙比掃描範圍寬，Conclusion 欄只看得到「OK /」、OD 讀值最右邊的位數看不到）：
+   - OK 被圈＝OK；OK 沒有被圈＝NG（斜線後面常看得到 NG 那個圈的一段圓弧；完全看不到時也讀成 NG，並用 `--lines` 的
+     直線判定對照——沒有一格是 OK 才這樣讀）。圈了又塗掉的寫 `"?"`。
+   - **交付時一定要說明**哪幾格是這樣讀的，並請使用者重掃（掃描時紙張尺寸選 A4）或確認。
+
+**第一個案例（DP-3K-2，報告 20261211-001 第 33–59 頁）交付時向使用者說明、還沒有回覆的事**：
+
+- U2SmartONE 的參數：OD／Decap 的紙本寫「28.0 97 0 15 4」（→ 28, 0, 97, 0, 15, 4），和連續噴印那三組
+  （使用者確認 29, 0, 97, 0, 15, 4）不一樣——照這幾張紙本寫。
+- X1 高溫、低溫那兩組的參數寫的是「11090/261/221/0/296」（照紙本寫；OD 與室溫那一組寫 11.090 V／2.2 μs）。
+- U2SmartONE 高溫：表單的 60 MIN 圈 OK（圈比較淡，紙邊另有兩小段筆跡）、20 與 30 MIN 是 NG，表格下面另外加印的「1h」是 NG
+  ——Decap Time 照表單寫 60 MIN（「短的 NG、長的又 OK 仍取 OK 的最高時間」）；若 60 MIN 其實是 NG，就是 15 MIN。
+- 第 39 頁的日期讀成 2025.03.17（最後一位不是 4，也可能是 9）；第 51 頁最後一列 Recovery 圈了 OK 又塗掉（寫「待確認」）。
+- OD：X1（沒有遮罩）1st 的四個讀值與 Recovery 的 K 最後一位被切掉（最高值 1.09 仍確定）；
+  X1 Mask 75% 的 Recovery M、K 被切掉——最高值「待確認」（讀得到的最高 1.03）。
+- 右緣被切掉、照「OK 沒有被圈＝NG」讀的 9 格（見 `readings.yaml` 的註解）。
 
 ## Shelf life（老化卡匣的 Decap）
 
@@ -971,6 +1054,25 @@ Technician、文件編號——**紙本沒有的就不寫**，測試總覽裡寫
     （`tables.py`；stretch 的格子不受影響）。
   - 門檻是用第一個案例 4 頁 19 個圖形定的（全部找到、方向都對；Working Frequency 4 頁、連續噴印 24 頁都沒有誤認）。
     模擬頁在 `samples.draw_wipe_print`／`page_wipes`（白紙：倒著印、抹開；牛皮紙），測試在 `tests/test_wipes.py`。
+- 一吋的噴嘴測試圖形（One Inch Resolution／Decap Time 的表單；2026-12-14 用第一個案例 27 頁補上）：
+  - **歪斜校正**（`preprocess.estimate_skew`）：U2SmartONE 的一吋噴印有一大片本來就是斜的細線（橫線區與格線，斜 1–2.5°、
+    佔大半頁），投影最銳利的角度會被帶走（27 頁裡 6 頁被多轉了 1–2.5°）。現在另外量表單由上到下的長框線（`_rule_skew`）：
+    兩者差 0.6° 以上、而且照框線的角度轉也一樣銳利（`RULE_SCORE`）才以框線為準——掃描的黑邊、紙張邊緣這種
+    「只有長直線」的不算。先前 182 頁的掃描檔估出來的角度一頁都沒有變（改了要再核對）。
+  - **實心區塊**（`strips.find_solids`）：一吋 X1 的實心區塊又窄又高（寬／高 0.41），下限放寬到 0.3（`SOLID_ASPECT`）；
+    很多噴嘴不出墨、被白線切開的實心區塊，在同一頁有完整的實心區塊當範本時才接回來（`_broken_solids`：寬度與高度
+    都要和範本一樣；表單的橫線不算進去）。
+  - **格線的右端**（`_grid_end`）：一吋的噴印很長，格線右邊挨著表單的直線與手寫的讀值——只對一吋高的噴印（`INCH_SOLID`）
+    退回「左邊緊鄰橫線的最後一條直線」。半吋的噴印不走這一段（已交付報告的切圖不能變；
+    `test_half_inch_strips_are_segmented_exactly_as_before`）。
+  - **判定**：`classify.OD_INCH`、`DECAP_INCH`（標題的樣板是「One Inch Resolution」「One Inch Decap Time」；
+    右緣的 Optical Density、Conclusion 會被掃描切掉，不拿來當條件）；半吋的 `od`、`decap`、`shelf_life` 加了
+    「標題不是一吋的那一張」的必要條件（比重 0，不影響分數）。`SHELF_INCH` 是比照半吋推定的（還沒有收到過紙本）。
+  - **排法**：`compose.LargeTextComposer` 的 `od_*`、`decap_*`、`overview_*`（共用的 `Composer` 只留掛鉤：
+    `od_summary`、`decap_label`、`decap_values`、`od_dates`、`decap_dates`、`overview_od`、`overview_decap`、`overview_cols`）。
+    欄寬是照最寬的內容用 `textmetrics.wrap` 量出來的（字寬×1.04＋左右邊距 0.4 cm）——改字級或內容變長時重新量，
+    不要用估的。模擬頁：`samples.page_test_form("od_inch"｜"decap_inch")`、`draw_print_strip(swath=200, streaks=…)`；
+    測試在 `tests/test_inch_forms.py`。
 - 直線判定（`strips.check_lines`）是拿第 1 條直線和同一條噴印的第 3–10 條比濃度與連續性，門檻是用第一個案例
   54 條有紙本紀錄的噴印校正的（紀錄 OK 的沒有一條被判 NG，紀錄 NG 的沒有一條被判 OK；分不出來的標「?」）。
   調整門檻時要維持這個性質：**寧可標「?」，不可判反**。

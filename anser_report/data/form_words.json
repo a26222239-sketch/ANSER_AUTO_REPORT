@@ -182,6 +182,58 @@
     0.4814,
     0.145
    ]
+  },
+  "title_inch_resolution": {
+   "text": "One Inch Resolution",
+   "form": "od_inch",
+   "row": [
+    764,
+    816
+   ],
+   "width": 650,
+   "at": [
+    0.5198,
+    0.0964
+   ]
+  },
+  "test_conditions_inch": {
+   "text": "Test Conditions",
+   "form": "od_inch",
+   "row": [
+    824,
+    860
+   ],
+   "width": 312,
+   "at": [
+    0.0979,
+    0.2538
+   ]
+  },
+  "test_pattern_inch": {
+   "text": "Test Pattern",
+   "form": "od_inch",
+   "row": [
+    868,
+    903
+   ],
+   "width": 236,
+   "at": [
+    0.5273,
+    0.2528
+   ]
+  },
+  "title_inch_decap": {
+   "text": "One Inch Decap Time",
+   "form": "decap_inch",
+   "row": [
+    911,
+    1002
+   ],
+   "width": 931,
+   "at": [
+    0.503,
+    0.0708
+   ]
   }
  }
 }
