@@ -74,7 +74,7 @@
          "tone": "muted"
         },
         {
-         "text": "0.94",
+         "text": "0.92",
          "tone": "key",
          "font_size": 17
         }
@@ -400,7 +400,7 @@
        [
         {
          "text": "600 x 400\n(Double)",
-         "rowspan": 2
+         "rowspan": 1
         },
         "1st",
         {
@@ -409,37 +409,24 @@
          "part": "full",
          "size": "od_full"
         },
-        "0.92",
+        {
+         "text": "0.92",
+         "bold": true
+        },
         "0.90",
         "0.90",
         "0.91",
         {
-         "text": "0.94",
+         "text": "0.92",
          "tone": "key",
          "font_size": 17,
-         "rowspan": 2
+         "rowspan": 1
         }
-       ],
-       [
-        "Recovery",
-        {
-         "page": 1,
-         "strip": 2,
-         "part": "full",
-         "size": "od_full"
-        },
-        {
-         "text": "0.94",
-         "bold": true
-        },
-        "0.92",
-        "0.93",
-        "0.93"
        ],
        [
         {
          "text": "300 x 400\n(Single left)",
-         "rowspan": 2
+         "rowspan": 1
         },
         "1st",
         {
@@ -456,26 +443,13 @@
          "text": "0.87",
          "tone": "key",
          "font_size": 17,
-         "rowspan": 4
+         "rowspan": 2
         }
-       ],
-       [
-        "Recovery",
-        {
-         "page": 1,
-         "strip": 4,
-         "part": "full",
-         "size": "od_full"
-        },
-        "0.86",
-        "0.84",
-        "0.85",
-        "0.85"
        ],
        [
         {
          "text": "300 x 400\n(Single right)",
-         "rowspan": 2
+         "rowspan": 1
         },
         "1st",
         {
@@ -490,19 +464,6 @@
         },
         "0.84",
         "0.85",
-        "0.85"
-       ],
-       [
-        "Recovery",
-        {
-         "page": 1,
-         "strip": 6,
-         "part": "full",
-         "size": "od_full"
-        },
-        "0.86",
-        "0.84",
-        "0.84",
         "0.85"
        ]
       ],
@@ -525,7 +486,7 @@
        7
       ],
       "hrules": [
-       4
+       3
       ]
      }
     }

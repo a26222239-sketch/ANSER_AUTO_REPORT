@@ -94,8 +94,11 @@ od:
 
 括號前的文字相同的列算同一種解析度（300 x 400 的 Single left／right 合併成一個值）。
 
+**Recovery 的數據完全不用，也不放進報告**（使用者 2026-12-14，一吋、半吋都是）：OD 值只取 1st 的最高值，OD 頁只放 1st 的列。
+Recovery 的列可以照紙本記下（只是紀錄），`compose` 會去掉；某一種解析度只有 Recovery、沒有 1st 的讀值時會停下來。
+
 **一吋的類型**（溶劑一吋、水性一吋）用的是另一張表單「One Inch Resolution」（使用者 2026-12-14：呈現原則與半吋大同小異，
-但噴印的表格不同）：一個機型一張，各有 1st、Recovery 兩條噴印——寫成 `sheets`，一張紙本一組：
+但噴印的表格不同）：一個機型一張，各有 1st、Recovery 兩條噴印（報告只用 1st）——寫成 `sheets`，一張紙本一組：
 
 ```yaml
 od:
@@ -124,6 +127,7 @@ od:
   16 個點只噴印 12 個點。**U2SmartONE 默認 Mask 75%，X1 紙本有寫才有**。結論表把沒有遮罩的與 Mask 75% 的分成兩列。
 - **讀不到的位數寫「?」**（例：`"1.0?"`）：掃描時被紙邊切掉的那一位不要猜。讀得到的最高值已經不低於它可能的最大值
   （`1.0?` 最高是 1.09）時，最高值仍然確定；否則報告上寫「待確認」，交付時請使用者補上或重掃。
+  只看要用的列：Recovery 的讀值讀不到不影響報告。
 
 ### `decap`（Decap Time）
 
@@ -161,7 +165,7 @@ decap:
           temp: "35°C"
           hum: "50%"
           result:   [OK, OK, OK, OK, OK, OK, OK, NG, NG]    # 9 個 Testing Time 的 Conclusion
-          recovery: [OK, OK, OK, OK, OK, OK, OK, NG, NG]    # 每個 Testing Time 後面那一列 Recovery 的 Conclusion
+          recovery: [OK, OK, OK, OK, OK, OK, OK, NG, NG]    # 可以不寫：Recovery 的結果不用、不放（寫了只是紙本的紀錄）
         U2SmartONE:
           pages: [36, 37, 38, 39]
           # …
@@ -170,8 +174,10 @@ decap:
 ```
 
 - 噴印依表單的列對到每一張的第幾條（第 1 張的 S1–S5＝BASELINE、Recovery、1 MIN、Recovery、5 MIN…）：
-  每一張的噴印條數要對（`strips` 的偵測圖），多出來的是另外加印的。
-- **Decap Time 只看 `result`**（Testing Time 那幾列）；`recovery` 照紙本放進報告，不算進 Decap Time（提案）。
+  每一張的噴印條數要對（`strips` 的偵測圖），多出來的是另外加印的。Recovery 的那幾條不放進報告，但要找到，
+  後面的列才對得上。
+- **Decap Time 只看 `result`**（Testing Time 那幾列）。**Recovery 的數據完全不用，也不放進報告**（使用者 2026-12-14）：
+  報告上和半吋一樣一個 Testing Time 一列，結果總表 9 列。
 - **讀不到的結果寫 `"?"`**（掃描時被切掉、圈了又塗掉）：報告上寫「待確認」；它在判定 OK 的最高時間之後時，
   Decap Time 也寫「待確認」。掃描檔的右緣被切掉、看不到 NG 那一側時怎麼讀，見 `CLAUDE.md` 的「一吋的 OD 與 Decap」。
 - 各機型的溫濕度不一樣時（各組在不同天測），報告的標題只寫「室溫」，溫濕度寫在各機型自己的格子裡。

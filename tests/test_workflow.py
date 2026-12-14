@@ -106,7 +106,7 @@ def test_small_rules():
 
 def test_compose_computes_the_conclusions():
     spec, found = compose(normalize(small()))
-    assert found["Optical Density｜600 x 400"] == "0.94"            # 所有讀值的最高值，不分 1st／Recovery
+    assert found["Optical Density｜600 x 400"] == "0.92"            # 1st 的最高值；Recovery 的數據不用（使用者 2026-12-14）
     assert found["Optical Density｜300 x 400"] == "0.87"            # Single left／right 合併成一個值
     assert found["Decap Time｜室溫｜X1"] == "120 MIN"
     assert found["Decap Time｜室溫｜U2 ProS"] == "20 MIN"
@@ -132,7 +132,7 @@ def test_compose_stops_on_disagreement_with_the_paper():
 
 def test_compose_checks_expected_values():
     raw = small()
-    raw["expect"] = {"Decap Time｜室溫｜U2 ProS": "20 MIN", "Optical Density｜600 x 400": "0.94"}
+    raw["expect"] = {"Decap Time｜室溫｜U2 ProS": "20 MIN", "Optical Density｜600 x 400": "0.92"}
     compose(normalize(raw))
     raw["expect"]["Decap Time｜室溫｜U2 ProS"] = "30 MIN"
     with pytest.raises(ComposeError, match="算出來是 20 MIN"):
@@ -214,7 +214,7 @@ def test_flow_from_scans_to_manifest(real_format, samples, capsys):
     raw["pages"] = {1: "od", 2: "substrate"}
     raw["substrate"]["page"] = 2
     del raw["decap"]
-    raw["expect"] = {"Optical Density｜600 x 400": "0.94"}
+    raw["expect"] = {"Optical Density｜600 x 400": "0.92"}
     path = job_dir / READINGS
 
     def write(data: dict) -> None:
@@ -240,12 +240,13 @@ def test_flow_from_scans_to_manifest(real_format, samples, capsys):
     capsys.readouterr()
     assert main(["compose"]) == 0
     out = capsys.readouterr().out
-    assert "＝ Optical Density｜600 x 400：0.94" in out and "已寫入" in out
+    assert "＝ Optical Density｜600 x 400：0.92" in out and "已寫入" in out
     assert main(["compose"]) == 0
     assert "沒有變動" in capsys.readouterr().out
     spec_path = job_dir / "spec.json"
     original = spec_path.read_text(encoding="utf-8")
-    spec_path.write_text(original.replace("0.94", "0.99"), encoding="utf-8")        # 手改規格
+    assert "0.92" in original and "0.94" not in original                            # Recovery 的讀值不放進報告
+    spec_path.write_text(original.replace("0.92", "0.99"), encoding="utf-8")        # 手改規格
     assert main(["compose", "--check"]) == 1
     assert main(["build", "--no-preview"]) == 2
     assert "spec.json 不手改" in capsys.readouterr().err

@@ -368,7 +368,9 @@ shelf_life:
 # ---- 人工核對過的結論數值：compose 算出來的不一樣就停下來（邏輯改了、或上面的讀數改了，都要重新確認）----
 expect:
   Testing Date: "2025.11.26–12.29"
-  Optical Density｜600 x 400: "0.94"
+  # 使用者 2026-12-14：「recovery的數據完全不用，無論一寸還是半吋都是，也不用放進報告」，並確認 OD 的 Recovery 讀值也不用
+  # ——只看 1st：600 x 400 的 1st 是 0.92、0.90、0.90、0.91 → 0.92（第十七版以前連 Recovery 的 0.94 一起算，寫 0.94）。
+  Optical Density｜600 x 400: "0.92"
   Optical Density｜300 x 400: "0.87"
   Decap Time｜高溫｜X1: "30 MIN"
   Decap Time｜高溫｜U2 ProS: "20 MIN"

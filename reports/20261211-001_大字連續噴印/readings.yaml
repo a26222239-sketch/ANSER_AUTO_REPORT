@@ -46,6 +46,13 @@
 # 使用者看過第八版後的指示（2026-12-14）：
 #   - 「截圖過程你看到比較扁的圖，例如OD跟decap，你一律要把他的尺寸拉寬到一致，不修圖但要調整尺寸」
 #     （第八版把比較窄的 X1 圖形做成等比例；第九版起拉寬到和 U2SmartONE 一樣大）
+# 使用者看過第九版後的回覆（2026-12-14）：
+#   - 「Recovery不算進Decap Time」
+#   - 「U2SmartONE高溫是15 MIN」（→ 表單的 60 MIN 那一列不是 OK；見 decap 高溫 U2SmartONE 的註解）
+#   - 「X1是1.09 1.06 1.09 1.07(兩個都一樣)」（第 34 頁：1st 與 Recovery 都是這四個值）
+#   - 「mask75%是1.02 1.00 1.03 1.01。1.03 .1.00 .1.03 1.01」（第 35 頁：1st｜Recovery）
+#   - 「然後recovery的數據完全不用，無論一寸還是半吋都是，也不用放進報告」；並確認 OD 表單的 Recovery 讀值也不用
+#     ——OD 只看 1st、Decap 只看 Testing Time。下面 Recovery 的列與 recovery 的讀數只是紙本的紀錄，報告不用、不放。
 schema: anser-report/readings@1
 test_type: 水性一吋墨匣測試
 ink: DP-3K-2
@@ -86,17 +93,19 @@ od:
         - ["300 x 300", 1st, 1, ["1.04", "1.01", "1.04", "1.02"]]
         - ["300 x 300", Recovery, 2, ["1.04", "1.00", "1.04", "1.02"]]
     # 第 34 頁：「X1」「11.090 V / 2.2 μs」（＝這份報告 X1 的參數）。
-    # 1st 的四個讀值最後一位都被切掉（只看得到「1.0」）；Recovery 的 K 也被切掉（看得到「1.0」和下一位的上緣）。
+    # 掃描圖上 1st 的四個讀值最後一位都被切掉（只看得到「1.0」）、Recovery 的 K 也被切掉——
+    # 使用者 2026-12-14 回覆：「X1是1.09 1.06 1.09 1.07(兩個都一樣)」，1st 與 Recovery 照這四個值寫。
     - model: X1
       page: 34
       date: "2025.03.11"
       temp: "21.5°C"
       hum: "80.3%"
       rows:
-        - ["300 x 300", 1st, 1, ["1.0?", "1.0?", "1.0?", "1.0?"]]
-        - ["300 x 300", Recovery, 2, ["1.09", "1.06", "1.09", "1.0?"]]
+        - ["300 x 300", 1st, 1, ["1.09", "1.06", "1.09", "1.07"]]
+        - ["300 x 300", Recovery, 2, ["1.09", "1.06", "1.09", "1.07"]]
     # 第 35 頁：表頭上方手寫「Mask 75%」「regv: 0x7deb」「X1」。
-    # Recovery 的 M（「1.0」後面那一位貼著紙邊，看起來像 0 但後面還有一撇）與 K（只看得到「1.0」）讀不完整。
+    # 掃描圖上 Recovery 的 M、K 最後一位讀不完整——使用者 2026-12-14 回覆：
+    # 「mask75%是1.02 1.00 1.03 1.01。1.03 .1.00 .1.03 1.01」（1st｜Recovery），照這幾個值寫。
     - model: X1
       page: 35
       mask: "Mask 75%"
@@ -106,13 +115,14 @@ od:
       hum: "80.3%"
       rows:
         - ["300 x 300", 1st, 1, ["1.02", "1.00", "1.03", "1.01"]]
-        - ["300 x 300", Recovery, 2, ["1.03", "1.0?", "1.03", "1.0?"]]
+        - ["300 x 300", Recovery, 2, ["1.03", "1.00", "1.03", "1.01"]]
 
 # ── Decap Time（一吋的表單）───────────────────────────────────────────────────
 # 表單：每個 Testing Time 後面跟著一列 Recovery，共 18 列；一張 5 列，所以一組 4 張：
 #   第 1 張 BASELINE、Recovery、1 MIN、Recovery、5 MIN｜第 2 張 Recovery、10 MIN、Recovery、15 MIN、Recovery
 #   第 3 張 20 MIN、Recovery、30 MIN、Recovery、60 MIN｜第 4 張 Recovery、120 MIN、Recovery（下面兩列有的另外加印）
-# result＝9 個 Testing Time 的 Conclusion；recovery＝每個 Testing Time 後面那一列 Recovery 的 Conclusion。
+# result＝9 個 Testing Time 的 Conclusion；recovery＝每個 Testing Time 後面那一列 Recovery 的 Conclusion
+# （使用者 2026-12-14：Recovery 的數據完全不用，也不放進報告——recovery 只是紙本的紀錄）。
 #
 # Conclusion 欄怎麼讀（這一批掃描檔的右緣被切掉：第 36–55 頁只看得到「OK /」，「NG」那一側在掃描範圍外）：
 #   - OK 被圈起來 → OK。
@@ -140,7 +150,10 @@ decap:
           result:   [OK, OK, OK, OK, OK, OK, OK, NG, NG]
           recovery: [OK, OK, OK, OK, OK, OK, OK, NG, NG]
         # 第 36–39 頁：「U2S1」；Testing Date 前三張 2025.03.14，第 39 頁最後一位不是 4，讀成 2025.03.17（也可能是 19）。
-        # 第 38 頁：20 MIN、30 MIN 沒有圈 → NG；60 MIN 有一個比較淡的大圈圈在 OK 上（紙邊另外有兩小段筆跡，看不出是什麼）→ OK。
+        # 第 38 頁：20 MIN、30 MIN 沒有圈 → NG；60 MIN 在掃描圖上有一個比較淡的大圈圈在 OK 上、紙邊另外有兩小段筆跡
+        # （NG 那一側被切掉，看不出是什麼）——第九版讀成 OK（Decap Time 60 MIN）。
+        # 使用者 2026-12-14 回覆：「U2SmartONE高溫是15 MIN」——所以 60 MIN 這一列不是 OK，改寫 NG
+        # （表格下面另外加印的「1h」也是 NG）。
         # 第 39 頁：Recovery（60 MIN 後）OK；120 MIN、Recovery 斜線後面有圓弧 → NG。
         U2SmartONE:
           pages: [36, 37, 38, 39]
@@ -148,7 +161,7 @@ decap:
           date: ["2025.03.14", "2025.03.17"]
           temp: "35°C"
           hum: "50%"
-          result:   [OK, OK, OK, OK, OK, NG, NG, OK, NG]
+          result:   [OK, OK, OK, OK, OK, NG, NG, NG, NG]
           recovery: [OK, OK, OK, OK, OK, OK, OK, OK, NG]
       extra:
         # 第 39 頁表格下面另外加印兩列，左邊紅筆寫「1h」「re」，右邊手寫 NG、N…（被切掉）。
@@ -373,15 +386,15 @@ cp:
 # 使用者 2026-12-11：抽墨跟擦拭分開計算）
 expect:
   Testing Date: "2025.03.10–07.14"
-  # OD 值＝這一張所有讀值的最高值。X1（沒有遮罩）：讀得到的最高 1.09，被切掉的四個都是 1.0?（最高 1.09）→ 1.09 確定；
-  # X1 Mask 75%：讀得到的最高 1.03，被切掉的兩個是 1.0?（可能到 1.09）→ 待確認；U2SmartONE（默認 Mask 75%）1.04。
+  # OD 值＝這一張 1st 的讀值的最高值（Recovery 不用；被掃描切掉的讀值照使用者 2026-12-14 的回覆寫）：
+  # X1（沒有遮罩）1.09；X1 Mask 75% 1.03；U2SmartONE（默認 Mask 75%）1.04。
   Optical Density｜300 x 300｜X1: "1.09"
   Optical Density｜300 x 300｜Mask 75%｜U2SmartONE: "1.04"
-  Optical Density｜300 x 300｜Mask 75%｜X1: "待確認"
-  # Decap Time＝Testing Time 那幾列判定為 OK 的最高時間（Recovery 不算）。
-  # 高溫 U2SmartONE：20、30 MIN 是 NG，60 MIN 圈 OK → 60 MIN（表格下面另外加印的「1h」是 NG——交付時請使用者確認）。
+  Optical Density｜300 x 300｜Mask 75%｜X1: "1.03"
+  # Decap Time＝Testing Time 那幾列判定為 OK 的最高時間；Recovery 不用、不放（使用者 2026-12-14）。
+  # 高溫 U2SmartONE：使用者 2026-12-14 回覆是 15 MIN（20、30、60、120 MIN 都是 NG）。
   Decap Time｜高溫｜X1: "30 MIN"
-  Decap Time｜高溫｜U2SmartONE: "60 MIN"
+  Decap Time｜高溫｜U2SmartONE: "15 MIN"
   Decap Time｜室溫｜X1: "120 MIN"
   Decap Time｜室溫｜U2SmartONE: "120 MIN"
   Decap Time｜低溫｜X1: "5 MIN"

@@ -227,7 +227,7 @@ def normalize(raw: Any) -> dict[str, Any]:
             tests = {}
             for name, test in cond["tests"].items():
                 here = f"{where}｜{name}"
-                _need(test, here, "pages", "result", "recovery", "temp")
+                _need(test, here, "pages", "result", "temp")
                 if not isinstance(test["pages"], list) or len(test["pages"]) != sheets:
                     _fail(here, f"pages 要列出這一組的 {sheets} 張紙本（依 Testing Time 的順序；一張 {crit.decap_sheet_rows} 列）："
                                 f"收到 {test['pages']!r}")
@@ -236,7 +236,9 @@ def normalize(raw: Any) -> dict[str, Any]:
                 tests[model(name, where)] = {
                     "pages": [int(page) for page in test["pages"]],
                     "result": _results(test["result"], f"{here}｜result", times, unread=True),
-                    "recovery": _results(test["recovery"], f"{here}｜recovery", times, unread=True),
+                    # Recovery 的數據不用、不放進報告（使用者 2026-12-14）：可以不寫；寫了只當成紙本的紀錄
+                    **({"recovery": _results(test["recovery"], f"{here}｜recovery", times, unread=True)}
+                       if test.get("recovery") else {}),
                     "temp": text(test["temp"], here), "hum": text(test["hum"], here) if test.get("hum") else None,
                     "dates": [date(day, here) for day in days],
                     **({"fire": text(test["fire"], f"{here}｜fire")} if test.get("fire") else {})}

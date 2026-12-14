@@ -406,7 +406,7 @@ TESTS: tuple[TestItem, ...] = (
          "右欄每一列手寫的 C／M／Y／K 四個讀值；沒有填的列不放"),
         "和 Decap Time 的表單很像（都是橫式、一列一條噴印）：看標題與欄位——Resolution 有「Test Conditions／"
         "Optical Density」，Decap Time 有「Testing Time／Conclusion（OK / NG）」。",
-        "「Resolution｜Optical Density」一頁：整條噴印＋每個讀值＋各解析度的最高值；結論表的 Optical Density 列",
+        "「Resolution｜Optical Density」一頁：1st 的整條噴印＋每個讀值＋各解析度的最高值（Recovery 的列不用、不放）；結論表的 Optical Density 列",
         "anser-report strips（整條）→ 放大讀表頭與 C／M／Y／K",
     ),
     TestItem(
@@ -602,7 +602,7 @@ OD_INCH = TestItem(
     "和 One Inch Decap Time 的表單很像（都是橫式、一吋高的噴印）：看標題與欄位——Resolution 有「Test Conditions／"
     "Test Pattern／Optical Density」，Decap Time 有「Testing Time／Conclusion（OK / NG）」。"
     "半吋的 Resolution 表單（標題沒有 One Inch、8 列）在一吋的類型會標「?」——先確認測試類型。",
-    "「Resolution｜Optical Density」一頁：一張紙本一組（機型｜1st／Recovery｜整條噴印｜C／M／Y／K｜最高值），"
+    "「Resolution｜Optical Density」一頁：一張紙本一列（機型｜1st 的整條噴印｜C／M／Y／K｜最高值；Recovery 的列不用、不放），"
     "Mask 75% 的另外標示；結論表的 Optical Density 分「300 x 300」與「300 x 300｜Mask 75%」兩列",
     "anser-report strips（整條）→ 放大讀表頭、機型、Mask 與 C／M／Y／K",
 )
@@ -633,7 +633,7 @@ DECAP_INCH = TestItem(
      "最後一張表格下面另外加印、手寫標註的列（1h、10min…；標 re 的不看）"),
     "和 One Inch Resolution 的表單很像：見上一節。半吋的 Decap Time 表單（標題沒有 One Inch、一張 9 列）"
     "在一吋的類型會標「?」——先確認測試類型。Ink name 欄寫了好幾行的可能是 Shelf life（一吋的還沒有收到過紙本）。",
-    "「Decap Time｜結果總表」＋一個溫度一頁（每個 Testing Time 一列：各機型的前段噴印、Conclusion 與 Recovery）；"
+    "「Decap Time｜結果總表」＋一個溫度一頁（每個 Testing Time 一列：各機型的前段噴印與 Conclusion；Recovery 的列不用、不放）；"
     "結論表的 Decap Time 列",
     "anser-report strips --lines → 整理每一組是哪 4 張 → 放大讀表頭與每列的 OK／NG",
 )

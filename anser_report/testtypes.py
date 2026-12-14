@@ -83,7 +83,9 @@ class Criteria:
     inch_forms: bool = False                        # OD、Decap 用一吋的表單（One Inch Resolution／One Inch Decap Time）
     od_mask: str = ""                               # OD 多測的遮罩條件（Mask 75%：16 個點只噴印 12 個點）；空的＝沒有
     od_mask_default: tuple[str, ...] = ()           # 默認就用遮罩的機型（其他機型紙本有寫才有）
-    decap_recovery: bool = False                    # Decap 的表單每個 Testing Time 後面跟著一列 Recovery
+    unused_runs: tuple[str, ...] = ("Recovery",)    # 不用的數據（使用者 2026-12-14：Recovery 的數據完全不用，一吋半吋都是，
+                                                    # 也不放進報告）——OD 表單標這幾種的列不算、不放
+    decap_recovery: bool = False                    # Decap 的表單每個 Testing Time 後面跟著一列 Recovery（不用，但噴印照列數對）
     decap_sheet_rows: int = 0                       # Decap 一張紙本幾列（0＝整張表單一張紙；一吋 5 列，18 列分 4 張）
 
 
@@ -148,10 +150,11 @@ def _items(c: Criteria) -> dict[str, Item]:
     grades = "、".join(f"{grade}＝{text}" for grade, text, _ in c.wf_grades)
     humidity = "、".join(f"{temp}＝{hum}" for temp, hum in c.cp_humidity.items())
     # 一吋卡匣的 OD 與 Decap：2026-12-14 收到第一份紙本（DP-3K-2），使用者說明了表單不同與 Mask 75%。
-    # 讀數的寫法與版面已經補上（compose.LargeTextComposer）；Recovery 列、結論表怎麼列 Mask 75% 等做法是提案。
+    # 讀數的寫法與版面已經補上（compose.LargeTextComposer）；Recovery 的數據不用、不放（使用者 2026-12-14），
+    # 結論表怎麼列 Mask 75% 等做法是提案。
     od_inch = () if not c.inch_forms else (
         "一吋的表單是「One Inch Resolution」：呈現原則與半吋大同小異，但噴印的表格不同（使用者 2026-12-14）；"
-        "Test Conditions 是 300 x 300，各有 1st 與 Recovery，一個機型一張",
+        "Test Conditions 是 300 x 300，各有 1st 與 Recovery（Recovery 不用），一個機型一張",
         f"多一個 {c.od_mask}：噴印時使用遮罩，消除幾個點來換取噴印筆數增加的作法——"
         "1000／0001／0100／0010 這樣的矩陣，16 個點只噴印 12 個點來換取噴印量；"
         f"{'、'.join(c.od_mask_default)} 默認 {c.od_mask}，X1 紙本有寫才有（使用者 2026-12-14）",
@@ -165,7 +168,8 @@ def _items(c: Criteria) -> dict[str, Item]:
         "一吋的表單是「One Inch Decap Time」：呈現原則與半吋大同小異，但噴印的表格不同（使用者 2026-12-14）；"
         f"每個 Testing Time 後面多一列 Recovery，一張紙本 {c.decap_sheet_rows} 列——一個機型、一個溫度一組 "
         f"{-(-2 * len(c.decap_times) // c.decap_sheet_rows)} 張，表頭（日期、溫濕度、參數）是各組自己的",
-        "Decap Time 只看 Testing Time 那幾列；Recovery 的結果照紙本放進報告，不算進 Decap Time〔提案第 102 項〕",
+        "Recovery 的數據完全不用，也不放進報告（使用者 2026-12-14）：Decap Time 只看 Testing Time 那幾列，"
+        "報告上和半吋一樣一個 Testing Time 一列（噴印照表單的列數對：每個 Testing Time 後面那一條是 Recovery，跳過）",
         "讀不到的結果（掃描時被切掉、塗改；讀數寫「?」）報告上寫「待確認」；"
         "它在判定 OK 的最高時間之後時，Decap Time 也寫「待確認」〔提案第 104 項〕",
         INCH_WIDEN,
@@ -175,8 +179,10 @@ def _items(c: Criteria) -> dict[str, Item]:
         "一吋的還沒有收到過紙本——收到後先看表單、問使用者怎麼比較與呈現，再補上讀數的寫法與版面")
     items = [
         Item("od", "Resolution／Optical Density", (
-            "一種解析度一個值＝該解析度所有讀值的最高值（C／M／Y／K 四個讀值、1st 與 Recovery 都算，不分第幾次）；"
+            "一種解析度一個值＝該解析度所有讀值的最高值（C／M／Y／K 四個讀值）；"
             "300 x 400 的 Single left／right 合併成一個值",
+            f"{'、'.join(c.unused_runs)} 的數據完全不用，也不放進報告（使用者 2026-12-14：無論一吋還是半吋都是）——"
+            "OD 值只看 1st 那一列",
             "只列數值，不判定合格與否（沒有合格標準）",
             "噴印截整個測試圖形",
         ) + od_inch),
@@ -326,7 +332,7 @@ def _define() -> dict[str, TestType]:
                   decap_recovery=True, decap_sheet_rows=5)
     said = "使用者 2026-12-10 的說明"
     types = [
-        _make(SOLVENT_HALF, half, SOLVENT_ITEMS, logic="2026-12-10.17",
+        _make(SOLVENT_HALF, half, SOLVENT_ITEMS, logic="2026-12-14.18",
               defined="使用者 2026-12-10：把到第十七版為止確認的工作流定義成這個類型",
               tried="第一個案例 Sigma plus，卡匣 305SLV1：報告 20261209-001"),
         _make(SOLVENT_ONE, one, SOLVENT_ITEMS, logic=UNTRIED, defined=said,
@@ -336,12 +342,12 @@ def _define() -> dict[str, TestType]:
         _make(WATER_HALF, half, WATER_ITEMS, logic=UNTRIED, defined=said,
               differs=f"和{SOLVENT_HALF}的差異只有：不測附著力（Substrate），改測乾燥時間——"
                       "水性墨水噴印在銅板紙與牛皮紙上，然後擦拭，測試乾燥時間"),
-        _make(WATER_ONE, one, WATER_ITEMS, logic="2026-12-14.9", defined=said,
+        _make(WATER_ONE, one, WATER_ITEMS, logic="2026-12-14.10", defined=said,
               differs=f"和{WATER_HALF}的差別只有：連續噴印使用大字噴印；"
                       f"Working Frequency 加測{WF_INCH}（使用者 2026-12-11 補充）；"
                       f"{INCH_FORMS}（使用者 2026-12-14 補充）",
               trial="第一個案例 DP-3K-2，卡匣 IUT308ANSV2、機型 X1 與 U2SmartONE：做了 OD 與 Decap（一吋的表單）、"
-                    "Working Frequency（含一吋速度噴印的加測）、乾燥時間與大字的連續噴印（報告 20261211-001 第九版），"
+                    "Working Frequency（含一吋速度噴印的加測）、乾燥時間與大字的連續噴印（報告 20261211-001 第十版），"
                     "版面是提案、等使用者確認；Shelf Life 還沒有收到紙本"),
     ]
     return {t.name: t for t in types}

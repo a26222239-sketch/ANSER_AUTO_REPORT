@@ -3,7 +3,7 @@
  "report_id": "20261209-001_OD與Decap測試",
  "title": "Sigma plus 墨水測試報告",
  "created_at": "2026-12-09T10:02:30+08:00",
- "finalized_at": "2026-12-10T17:14:20+08:00",
+ "finalized_at": "2026-12-14T14:00:41+08:00",
  "generator": {
   "name": "anser-report",
   "version": "0.1.0"
@@ -1884,32 +1884,6 @@
    ]
   },
   {
-   "file": "crops/p001_S2-full.png",
-   "page": 1,
-   "source_name": "OD_Decap_20261209095430720.pdf",
-   "source_page": 1,
-   "region": "S2-full",
-   "kind": "strip",
-   "norm": [
-    298,
-    318,
-    811,
-    385
-   ],
-   "bbox": [
-    1049,
-    792,
-    2850,
-    960
-   ],
-   "width": 1801,
-   "height": 168,
-   "sha256": "38481c19bbe4e110b8eaad59e3d2f6bdf1bf5c0b0f76157c05caf0a63b565701",
-   "slides": [
-    3
-   ]
-  },
-  {
    "file": "crops/p001_S3-full.png",
    "page": 1,
    "source_name": "OD_Decap_20261209095430720.pdf",
@@ -1941,37 +1915,6 @@
    ]
   },
   {
-   "file": "crops/p001_S4-full.png",
-   "page": 1,
-   "source_name": "OD_Decap_20261209095430720.pdf",
-   "source_page": 1,
-   "region": "S4-full",
-   "kind": "strip",
-   "norm": [
-    298,
-    498,
-    805,
-    567
-   ],
-   "bbox": [
-    1049,
-    1241,
-    2831,
-    1414
-   ],
-   "width": 1782,
-   "height": 173,
-   "rotated": -0.62,
-   "pivot": [
-    1294.0,
-    1324.0
-   ],
-   "sha256": "b41f9386e402808e811733417456cea4edf941b30e52f64319d1349fc878dc64",
-   "slides": [
-    3
-   ]
-  },
-  {
    "file": "crops/p001_S5-full.png",
    "page": 1,
    "source_name": "OD_Decap_20261209095430720.pdf",
@@ -1993,37 +1936,6 @@
    "width": 1786,
    "height": 169,
    "sha256": "42342056e27c94cc9786844e170f5211e18424d79efcf84d9f870a34f5454fcd",
-   "slides": [
-    3
-   ]
-  },
-  {
-   "file": "crops/p001_S6-full.png",
-   "page": 1,
-   "source_name": "OD_Decap_20261209095430720.pdf",
-   "source_page": 1,
-   "region": "S6-full",
-   "kind": "strip",
-   "norm": [
-    299,
-    676,
-    809,
-    746
-   ],
-   "bbox": [
-    1051,
-    1685,
-    2843,
-    1859
-   ],
-   "width": 1792,
-   "height": 174,
-   "rotated": -0.31,
-   "pivot": [
-    1307.0,
-    1768.0
-   ],
-   "sha256": "fe911186a35611f42d9968f76b81da580ca6da67a55a3c2bf1ceea38f6953262",
    "slides": [
     3
    ]
@@ -11553,11 +11465,8 @@
    "clone": null,
    "crops": [
     "crops/p001_S1-full.png",
-    "crops/p001_S2-full.png",
     "crops/p001_S3-full.png",
-    "crops/p001_S4-full.png",
-    "crops/p001_S5-full.png",
-    "crops/p001_S6-full.png"
+    "crops/p001_S5-full.png"
    ]
   },
   {
@@ -12149,18 +12058,18 @@
  ],
  "output": {
   "file": "20261209-001_OD與Decap測試.pptx",
-  "bytes": 33248790,
-  "sha256": "ff0552b2439f70efd37bcb1c21584bda75467c08a1b9532f0091fe459ceebc51",
+  "bytes": 32663321,
+  "sha256": "fba10991073e782a0997751aaeecd5c6ec4941bcb2f9e63a05e0241dfa584d67",
   "slides": 35
  },
  "workflow": {
   "test_type": "溶劑半吋墨匣測試",
   "readings": {
    "file": "readings.yaml",
-   "sha256": "4caf4b466b805fcfa2b17f019be8ac80c9a559554b7a27f0f5fe37a95387606f"
+   "sha256": "92a9dd4052aeec6c738b62a2b06f3dd656a3095fbfc24b25c2540d33db80816b"
   },
-  "logic": "2026-12-10.17",
-  "classify_version": 1,
+  "logic": "2026-12-14.18",
+  "classify_version": 4,
   "pages_by_test": {
    "od": "1",
    "decap": "2–9",
@@ -12176,7 +12085,7 @@
   "overrides": {},
   "conclusions": {
    "Testing Date": "2025.11.26–12.29",
-   "Optical Density｜600 x 400": "0.94",
+   "Optical Density｜600 x 400": "0.92",
    "Optical Density｜300 x 400": "0.87",
    "Decap Time｜高溫｜X1": "30 MIN",
    "Decap Time｜高溫｜U2 ProS": "20 MIN",
@@ -12214,7 +12123,7 @@
    "Shelf Life｜12m｜U2 ProS｜shelf life 2": "60 MIN（未變差）",
    "Shelf Life": "12 個月"
   },
-  "reviewed_at": "2026-12-10T16:37:01+08:00"
+  "reviewed_at": "2026-12-14T14:00:40+08:00"
  },
  "preview": "preview/sheet.jpg",
  "delivered_to": null,

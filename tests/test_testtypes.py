@@ -155,7 +155,7 @@ def test_water_based_types_test_dry_time_instead_of_substrate():
         normalize(raw)
     del raw["substrate"], raw["pages"][4]
     _, found = P.compose(normalize(raw))                               # OD 與 Decap 和溶劑半吋一樣
-    assert found["Decap Time｜室溫｜U2 ProS"] == "20 MIN" and found["Optical Density｜600 x 400"] == "0.94"
+    assert found["Decap Time｜室溫｜U2 ProS"] == "20 MIN" and found["Optical Density｜600 x 400"] == "0.92"
     raw["pages"][4] = "dry"                                            # 有一頁是乾燥時間：要有它的讀數
     with pytest.raises(ReadingsError, match="第 4 頁分到 dry，但讀數檔裡沒有 dry 這一段"):
         normalize(raw)
