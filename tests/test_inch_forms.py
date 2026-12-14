@@ -330,14 +330,17 @@ def test_slides_of_the_one_inch_forms():
     assert "Mask 75%（默認）" in _texts(od[0]) and "regv: 0x7deb" in _texts(od[0]) and "28, 0, 97, 0, 15, 4" in _texts(od[0])
     images = [cell for row in od[1]["table"]["rows"] for cell in row if isinstance(cell, dict) and "strip" in cell]
     assert [(i["page"], i["strip"]) for i in images] == [(1, 1), (1, 2), (2, 1), (2, 2), (3, 1), (3, 2)]
-    assert all(i["part"] == "full" and i["fit"] == "contain" and i["size"] == "od_inch_full" for i in images)
+    # 比較窄的 X1 拉寬到和 U2SmartONE 一樣大（使用者 2026-12-14）：不保持比例，也不因為拉寬而警告
+    assert all(i["part"] == "full" and "fit" not in i and i["size"] == "od_inch_full" for i in images)
+    assert all(i["stretch_limit"] == P.LargeTextComposer.INCH_STRETCH for i in images)
     # Decap：每個 Testing Time 一列——噴印、Conclusion、Recovery 的噴印、Conclusion；一張紙本 5 列
     hot = _slide(spec, "Decap Time｜高溫 35°C")["extras"]
     table = hot[0]["table"]["rows"]
     assert table[0][1]["text"] == "X1（11090/261/221/0/296）" and table[0][2]["text"] == "U2SmartONE（28, 0, 97, 0, 15, 4）"
     ten = table[2 + 3]                                                       # 10 MIN：表單第 7、8 列＝第 2 張的第 2、3 條
     assert ten[0] == "10 MIN" and (ten[1]["page"], ten[1]["strip"], ten[3]["page"], ten[3]["strip"]) == (5, 2, 5, 3)
-    assert (ten[5]["page"], ten[5]["strip"]) == (9, 2) and ten[1]["part"] == "front" and ten[1]["fit"] == "contain"
+    assert (ten[5]["page"], ten[5]["strip"]) == (9, 2) and ten[1]["part"] == "front" and "fit" not in ten[1]
+    assert ten[1]["size"] == ten[5]["size"] == "decap_inch_front"                # X1 與 U2SmartONE 同一個尺寸
     last = table[2 + 8]
     assert (last[1]["page"], last[1]["strip"], last[3]["strip"]) == (7, 2, 3) and last[2] == "NG"
     assert "1h" in _texts(hot[-1]) and "直線判定" in _texts(hot[-1])

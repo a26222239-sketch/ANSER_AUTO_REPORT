@@ -375,7 +375,8 @@ class _Builder:
             x, y, w, h = left, top, width, height
             if fit == "stretch" and width > 0 and height > 0:
                 ratio = (image_w / image_h) / (width / height)
-                limit = float(self.option("stretch_limit", 1.6))
+                # 這一張圖自己的上限（"stretch_limit"）：指定要拉成一樣大的同類噴印（一吋的 X1 比 U2SmartONE 窄一半）
+                limit = float(payload.get("stretch_limit", self.option("stretch_limit", 1.6)))
                 if ratio > limit or ratio < 1 / limit:
                     self.warn(f"圖片 {path.name} 的長寬比（{image_w / image_h:.2f}）與指定尺寸"
                               f"（{width / height:.2f}）差很多，拉伸後會明顯變形；請確認切圖範圍或尺寸")

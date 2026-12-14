@@ -159,6 +159,7 @@ def _items(c: Criteria) -> dict[str, Item]:
         f"默認用遮罩的機型（{'、'.join(c.od_mask_default)}）紙本沒寫也歸在 {c.od_mask}〔提案第 101 項〕",
         "讀值有讀不到的位數（掃描時被切掉，讀數寫「?」）時不猜：讀得到的最高值已經不低於它可能的最大值才算確定，"
         "否則最高值寫「待確認」〔提案第 104 項〕",
+        INCH_WIDEN,
     )
     decap_inch = () if not c.inch_forms else (
         "一吋的表單是「One Inch Decap Time」：呈現原則與半吋大同小異，但噴印的表格不同（使用者 2026-12-14）；"
@@ -167,6 +168,7 @@ def _items(c: Criteria) -> dict[str, Item]:
         "Decap Time 只看 Testing Time 那幾列；Recovery 的結果照紙本放進報告，不算進 Decap Time〔提案第 102 項〕",
         "讀不到的結果（掃描時被切掉、塗改；讀數寫「?」）報告上寫「待確認」；"
         "它在判定 OK 的最高時間之後時，Decap Time 也寫「待確認」〔提案第 104 項〕",
+        INCH_WIDEN,
     )
     shelf_pending = "" if not c.inch_forms else (
         "一吋的 Decap 表單和半吋不同（每個 Testing Time 多一列 Recovery、一組好幾張）；Shelf life 測的就是 Decap，"
@@ -286,6 +288,9 @@ SOLVENT_ITEMS = ("od", "decap", "wf", "substrate", "cp", "shelf_life")
 WATER_ITEMS = ("od", "decap", "wf", "dry", "cp", "shelf_life")       # 不測附著力（Substrate），改測乾燥時間
 DRY_TINTS = {"white": "白色底材", "kraft": "黃色底材"}                # 工具量到的紙的底色（wipes.py）怎麼稱呼
 WF_INCH = "一吋速度噴印"                                             # Working Frequency 的加測（一吋的類型）在報告上的名稱
+# 一吋的噴印圖形各機型寬窄差很多（X1 比 U2SmartONE 窄一半）：使用者 2026-12-14 看過第八版後的指示
+INCH_WIDEN = ("比較扁的圖形一律把尺寸拉寬到一致（X1 的圖形拉寬到和 U2SmartONE 一樣大）；不修圖，只調整尺寸"
+              "（使用者 2026-12-14）")
 # 一吋的類型：OD 與 Decap 的差異（使用者 2026-12-14；寫在類型的 differs）
 INCH_FORMS = "OD 與 Decap 用一吋的表單（呈現原則與半吋大同小異，但噴印的表格不同），OD 多一個 Mask 75%"
 UNTRIED = "2026-12-10.0"                                             # 還沒有試做過的類型的邏輯版本
@@ -331,12 +336,12 @@ def _define() -> dict[str, TestType]:
         _make(WATER_HALF, half, WATER_ITEMS, logic=UNTRIED, defined=said,
               differs=f"和{SOLVENT_HALF}的差異只有：不測附著力（Substrate），改測乾燥時間——"
                       "水性墨水噴印在銅板紙與牛皮紙上，然後擦拭，測試乾燥時間"),
-        _make(WATER_ONE, one, WATER_ITEMS, logic="2026-12-14.8", defined=said,
+        _make(WATER_ONE, one, WATER_ITEMS, logic="2026-12-14.9", defined=said,
               differs=f"和{WATER_HALF}的差別只有：連續噴印使用大字噴印；"
                       f"Working Frequency 加測{WF_INCH}（使用者 2026-12-11 補充）；"
                       f"{INCH_FORMS}（使用者 2026-12-14 補充）",
               trial="第一個案例 DP-3K-2，卡匣 IUT308ANSV2、機型 X1 與 U2SmartONE：做了 OD 與 Decap（一吋的表單）、"
-                    "Working Frequency（含一吋速度噴印的加測）、乾燥時間與大字的連續噴印（報告 20261211-001 第八版），"
+                    "Working Frequency（含一吋速度噴印的加測）、乾燥時間與大字的連續噴印（報告 20261211-001 第九版），"
                     "版面是提案、等使用者確認；Shelf Life 還沒有收到紙本"),
     ]
     return {t.name: t for t in types}

@@ -1346,10 +1346,12 @@ class LargeTextComposer(Composer):
 
     COUNT_LARGE = ["9.8cm", "1.84cm"]         # 大字圖形的固定尺寸（第一個案例 71 個圖形的長寬比中位數 5.33）
     # 一吋的噴嘴測試圖形（One Inch Resolution／One Inch Decap Time 的表單）。第一個案例 X1 的圖形比 U2SmartONE 窄一半
-    # （整條的長寬比 4.4 與 8.3、前段 1.3 與 2.5）：拉成一樣大會明顯變形（build 會警告），所以等比例放進同一個方框——
-    # 高度都一樣，同一個機型的圖形一樣大，不同機型的寬度照原本的比例〔提案第 103 項〕。方框的比例＝比較寬的 U2SmartONE。
+    # （整條的長寬比 4.1 與 8.2、前段 1.3 與 2.5）。使用者 2026-12-14（看過第八版後）：「比較扁的圖，例如 OD 跟 Decap，
+    # 一律要把他的尺寸拉寬到一致，不修圖但要調整尺寸」——所以都調成同一個尺寸（比例＝比較寬的 U2SmartONE），
+    # 比較窄的 X1 拉寬約 1.95 倍。這是指定的，不是切圖出錯：這幾張圖的變形警告上限放寬到 INCH_STRETCH。
     OD_INCH_FULL = ["11.2cm", "1.35cm"]
     DECAP_INCH_FRONT = ["2.8cm", "1.12cm"]
+    INCH_STRETCH = 2.2
     OD_INCH_SHEETS = 3                        # OD 一頁放幾張紙本（一張 2 列：1st、Recovery）
 
     def image_sizes(self) -> dict[str, list[str]]:
@@ -1464,7 +1466,7 @@ class LargeTextComposer(Composer):
                                         "rowspan": len(group)})
                         row.append(item["run"])
                         row.append({"page": sheet["page"], "strip": item["strip"], "part": "full", "size": "od_inch_full",
-                                    "fit": "contain", "align": "left"})
+                                    "stretch_limit": self.INCH_STRETCH})
                         row += [{"text": v, "bold": True} if v == best else v for v in item["values"]]
                         if k == 0:
                             row.append({"text": PENDING, "tone": "muted", "rowspan": len(group)} if best == PENDING
@@ -1528,7 +1530,7 @@ class LargeTextComposer(Composer):
         """表單第幾列（0 起算：BASELINE、Recovery、1 MIN、Recovery…）的噴印：一張紙本 ``decap_sheet_rows`` 列。"""
         per = self.c.decap_sheet_rows
         return {"page": test["pages"][row // per], "strip": row % per + 1, "part": "front", "size": "decap_inch_front",
-                "fit": "contain"}
+                "stretch_limit": self.INCH_STRETCH}
 
     @staticmethod
     def decap_cell(result: str) -> Any:
@@ -1619,7 +1621,7 @@ class LargeTextComposer(Composer):
                 for item in cond["extra"]:
                     ex_rows.append([{"text": [item["model"], {"text": item["label"], "bold": False}]},
                                     {"page": item["page"], "strip": item["strip"], "part": "front",
-                                     "size": "decap_inch_front", "fit": "contain"}, item["verdict"]])
+                                     "size": "decap_inch_front", "stretch_limit": self.INCH_STRETCH}, item["verdict"]])
                 extras.append({"box": [panel_x, f"{y:.2f}cm", f"{panel_w}cm", "5cm"],
                                "table": {"rows": ex_rows, "col_widths": [2.75, 3.2, 1.9], "font_size": 10,
                                          "header_font_size": 9, "header_height": "0.7cm", "row_height": "1.38cm",

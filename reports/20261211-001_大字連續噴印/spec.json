@@ -575,8 +575,7 @@
          "strip": 1,
          "part": "full",
          "size": "od_inch_full",
-         "fit": "contain",
-         "align": "left"
+         "stretch_limit": 2.2
         },
         {
          "text": "1.04",
@@ -602,8 +601,7 @@
          "strip": 2,
          "part": "full",
          "size": "od_inch_full",
-         "fit": "contain",
-         "align": "left"
+         "stretch_limit": 2.2
         },
         {
          "text": "1.04",
@@ -631,8 +629,7 @@
          "strip": 1,
          "part": "full",
          "size": "od_inch_full",
-         "fit": "contain",
-         "align": "left"
+         "stretch_limit": 2.2
         },
         "1.0?",
         "1.0?",
@@ -652,8 +649,7 @@
          "strip": 2,
          "part": "full",
          "size": "od_inch_full",
-         "fit": "contain",
-         "align": "left"
+         "stretch_limit": 2.2
         },
         {
          "text": "1.09",
@@ -687,8 +683,7 @@
          "strip": 1,
          "part": "full",
          "size": "od_inch_full",
-         "fit": "contain",
-         "align": "left"
+         "stretch_limit": 2.2
         },
         "1.02",
         "1.00",
@@ -707,8 +702,7 @@
          "strip": 2,
          "part": "full",
          "size": "od_inch_full",
-         "fit": "contain",
-         "align": "left"
+         "stretch_limit": 2.2
         },
         "1.03",
         "1.0?",
@@ -1161,7 +1155,7 @@
          "strip": 1,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1169,7 +1163,7 @@
          "strip": 2,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1177,7 +1171,7 @@
          "strip": 1,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1185,7 +1179,7 @@
          "strip": 2,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK"
        ],
@@ -1196,7 +1190,7 @@
          "strip": 3,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1204,7 +1198,7 @@
          "strip": 4,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1212,7 +1206,7 @@
          "strip": 3,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1220,7 +1214,7 @@
          "strip": 4,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK"
        ],
@@ -1231,7 +1225,7 @@
          "strip": 5,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1239,7 +1233,7 @@
          "strip": 1,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1247,7 +1241,7 @@
          "strip": 5,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1255,7 +1249,7 @@
          "strip": 1,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK"
        ],
@@ -1266,7 +1260,7 @@
          "strip": 2,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1274,7 +1268,7 @@
          "strip": 3,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1282,7 +1276,7 @@
          "strip": 2,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1290,7 +1284,7 @@
          "strip": 3,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK"
        ],
@@ -1301,7 +1295,7 @@
          "strip": 4,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1309,7 +1303,7 @@
          "strip": 5,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1317,7 +1311,7 @@
          "strip": 4,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1325,7 +1319,7 @@
          "strip": 5,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK"
        ],
@@ -1336,7 +1330,7 @@
          "strip": 1,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1344,7 +1338,7 @@
          "strip": 2,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1352,7 +1346,7 @@
          "strip": 1,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "NG",
         {
@@ -1360,7 +1354,7 @@
          "strip": 2,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK"
        ],
@@ -1371,7 +1365,7 @@
          "strip": 3,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1379,7 +1373,7 @@
          "strip": 4,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1387,7 +1381,7 @@
          "strip": 3,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "NG",
         {
@@ -1395,7 +1389,7 @@
          "strip": 4,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK"
        ],
@@ -1406,7 +1400,7 @@
          "strip": 5,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "NG",
         {
@@ -1414,7 +1408,7 @@
          "strip": 1,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "NG",
         {
@@ -1422,7 +1416,7 @@
          "strip": 5,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1430,7 +1424,7 @@
          "strip": 1,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK"
        ],
@@ -1441,7 +1435,7 @@
          "strip": 2,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "NG",
         {
@@ -1449,7 +1443,7 @@
          "strip": 3,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "NG",
         {
@@ -1457,7 +1451,7 @@
          "strip": 2,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "NG",
         {
@@ -1465,7 +1459,7 @@
          "strip": 3,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "NG"
        ]
@@ -1629,7 +1623,7 @@
          "strip": 4,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "NG"
        ],
@@ -1648,7 +1642,7 @@
          "strip": 4,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK"
        ],
@@ -1667,7 +1661,7 @@
          "strip": 5,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK"
        ]
@@ -1748,7 +1742,7 @@
          "strip": 1,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1756,7 +1750,7 @@
          "strip": 2,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1764,7 +1758,7 @@
          "strip": 1,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1772,7 +1766,7 @@
          "strip": 2,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK"
        ],
@@ -1783,7 +1777,7 @@
          "strip": 3,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1791,7 +1785,7 @@
          "strip": 4,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1799,7 +1793,7 @@
          "strip": 3,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1807,7 +1801,7 @@
          "strip": 4,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK"
        ],
@@ -1818,7 +1812,7 @@
          "strip": 5,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1826,7 +1820,7 @@
          "strip": 1,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1834,7 +1828,7 @@
          "strip": 5,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1842,7 +1836,7 @@
          "strip": 1,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK"
        ],
@@ -1853,7 +1847,7 @@
          "strip": 2,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1861,7 +1855,7 @@
          "strip": 3,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1869,7 +1863,7 @@
          "strip": 2,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1877,7 +1871,7 @@
          "strip": 3,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK"
        ],
@@ -1888,7 +1882,7 @@
          "strip": 4,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1896,7 +1890,7 @@
          "strip": 5,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1904,7 +1898,7 @@
          "strip": 4,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1912,7 +1906,7 @@
          "strip": 5,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK"
        ],
@@ -1923,7 +1917,7 @@
          "strip": 1,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1931,7 +1925,7 @@
          "strip": 2,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1939,7 +1933,7 @@
          "strip": 1,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1947,7 +1941,7 @@
          "strip": 2,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK"
        ],
@@ -1958,7 +1952,7 @@
          "strip": 3,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1966,7 +1960,7 @@
          "strip": 4,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1974,7 +1968,7 @@
          "strip": 3,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -1982,7 +1976,7 @@
          "strip": 4,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK"
        ],
@@ -1993,7 +1987,7 @@
          "strip": 5,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -2001,7 +1995,7 @@
          "strip": 1,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -2009,7 +2003,7 @@
          "strip": 5,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -2017,7 +2011,7 @@
          "strip": 1,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK"
        ],
@@ -2028,7 +2022,7 @@
          "strip": 2,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -2036,7 +2030,7 @@
          "strip": 3,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -2044,7 +2038,7 @@
          "strip": 2,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -2052,7 +2046,7 @@
          "strip": 3,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK"
        ]
@@ -2248,7 +2242,7 @@
          "strip": 1,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -2256,7 +2250,7 @@
          "strip": 2,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -2264,7 +2258,7 @@
          "strip": 1,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -2272,7 +2266,7 @@
          "strip": 2,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK"
        ],
@@ -2283,7 +2277,7 @@
          "strip": 3,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -2291,7 +2285,7 @@
          "strip": 4,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -2299,7 +2293,7 @@
          "strip": 3,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -2307,7 +2301,7 @@
          "strip": 4,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK"
        ],
@@ -2318,7 +2312,7 @@
          "strip": 5,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -2326,7 +2320,7 @@
          "strip": 1,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -2334,7 +2328,7 @@
          "strip": 5,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -2342,7 +2336,7 @@
          "strip": 1,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK"
        ],
@@ -2353,7 +2347,7 @@
          "strip": 2,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "NG",
         {
@@ -2361,7 +2355,7 @@
          "strip": 3,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -2369,7 +2363,7 @@
          "strip": 2,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -2377,7 +2371,7 @@
          "strip": 3,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK"
        ],
@@ -2388,7 +2382,7 @@
          "strip": 4,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "NG",
         {
@@ -2396,7 +2390,7 @@
          "strip": 5,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -2404,7 +2398,7 @@
          "strip": 4,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "NG",
         {
@@ -2412,7 +2406,7 @@
          "strip": 5,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK"
        ],
@@ -2423,7 +2417,7 @@
          "strip": 1,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "NG",
         {
@@ -2431,7 +2425,7 @@
          "strip": 2,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -2439,7 +2433,7 @@
          "strip": 1,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "NG",
         {
@@ -2447,7 +2441,7 @@
          "strip": 2,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK"
        ],
@@ -2458,7 +2452,7 @@
          "strip": 3,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "NG",
         {
@@ -2466,7 +2460,7 @@
          "strip": 4,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -2474,7 +2468,7 @@
          "strip": 3,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "NG",
         {
@@ -2482,7 +2476,7 @@
          "strip": 4,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK"
        ],
@@ -2493,7 +2487,7 @@
          "strip": 5,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "NG",
         {
@@ -2501,7 +2495,7 @@
          "strip": 1,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -2509,7 +2503,7 @@
          "strip": 5,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "NG",
         {
@@ -2517,7 +2511,7 @@
          "strip": 1,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK"
        ],
@@ -2528,7 +2522,7 @@
          "strip": 2,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "NG",
         {
@@ -2536,7 +2530,7 @@
          "strip": 3,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "OK",
         {
@@ -2544,7 +2538,7 @@
          "strip": 2,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         "NG",
         {
@@ -2552,7 +2546,7 @@
          "strip": 3,
          "part": "front",
          "size": "decap_inch_front",
-         "fit": "contain"
+         "stretch_limit": 2.2
         },
         {
          "text": "待確認",

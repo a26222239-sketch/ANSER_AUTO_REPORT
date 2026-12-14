@@ -3,7 +3,7 @@
  "report_id": "20261211-001_大字連續噴印",
  "title": "DP-3K-2 墨水測試報告",
  "created_at": "2026-12-11T09:58:46+08:00",
- "finalized_at": "2026-12-14T11:23:16+08:00",
+ "finalized_at": "2026-12-14T12:12:53+08:00",
  "generator": {
   "name": "anser-report",
   "version": "0.1.0"
@@ -6265,17 +6265,17 @@
  ],
  "output": {
   "file": "20261211-001_大字連續噴印.pptx",
-  "bytes": 21374963,
-  "sha256": "d421cc02755acf66c42ec32ff93245fb7362997db2d1d626e36410c267ed76e1",
+  "bytes": 26720094,
+  "sha256": "47999d2b13a1232b35c58da3703e911ebc64e99a7ab1b4c380d1821ab64fe681",
   "slides": 20
  },
  "workflow": {
   "test_type": "水性一吋墨匣測試",
   "readings": {
    "file": "readings.yaml",
-   "sha256": "e1720c191b551c066a8dd15ad037c04b5a619ef948596976a9b2054d5c364d5d"
+   "sha256": "b61b18fbb624e57551c3247551c42fa139f5c037aa869e97acfe72b637adb356"
   },
-  "logic": "2026-12-14.8",
+  "logic": "2026-12-14.9",
   "classify_version": 4,
   "pages_by_test": {
    "cp": "1–24",
@@ -6310,7 +6310,7 @@
    "Continuous Printing｜擦拭次數（合計）": "0 次",
    "Continuous Printing｜抽墨次數（合計）": "3 次"
   },
-  "reviewed_at": "2026-12-14T11:23:16+08:00"
+  "reviewed_at": "2026-12-14T12:12:52+08:00"
  },
  "preview": "preview/sheet.jpg",
  "delivered_to": null,

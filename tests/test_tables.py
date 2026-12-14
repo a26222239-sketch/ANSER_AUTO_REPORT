@@ -355,6 +355,11 @@ def test_stretch_far_from_native_shape_is_reported(project):
     rows = [["照片"], [{"page": 1, "region": photo_id(job), "size": ["9cm", "1cm"]}]]
     result, _, _ = build_table(project, {"rows": rows, "row_height": "1.4cm"})
     assert any("變形" in w or "比例" in w for w in result.warnings)
+    # 指定要拉成一樣大的同類噴印（比較窄的拉寬）：這一張圖自己放寬上限，就不警告——別的圖照樣檢查
+    rows = [["照片", "照片"], [{"page": 1, "region": photo_id(job), "size": ["9cm", "1cm"], "stretch_limit": 20},
+                               {"page": 1, "region": photo_id(job), "size": ["9cm", "1cm"]}]]
+    result, _, _ = build_table(project, {"rows": rows, "row_height": "1.4cm"})
+    assert sum(1 for w in result.warnings if "變形" in w) == 1
 
 
 def test_image_larger_than_cell_is_reported(project):
