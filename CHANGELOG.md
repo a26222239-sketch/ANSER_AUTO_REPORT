@@ -5,6 +5,28 @@
 
 ## 第 1.0 版之後（還沒有定版號）
 
+### 介面搬到公司的 Claude Team——2026-12-15
+
+使用者的要求：「照 docs/interface.md 的『搬到公司的 Claude Team』重新發佈介面」。用公司 Claude 組織的帳號
+（Anser，使用者的公司帳號）開的工作階段，從 git 的 `interface/index.html` 重新發佈——**沒有改頁面的程式**，只換了網址：
+
+- **新網址**：<https://claude.ai/artifact/WrMbEYdMXkFYEkxMbvAb4i>（`anser.yaml` 的 `interface.url`、`README.md` 已改）。
+  舊網址 `https://claude.ai/artifact/ARXSj4srabGNkBUVMvPQ7N` 留在使用者原本的個人帳號：舊的工作單、上傳的檔案
+  （含演練用的 `roundtrip-test.pdf`）都在那裡，沒有搬過來（資料庫在頁面裡）；公司帳號打不開它。
+- **功能宣告**照 `docs/interface.md`「修改或重新發佈介面」：`db`（規則：Contributor 以上才讀得到、寫得了）、
+  `assets`（Contributor 能上傳）、`room`、`user`（`profile`）。用 `as_level: "view"` 核對過：只能檢視的人讀不到任何資料。
+- **報告清單**：兩份已歸檔的報告（20261209-001、20261211-001）用 `order --card` 產生、寫進新頁面的 `reports`，
+  `meta/robot` 寫 `{"version": "1.0", "updated_at": "2026-12-15"}`；讀回來和 `manifest.json` 的 PPTX 指紋一致。
+- **git 沒有搬**（照 docs 第 1 步：可以不搬），`interface/index.html` 的 `REPO` 常數不用改。
+- 檢查：`tests/test_orders.py` 全部通過（頁面上的測試類型與項目和工具一致）。
+- **還要使用者做的**：在新頁面的 Share 選單分享給公司（Contributor）；之後只用公司帳號改這個頁面（docs 第 4 步）；
+  請公司 Claude Team 的管理者確認成員能用 Claude Code、能連接 GitHub、能發佈與分享 Artifact；
+  這個工作階段的帳號還沒有連接 GitHub，這次的提交要由使用者推上去（見交付說明）。
+- 公司 AI 工具規範（`skill-ai-tool-improvement`）逐項：訊號蒐集、回饋生命週期、AI 分診、更新規劃、擁有者的決定畫面、
+  每週量測——**不適用**（這次只搬家、不改功能，也沒有新的回饋）；發佈——**已套用**（照擁有者指定的做法、相關測試通過才發佈，
+  可退回：舊頁面沒有刪，`anser.yaml` 改回舊網址就回到原狀）；技能維護——**不適用**（沒有新的通則教訓）。
+  頁面還沒有「回饋」按鈕與 ⓘ 逐項說明——是之後改版的待辦，不在這次搬家的範圍。
+
 ### 互動介面（工作單）——2026-12-15
 
 使用者的要求：做一個互動介面，可以透過這個介面來操作——(1) 說明這個功能是什麼、可以做什麼；(2) 輸入產品名稱、卡匣廠商、

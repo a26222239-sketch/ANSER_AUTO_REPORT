@@ -14,7 +14,7 @@
 
 ## 介面是什麼
 
-- 一個發佈在使用者 Claude 帳號裡的網頁（Artifact），網址記在 `anser.yaml` 的 `interface.url`
+- 一個發佈在使用者公司 Claude Team 帳號裡的網頁（Artifact；2026-12-15 從個人帳號搬過來），網址記在 `anser.yaml` 的 `interface.url`
   （`anser-report doctor` 會印出來）。頁面原始碼是 `interface/index.html`。
 - 它是**工作單的櫃台**：收使用者填的資料與上傳的掃描檔、顯示每一張工作單的進度。
   **報告仍然是機器人（接上這個 repo 的 Claude 工作階段）照工作流做的**——讀紙本、判定、核對、目視檢查都不能省，
@@ -224,6 +224,17 @@ Claude Code 對話（和使用者開的一樣，`CLAUDE.md` 與工具都跟著 g
 開始之前請公司 Claude Team 的管理者確認（這些是組織的設定，機器人查不到）：成員能用 Claude Code（網頁版）、
 能連接 GitHub、能發佈 Artifact 並分享給組織成員；同事要有 repo 的權限（GitHub 協作者）。
 
+**2026-12-15 已照上面的第 2 步搬好**（公司帳號的工作階段；git 沒有搬）：新網址 <https://claude.ai/artifact/WrMbEYdMXkFYEkxMbvAb4i>
+（已寫進 `anser.yaml`），兩份已歸檔的報告與 `meta/robot` 已放上新頁面。舊網址（`ARXSj4srabGNkBUVMvPQ7N`）留在使用者的個人帳號，
+舊的工作單與 `roundtrip-test.pdf` 都在那裡；公司帳號打不開它。還要使用者做的是第 3 步（分享）與第 4 步（之後只用公司帳號改）。
+
+- 那個工作階段沒有 `Artifact`／`ArtifactData` 這兩個工具，用的是同一個平台的另一組工具（`claude-artifacts`）：
+  `publish_files`（發佈 `interface/index.html`，不帶 `slug`＝新頁面）→ `declare_capabilities`（上面那一組功能宣告）→
+  `db_write`（`set` `reports/<編號>`＝`order --card` 的內容、`meta/robot`）→ `db_list` 讀回來核對，`as_level: "view"` 讀不到任何資料。
+  之後改頁面用 `publish_files` 帶 `slug`（新頁面的代號 `f1bd27b1-7b0d-4f79-a8bf-629b0135d617`）與 `base_version`。
+  哪一組工具都可以，做的事一樣；工具名稱以當下的工作階段為準。
+- 平台的提醒：用資料庫的頁面沒有自動縮圖，要縮圖的話在 Share 選單自己設。
+
 ## 不經過介面也一樣
 
 介面只是入口。使用者直接在對話裡給檔案時，照「收到掃描檔時」做：
@@ -245,7 +256,7 @@ Claude Code 對話（和使用者開的一樣，`CLAUDE.md` 與工具都跟著 g
 - 資料庫的內容（工作單、報告清單）不在 git 裡，重新發佈頁面不會動到它。報告清單可以隨時由
   `anser-report order --card -r <編號>` 重建。
 - 頁面讀 PPT 的方法（`pptxProps`：讀 zip 裡的 `docProps/core.xml`；`matchReport`）要和 `orders.match_report` 一致。
-- 頁面的儲存空間裡有一個演練時留下的測試檔 `roundtrip-test.pdf`（28 KB、合成的檔案，不屬於任何工作單）：
-  使用者 2026-12-15 說「先留著」——不要刪，也不用再問；使用者說要刪時才用 `Artifact` 的 `delete`（`path` 填它的代號）。
+- **舊頁面**（個人帳號那一個，`ARXSj4srabGNkBUVMvPQ7N`）的儲存空間裡有一個演練時留下的測試檔 `roundtrip-test.pdf`（28 KB、合成的檔案，不屬於任何工作單；
+  公司帳號的新頁面沒有）：使用者 2026-12-15 說「先留著」——不要刪，也不用再問；使用者說要刪時才用 `Artifact` 的 `delete`（`path` 填它的代號）。
 - **網址換了**（例如使用者要在別的帳號用）：發佈成新的頁面後，把新網址寫進 `anser.yaml` 的 `interface.url`，
   並把每一份已歸檔的報告用 `order --card` 放上報告清單。

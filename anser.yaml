@@ -49,7 +49,7 @@ workflow:
 # 或把新的掃描檔追加到既有的報告。頁面是發佈在使用者 Claude 帳號裡的 Artifact（只有使用者自己開得到），
 # 原始碼在 interface/index.html；機器人處理工作單的做法見 CLAUDE.md「互動介面的工作單」與 docs/interface.md。
 interface:
-  url: https://claude.ai/artifact/ARXSj4srabGNkBUVMvPQ7N
+  url: https://claude.ai/artifact/WrMbEYdMXkFYEkxMbvAb4i
 
 # 報告完成後另外複製一份 PPTX 到這個資料夾（例如 NAS 上的報告資料夾）；null = 不複製
 deliver:

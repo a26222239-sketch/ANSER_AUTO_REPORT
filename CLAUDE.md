@@ -25,7 +25,7 @@
 - **你需要的都在這個 repo 裡，沒有任何東西只存在某個工作階段的記憶裡**：本檔（作業守則——使用者說明過、確認過的都在這裡
   與 `format.yaml` 的 `rules`，還沒確認的在 `format.yaml` 末尾的提案）、`anser_report/`（工具）、`templates/`（母片與格式）、
   `docs/`、`tests/`、`reports/`（已交付的報告：讀數檔、規格、切圖、PPTX、檔案資訊）、`interface/`（互動介面的頁面；
-  它發佈在使用者的 Claude 帳號，網址記在 `anser.yaml`——工作單與上傳的檔案在那個頁面的資料庫裡，不在 git）。
+  它發佈在使用者的公司 Claude Team 帳號（2026-12-15 從個人帳號搬過來），網址記在 `anser.yaml`——工作單與上傳的檔案在那個頁面的資料庫裡，不在 git）。
   **之後學到的也一樣要寫回來**（規則、做法、教訓、為了某件事寫的小工具）——只留在對話或暫存資料夾裡的東西，
   下一個機器人就沒有了。交付前自問：「換一個全新的工作階段，只憑 git 做得到這件事嗎？」
 - **環境**：雲端工作階段開工時，`.claude/hooks/session-start.sh` 會自動裝好工具（`pip install -e ".[dev]"`；
@@ -618,7 +618,7 @@ anser-report flow        # 手上的報告做到工作流的哪一步、下一�
 **使用者看過第一版後的指正**（2026-12-15）：**追加資料是要自己上傳那份 PPT，不是從下拉式選單選**
 （第一版讓使用者從報告清單選，是錯的）。
 
-- **介面**是發佈在使用者 Claude 帳號裡的網頁（Artifact）：網址在 `anser.yaml` 的 `interface.url`（`anser-report doctor` 會印出來），
+- **介面**是發佈在使用者公司 Claude Team 帳號裡的網頁（Artifact；2026-12-15 搬過來，之後只用公司帳號改它——見 `docs/interface.md`「搬到公司的 Claude Team」）：網址在 `anser.yaml` 的 `interface.url`（`anser-report doctor` 會印出來），
   原始碼在 `interface/index.html`。它是**工作單的櫃台**——收使用者填的資料與上傳的掃描檔、顯示每一張工作單的進度；
   **報告仍然由你照工作流製作**（讀紙本、判定、核對、目視檢查都不能省）。完整的說明（資料庫的欄位、每一步的工具呼叫、
   怎麼重新發佈）在 **`docs/interface.md`**，處理工作單前先讀它。

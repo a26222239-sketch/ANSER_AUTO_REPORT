@@ -61,8 +61,9 @@
 
 ## 互動介面（工作單）
 
-一個發佈在您 Claude 帳號裡的網頁（網址在 `anser.yaml` 的 `interface.url`，目前是
-<https://claude.ai/artifact/ARXSj4srabGNkBUVMvPQ7N>；只有您自己開得到）。在上面可以：
+一個發佈在公司 Claude Team 帳號裡的網頁（網址在 `anser.yaml` 的 `interface.url`，目前是
+<https://claude.ai/artifact/WrMbEYdMXkFYEkxMbvAb4i>——2026-12-15 從個人帳號搬過來；
+在 Share 選單分享給公司（Contributor）之前，只有您自己開得到）。在上面可以：
 
 1. 看這個功能的說明與流程；
 2. 填**產品名稱、卡匣廠商、卡匣名稱、墨水廠商、墨水名稱**——都可以不填，沒填的照紙本上寫的命名；
