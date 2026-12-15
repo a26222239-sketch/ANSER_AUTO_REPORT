@@ -151,5 +151,7 @@
 - 資料庫的內容（工作單、報告清單）不在 git 裡，重新發佈頁面不會動到它。報告清單可以隨時由
   `anser-report order --card -r <編號>` 重建。
 - 頁面讀 PPT 的方法（`pptxProps`：讀 zip 裡的 `docProps/core.xml`；`matchReport`）要和 `orders.match_report` 一致。
+- 頁面的儲存空間裡有一個演練時留下的測試檔 `roundtrip-test.pdf`（28 KB、合成的檔案，不屬於任何工作單）：
+  使用者 2026-12-15 說「先留著」——不要刪，也不用再問；使用者說要刪時才用 `Artifact` 的 `delete`（`path` 填它的代號）。
 - **網址換了**（例如使用者要在別的帳號用）：發佈成新的頁面後，把新網址寫進 `anser.yaml` 的 `interface.url`，
   並把每一份已歸檔的報告用 `order --card` 放上報告清單。
