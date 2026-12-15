@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "anser-report"
-version = "0.1.0"
+version = "1.0.0"
 description = "ANSER 自動報告機器人：掃描檔 → 視覺辨識 → 自動切圖 → 套用投影片母片產生固定格式報告"
 readme = "README.md"
 requires-python = ">=3.10"

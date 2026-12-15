@@ -279,15 +279,28 @@ def _iter_image(path: Path, max_long_side: int, wanted: set[int] | None) -> Iter
 # ---------------------------------------------------------------- 主流程
 def ingest(job: Job, cfg: Config, paths: list[str | Path], dpi: Any = None,
            pages: str | None = None, password: str | None = None,
-           deskew: bool | None = None, all_pages: bool = False, log: Log = print) -> list[int]:
+           deskew: bool | None = None, all_pages: bool = False, log: Log = print,
+           replay: dict[str, Any] | None = None) -> list[int]:
     """把掃描檔轉成頁面影像並登錄到工作區，回傳新增的頁碼（從 1 起算）。
 
     頁數很多的 PDF 預設不會整份讀入（上限 ``ingest.max_pages``）：請用 ``pages`` 指定範圍，
     或以 ``all_pages=True`` 明確要求全部處理。
+
+    每讀入一個檔案，就在 ``job.data["ingest"]`` 記一筆（哪個檔案、哪幾頁、解析度的設定、每一頁實際校正的歪斜角度）；
+    ``finalize`` 會把它寫進檔案資訊。``replay`` 給的是這樣的一筆紀錄：照它的設定與角度重做（不重新估計歪斜），
+    重建工作區（:mod:`anser_report.restore`）用的——同一份掃描檔永遠得到同樣的頁面影像，和歪斜的估計方法改不改無關。
     """
     dpi_setting = dpi if dpi is not None else cfg.get("ingest.dpi", "auto")
     max_long_side = int(cfg.get("ingest.max_long_side", 6000))
     do_deskew = cfg.get("ingest.deskew", True) if deskew is None else deskew
+    forced: list[float] | None = None
+    if replay is not None:
+        dpi_setting = replay.get("dpi", dpi_setting)
+        max_long_side = int(replay.get("max_long_side", max_long_side))
+        pages, all_pages = replay.get("pages"), True
+        forced = [float(angle) for angle in replay["deskew"]]
+        if len(paths) != 1:
+            raise JobError("重做讀入的紀錄一次只能對一個檔案")
     wanted = parse_page_ranges(pages)
     added: list[int] = []
 
@@ -333,12 +346,19 @@ def ingest(job: Job, cfg: Config, paths: list[str | Path], dpi: Any = None,
                 iterator = _iter_image(path, max_long_side, wanted)
 
             count = 0
+            applied: list[float] = []
             for item in iterator:
                 index = len(job.pages) + 1
                 arr = item["image"]
                 source["pages"] = item["source_pages"]
                 angle = confidence = 0.0
-                if do_deskew:
+                if forced is not None:              # 重做：照紀錄的角度轉，不重新估計
+                    if count >= len(forced):
+                        raise JobError(f"{path.name} 的頁數比紀錄的多（紀錄 {len(forced)} 頁）：不是同一份掃描檔")
+                    angle = forced[count]
+                    if angle:
+                        arr = rotate_image(arr, angle)
+                elif do_deskew:
                     angle, confidence = estimate_skew(arr)
                     if confidence >= 1.5 and 0.1 <= abs(angle) <= 7.0:
                         arr = rotate_image(arr, angle)
@@ -369,12 +389,19 @@ def ingest(job: Job, cfg: Config, paths: list[str | Path], dpi: Any = None,
                     record["text_file"] = job.rel(text_file)
                 job.pages.append(record)
                 added.append(index)
+                applied.append(angle)
                 count += 1
                 skew_note = f"，已校正歪斜 {angle:+.2f}°" if angle else ""
                 log(f"  第 {index} 頁 ← {path.name} 第 {item['source_page']} 頁 "
                     f"（{record['width']}×{record['height']}，{record['dpi']:.0f} dpi{skew_note}）")
             if count == 0:
                 log(f"  ⚠ {path.name}：指定的頁碼範圍內沒有頁面")
+            if forced is not None and count != len(forced):
+                raise JobError(f"{path.name} 讀到 {count} 頁，紀錄的是 {len(forced)} 頁：不是同一份掃描檔")
+            job.data.setdefault("ingest", []).append({
+                "op": "add", "source": path.name, "pages": pages or None,
+                "dpi": dpi_setting, "max_long_side": max_long_side, "deskew": applied,
+            })
         finally:
             if tmpdir is not None:
                 tmpdir.cleanup()

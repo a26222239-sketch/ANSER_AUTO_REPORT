@@ -317,3 +317,130 @@ def test_freeform_reports_need_an_explicit_flag(real_format, project):
     with pytest.raises(Exception, match="readings.yaml"):
         write_manifest(job, strict)
     assert not flow.has_readings(job)
+
+
+# ---------------------------------------------------------------- 重建工作區（從 git 取回的報告接著做）
+def _hashes(folder: Path) -> dict[str, str]:
+    from anser_report.imgio import sha256_file
+
+    return {path.name: sha256_file(path) for path in sorted(folder.iterdir()) if path.is_file()}
+
+
+def test_restore_rebuilds_the_workspace_from_the_scans(real_format, samples, capsys):
+    """work/ 不進 git：歸檔過的報告只憑提交的檔案＋原始掃描檔就能重建工作區，而且和歸檔時一模一樣。"""
+    cfg = real_format
+    forms = samples["forms"]
+    assert main(["new", str(forms["od"]), str(forms["substrate"]), "--title", "流程", "--id", "F010", "--type", TYPE]) == 0
+    assert main(["rotate", "-p", "2", "--angle", "180"]) == 0        # 轉過去再轉回來：兩個步驟都要照著重做
+    assert main(["rotate", "-p", "2", "--angle", "180"]) == 0
+    assert main(["strips"]) == 0 and main(["classify"]) == 0
+    job_dir = cfg.reports_dir / "F010"
+    raw = small()
+    raw["pages"] = {1: "od", 2: "substrate"}
+    raw["substrate"]["page"] = 2
+    del raw["decap"]
+    (job_dir / READINGS).write_text(yaml.safe_dump(raw, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    assert main(["compose"]) == 0 and main(["build", "--no-preview"]) == 0
+    assert main(["flow", "--reviewed"]) == 1 and main(["finalize"]) == 0
+    capsys.readouterr()
+
+    manifest_path = job_dir / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    steps = manifest["ingest"]                                       # 讀入的步驟記在檔案資訊裡
+    assert [step["op"] for step in steps] == ["add", "add", "rotate", "rotate"]
+    assert steps[0]["source"] == forms["od"].name and len(steps[0]["deskew"]) == 1
+    assert steps[2] == {"op": "rotate", "pages": [2], "angle": 180.0}
+    pages = _hashes(job_dir / "work" / "pages")
+    kept = {name: (job_dir / name).read_bytes() for name in ("manifest.json", "spec.json", "F010.pptx")}
+    crops = _hashes(job_dir / "crops")
+
+    shutil.rmtree(job_dir / "work")                                  # 像剛從 git 取回來：沒有工作區
+    assert main(["flow"]) == 2
+    assert "anser-report restore" in capsys.readouterr().err
+    assert main(["restore"]) == 0                                    # 不指定報告：列出狀態
+    out = capsys.readouterr().out
+    assert "工作區：不在" in out and "找到 2 份" in out and "restore -r F010" in out
+
+    assert main(["restore", "-r", "F010"]) == 0
+    out = capsys.readouterr().out
+    assert "逐字相同" in out and "SHA-256 相同" in out and "和歸檔時一樣" in out
+    assert _hashes(job_dir / "work" / "pages") == pages              # 頁面影像一模一樣
+    assert _hashes(job_dir / "crops") == crops
+    assert {name: (job_dir / name).read_bytes() for name in kept} == kept     # 提交的檔案一個位元組都沒有動
+    assert main(["flow"]) == 0                                       # 產生、目視檢查、歸檔的狀態也恢復了
+    assert "全部完成" in capsys.readouterr().out
+    assert main(["restore", "-r", "F010"]) == 2                      # 工作區已經在了：不會默默蓋掉
+    assert "--force" in capsys.readouterr().err
+
+    # 恢復之後可以接著做：重新歸檔時讀入的步驟還在
+    assert main(["finalize"]) == 0
+    assert json.loads(manifest_path.read_text(encoding="utf-8"))["ingest"] == steps
+    capsys.readouterr()
+
+
+def test_restore_refuses_other_scans_and_reports_differences(real_format, samples, capsys):
+    cfg = real_format
+    forms = samples["forms"]
+    assert main(["new", str(forms["od"]), "--title", "流程", "--id", "F011", "--type", TYPE]) == 0
+    assert main(["classify"]) == 0
+    job_dir = cfg.reports_dir / "F011"
+    raw = small()
+    raw["pages"] = {1: "od"}
+    for key in ("decap", "substrate"):
+        del raw[key]
+    (job_dir / READINGS).write_text(yaml.safe_dump(raw, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    assert main(["compose"]) == 0 and main(["build", "--no-preview"]) == 0
+    assert main(["flow", "--reviewed"]) == 1 and main(["finalize"]) == 0
+    manifest_path = job_dir / "manifest.json"
+    original = manifest_path.read_text(encoding="utf-8")
+    manifest = json.loads(original)
+    shutil.rmtree(job_dir / "work")
+    capsys.readouterr()
+
+    def tampered(change) -> None:
+        data = json.loads(original)
+        change(data)
+        manifest_path.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+    # 不是讀入時的那一份掃描檔（SHA-256 不同）：不重建
+    tampered(lambda data: data["sources"][0].update(sha256="0" * 64))
+    assert main(["restore", "-r", "F011"]) == 2
+    assert "不是同一份" in capsys.readouterr().err
+    assert not (job_dir / "work").exists()
+
+    # 找不到掃描檔：說明缺哪一個（檔名、大小、SHA-256），請使用者提供
+    tampered(lambda data: data["sources"][0].update(name="missing.png", path="nowhere/missing.png"))
+    assert main(["restore", "-r", "F011"]) == 2
+    err = capsys.readouterr().err
+    assert "找不到 missing.png" in err and "請使用者提供" in err
+
+    # 第 1.0 版以前歸檔的（沒有讀入步驟的紀錄）：說明不能自動重建
+    tampered(lambda data: data.update(ingest=None))
+    assert main(["restore", "-r", "F011"]) == 2
+    assert "沒有讀入步驟的紀錄" in capsys.readouterr().err
+
+    # 重建出來的頁面和紀錄的不一樣：停下來，不留半成品
+    tampered(lambda data: data["pages"][0].update(width=data["pages"][0]["width"] + 1))
+    assert main(["restore", "-r", "F011"]) == 2
+    assert "和檔案資訊記的不一樣" in capsys.readouterr().err
+    assert not (job_dir / "work").exists()
+
+    # 切圖和紀錄的不一樣：工作區照樣重建，但指出差在哪裡、不恢復「已歸檔」的狀態
+    crop = manifest["crops"][0]["file"]
+    tampered(lambda data: data["crops"][0].update(sha256="1" * 64))
+    assert main(["restore", "-r", "F011"]) == 1
+    out = capsys.readouterr().out
+    assert f"切圖 {crop}" in out and "不一樣" in out
+    assert main(["flow"]) == 1
+    assert "產生報告" in capsys.readouterr().out
+
+    # --from：原始掃描檔在別的資料夾（含子資料夾）也找得到
+    manifest_path.write_text(original, encoding="utf-8")
+    elsewhere = cfg.root / "elsewhere" / "sub"
+    elsewhere.mkdir(parents=True)
+    shutil.copy(forms["od"], elsewhere / forms["od"].name)
+    tampered(lambda data: data["sources"][0].update(path="nowhere/" + forms["od"].name))
+    assert main(["restore", "-r", "F011"]) == 2
+    capsys.readouterr()
+    assert main(["restore", "-r", "F011", "--from", str(cfg.root / "elsewhere"), "--force"]) == 0
+    assert "和歸檔時一樣" in capsys.readouterr().out

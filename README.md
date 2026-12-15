@@ -33,6 +33,9 @@
 沒有預設的類型：每份報告都要指定；還沒有收到過紙本的部分做到那裡會停下來，先向使用者確認（目前四個類型的項目都收過紙本）。
 大字的連續噴印 2026-12-11 收到第一份紙本：偵測、取樣（「沒墨」＝最後一筆）與一頁 6 個的版面已經補上。
 
+> **第 1.0 版**（2026-12-14；版本紀錄見 [`CHANGELOG.md`](CHANGELOG.md)）。機器人的邏輯、格式、資源與規則都在這個 repo 裡：
+> 任何接上這個 repo 的新工作階段（新的機器人）都能做同樣的事——見下面「換一個工作階段接著做」。
+
 ## 這個 repo 的目的
 
 1. **機器人本體**：`anser_report/` 是機器人的工具程式（讀掃描檔、切圖、套母片、寫檔案資訊）；
@@ -54,6 +57,25 @@
 > 已用第一份實際的測試表單（OD 與 Decap）試做報告，用來確定呈現方式——
 > 已確認的規則寫在 `templates/ANSER公司範本/format.yaml` 的 `rules`，尚待確認的事項列在該檔末尾；
 > 尚未實際讀到來源資料夾。
+
+## 換一個工作階段接著做（新的機器人）
+
+在這個 repo 開一個新的 Claude Code 工作階段就可以了，不必交代背景：
+
+- **守則與規則**：`CLAUDE.md` 每次開工都會讀（使用者說明過、確認過的做法都在裡面）；正式的規則在
+  `templates/ANSER公司範本/format.yaml` 的 `rules`，還沒確認的做法列在同一個檔案的末尾。
+- **環境**：雲端工作階段開工時會自動執行 `.claude/hooks/session-start.sh`（安裝 `anser-report` 指令與相依套件；
+  缺 LibreOffice 或中文字型時一併安裝）。在自己的電腦上執行一次 `pip install -e ".[dev]"`，並安裝 LibreOffice。
+- **新的報告**：把掃描檔交給機器人，照工作流做（`anser-report flow`）。
+- **已交付的報告要修改或重新產生**：工作區（`work/`）不進 git，先用原始掃描檔重建——
+
+  ```bash
+  anser-report restore                 # 每一份報告：工作區在不在、原始掃描檔找不找得到
+  anser-report restore -r 20261209-001 # 重建並驗證（規格逐字相同、每一張切圖的 SHA-256 相同）
+  ```
+
+  原始掃描檔找不到時，指令會列出缺哪幾個檔案（檔名、大小、SHA-256）：把它們放到 `inbox/`，或用 `--from <資料夾>` 指定。
+- **成果要合回預設分支**：每個工作階段在自己的分支上工作；合回這個 repo 的預設分支之後，下一個新的工作階段才拿得到。
 
 ## 串接來源資料夾
 
@@ -149,7 +171,9 @@ D:\備份資料\Eric\Coretech\Ink                （電腦 TPE-D120 的 D 槽）
 ```
 ANSER_AUTO_REPORT/
 ├── README.md            本檔
+├── CHANGELOG.md         版本紀錄（目前第 1.0 版）
 ├── CLAUDE.md            機器人作業守則（Claude Code 每次開工都會讀）
+├── .claude/             工作階段的設定：開工時自動安裝工具的腳本（hooks/session-start.sh）
 ├── anser.yaml           專案設定（解析度、切圖、套版、哪些檔案進 git）
 ├── anser_report/        機器人的工具程式（Python 套件，指令為 anser-report）
 ├── docs/testtypes.md    測試類型（哪一種墨匣的測試）：測試項目、判斷標準、報告內容（由程式產生）
@@ -185,6 +209,7 @@ anser-report compose                              # 由紙本讀數檔 readings.
 anser-report build                                # 依 spec.json 自動切圖、產生 PPTX 與預覽
 anser-report flow --reviewed                      # 切圖總覽與每一張預覽都看過之後
 anser-report finalize                             # 寫入檔案資訊、更新總索引
+anser-report restore -r 報告編號                   # 從 git 取回的報告要接著做：用原始掃描檔重建工作區並驗證
 
 anser-report study inbox/做好的簡報.pptx -r 報告編號   # 對照分析：拆解做好的簡報，找出每張圖取自表單的哪裡
 ```
@@ -228,7 +253,7 @@ anser-report study inbox/做好的簡報.pptx -r 報告編號   # 對照分析�
 
 ```bash
 pip install -e ".[dev]"
-pytest                    # 全部測試（約 4–5 分鐘）
+pytest                    # 全部測試（約 10–13 分鐘）
 ```
 
 修改版面分析或切圖邏輯後，請務必跑測試；測試用的合成掃描頁由 `anser_report/samples.py` 產生。

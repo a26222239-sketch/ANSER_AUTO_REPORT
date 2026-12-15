@@ -803,6 +803,48 @@ def cmd_flow(cfg: Config, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_restore(cfg: Config, args: argparse.Namespace) -> int:
+    from . import flow, restore as R
+
+    extra = [Path(p) for p in (args.source or [])]
+    if not args.report and not args.all:             # 不指定報告：列出每一份報告能不能重建
+        roots = R.report_roots(cfg)
+        if not roots:
+            print("reports/ 底下還沒有歸檔過的報告。")
+            return 0
+        for root in roots:
+            print("\n".join(R.describe(cfg, R.status(cfg, root, extra))))
+        print("\n工作區（work/）不進 git：要接著做某一份報告，先用原始掃描檔重建——anser-report restore -r <報告編號>"
+              "（原始掃描檔不在 inbox/ 時加 --from <資料夾>）。")
+        return 0
+    refs = [root.name for root in R.report_roots(cfg)
+            if not (root / "work" / "job.json").is_file()] if args.all else [args.report]
+    if not refs:
+        print("每一份報告的工作區都在。")
+        return 0
+    code = 0
+    for ref in refs:
+        job, problems = R.restore(cfg, ref, extra=extra, verify=not args.no_verify, force=args.force,
+                                  password=args.password)
+        print(f"已重建工作區：{job.root / 'work'}（{len(job.pages)} 頁）")
+        if problems:
+            code = 1
+            print("⚠ 和提交的成品不一樣（工作區已重建，但產生的狀態沒有恢復——先弄清楚差在哪裡，不要直接重新歸檔）：")
+            for line in problems[:20]:
+                print(f"    {line}")
+            if len(problems) > 20:
+                print(f"    …共 {len(problems)} 處")
+        steps, _ = flow.check(job)
+        for number, step in enumerate(steps, start=1):
+            print(f" {flow.MARKS[step.state]} {number}. {step.name}" + (f"：{step.detail}" if step.detail else ""))
+        todo = next((step for step in steps if step.state == flow.TODO), None)
+        if todo is not None:
+            print(f"下一步（{todo.name}）：\n  {todo.todo}")
+        elif not args.no_verify:
+            print("和歸檔時一樣。要看投影片：anser-report preview；接著改讀數或排法，就從 compose 往下做。")
+    return code
+
+
 def _print_type_notes(test_type: Any) -> None:
     """還沒有試做過的類型：提醒哪些部分要等看到紙本才能定。"""
     if test_type is None or test_type.tried:
@@ -1285,6 +1327,16 @@ def build_parser() -> argparse.ArgumentParser:
     report_opt(p)
     p.add_argument("--reviewed", action="store_true",
                    help="記下「切圖總覽與每一張投影片預覽都看過了」（針對目前這一份 PPTX；重新 build 後要再檢查一次）")
+
+    p = add("restore", cmd_restore, "重建工作區：從 git 取回的報告要接著做時，用原始掃描檔照檔案資訊的紀錄重建 work/，"
+                                    "並核對規格與切圖和提交的一樣（不指定報告＝列出每一份的狀態）")
+    p.add_argument("-r", "--report", help="報告編號（可以只寫開頭）；省略時列出每一份報告的狀態")
+    p.add_argument("--all", action="store_true", help="重建所有沒有工作區的報告")
+    p.add_argument("--from", dest="source", action="append", metavar="資料夾",
+                   help="原始掃描檔所在的資料夾（可重複；預設找報告的 source/、inbox/ 與來源資料夾）")
+    p.add_argument("--no-verify", action="store_true", help="只重建頁面、偵測與判定，不核對規格與切圖")
+    p.add_argument("--force", action="store_true", help="工作區已經在了也丟掉重建")
+    p.add_argument("--password", help="PDF 密碼（若有）")
 
     p = add("crops", cmd_crops, "列出目前的切圖並產生切圖總覽")
     report_opt(p)

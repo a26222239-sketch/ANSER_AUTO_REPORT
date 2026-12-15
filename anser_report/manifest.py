@@ -157,6 +157,9 @@ def write_manifest(job: Job, cfg: Config, copy_to: str | Path | None = None, fre
              "sha256": s["sha256"], "pages": s["pages"], "archived": archived.get(s["name"])}
             for s in job.data["sources"]
         ],
+        # 讀入的步驟（哪個檔案的哪幾頁、每一頁校正的角度、之後的旋轉）：work/ 不進 git，
+        # 之後要接著做這份報告時，`anser-report restore` 照這份紀錄由原始掃描檔重建工作區
+        "ingest": job.data.get("ingest"),
         "pages": [
             {"index": p["index"], "source_name": p.get("source_name"), "source_page": p.get("source_page"),
              "width": p["width"], "height": p["height"], "dpi": p.get("dpi"),

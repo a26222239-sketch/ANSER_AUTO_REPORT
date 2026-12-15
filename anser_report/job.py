@@ -96,7 +96,7 @@ class Job:
         if not path.is_file():
             raise JobError(
                 f"找不到工作區狀態檔：{path}\n"
-                "（work/ 不進版控；若這是從 git 取回的舊報告，請用原始掃描檔重新執行 `anser-report new`）"
+                "（work/ 不進版控；這是從 git 取回的報告時，用原始掃描檔重建工作區：`anser-report restore`）"
             )
         return cls(Path(root), json.loads(path.read_text(encoding="utf-8")))
 

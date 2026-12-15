@@ -125,10 +125,20 @@ def render_crops_sheet(job: Job, thumb: int = 420) -> Path | None:
     return path
 
 
+def _log_step(job: Job, op: str, index: int, angle: float) -> None:
+    """在 ``job.data["ingest"]`` 記下改動頁面影像的步驟（重建工作區時照著重做）；連續幾頁同樣的動作併成一筆。"""
+    steps = job.data.setdefault("ingest", [])
+    if steps and steps[-1].get("op") == op and steps[-1].get("angle") == angle and index not in steps[-1]["pages"]:
+        steps[-1]["pages"].append(index)
+    else:
+        steps.append({"op": op, "pages": [index], "angle": angle})
+
+
 def rotate_page(job: Job, cfg: Config, index: int, degrees: float, debug: bool = False) -> dict[str, Any]:
     """旋轉頁面（順時針為正）。90 的倍數為無損旋轉；其他角度視為手動歪斜校正。"""
     page = job.page(index)
     img = job.load_page(index)
+    _log_step(job, "rotate", index, float(degrees))
     if float(degrees) % 90 == 0:
         img = rotate_quarter(img, int(degrees))
         page["rotation"] = (int(page.get("rotation", 0)) + int(degrees)) % 360
@@ -140,11 +150,17 @@ def rotate_page(job: Job, cfg: Config, index: int, degrees: float, debug: bool =
     return page
 
 
-def deskew_page(job: Job, cfg: Config, index: int) -> tuple[float, float]:
-    """重新估計並校正歪斜，回傳 (角度, 可信度)；不夠可信或角度太小時不動。"""
+def deskew_page(job: Job, cfg: Config, index: int, angle: float | None = None) -> tuple[float, float]:
+    """重新估計並校正歪斜，回傳 (角度, 可信度)；不夠可信或角度太小時不動。
+
+    ``angle`` 有值時照這個角度轉（重建工作區時照紀錄重做），不重新估計。"""
     img = job.load_page(index)
-    angle, confidence = estimate_skew(img)
+    if angle is None:
+        angle, confidence = estimate_skew(img)
+    else:
+        angle, confidence = float(angle), 99.0
     if confidence >= 1.5 and abs(angle) >= 0.1:
+        _log_step(job, "deskew", index, angle)
         img = rotate_image(img, angle)
         page = job.page(index)
         page["deskew"] = round(float(page.get("deskew", 0.0)) + angle, 2)

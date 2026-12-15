@@ -18,5 +18,8 @@ anser-report study inbox/<做好的簡報>.pptx -r <報告編號>
 
 分析結果會放在 `inbox/_study/<簡報名稱>/`。
 
+已交付的報告要接著做時，把它的原始掃描檔放回這裡（`anser-report restore` 會列出需要哪幾個檔案，並核對 SHA-256），
+再執行 `anser-report restore -r <報告編號>` 重建工作區。
+
 這個資料夾裡的檔案**不會進 git**（只有本說明檔會）。每份報告的檔案資訊會記錄來源檔的檔名、大小與
 SHA-256；若需要把原檔一併封存到報告資料夾，請把 `anser.yaml` 的 `archive.sources` 設為 `true`。
