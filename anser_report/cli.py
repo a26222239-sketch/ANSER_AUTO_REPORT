@@ -1086,7 +1086,7 @@ def cmd_finalize(cfg: Config, args: argparse.Namespace) -> int:
     if args.commit:
         print(f"已提交：{git_commit(cfg, job, args.message)}（尚未 push）")
     else:
-        print("下一步：git add reports/ && git commit && git push（或加上 --commit 由本指令提交）")
+        print("下一步：git add reports/ 原始檔案/ && git commit && git push（或加上 --commit 由本指令提交）")
     return 0
 
 

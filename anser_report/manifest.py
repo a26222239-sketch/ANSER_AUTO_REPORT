@@ -26,6 +26,8 @@ from .job import Job, JobError
 
 MANIFEST = "manifest.json"
 SCHEMA = "anser-report/manifest@1"
+SOURCES_DIR = "原始檔案"                   # 封存原始掃描檔的資料夾（專案根目錄底下，一個產品一個子資料夾）
+UNSORTED = "未分類"
 
 
 def _relative_to_root(cfg: Config, path: Path) -> str:
@@ -62,21 +64,52 @@ def write_report_gitignore(job: Job, cfg: Config) -> None:
     (job.root / ".gitignore").write_text("\n".join(rules) + "\n", encoding="utf-8")
 
 
+def sources_dir(cfg: Config) -> Path:
+    """封存原始掃描檔的資料夾（``archive.sources_dir``，預設「原始檔案」）。"""
+    return cfg.root / str(cfg.get("archive.sources_dir", SOURCES_DIR) or SOURCES_DIR)
+
+
+def product_name(job: Job) -> str:
+    """這份報告是哪個產品的：讀數檔的 ``ink``（墨水名稱）。原始掃描檔依它分類——一樣的產品放一類。
+
+    沒有讀數檔（不是測試表單的文件）時歸在「未分類」。名稱裡不能當資料夾名稱的字元換成底線。
+    """
+    from . import flow
+    from .readings import ReadingsError, load_readings
+
+    name = ""
+    if flow.has_readings(job):
+        try:
+            name = str(load_readings(flow.readings_path(job)).get("ink") or "")
+        except ReadingsError:
+            name = ""
+    name = "".join("_" if ch in '\\/:*?"<>|' or ord(ch) < 32 else ch for ch in name).strip(" .")
+    return name or UNSORTED
+
+
 def archive_sources(job: Job, cfg: Config) -> dict[str, str]:
-    """把原始掃描檔複製到報告資料夾的 source/，回傳 {來源檔名: 相對路徑}。"""
+    """把原始掃描檔複製到「原始檔案/<產品>/」，回傳 {來源檔名: 相對於專案根目錄的路徑}。
+
+    使用者 2026-12-15：原始掃描檔放進 git，依產品分類（一樣的產品放一類），歸納成原始檔案。
+    同一個產品已經有同名、內容不同的檔案時停下來（不覆蓋別的掃描檔）。
+    """
     archived: dict[str, str] = {}
-    target_dir = job.root / "source"
+    target_dir = sources_dir(cfg) / product_name(job)
     for source in job.data["sources"]:
-        original = Path(source["path"])
-        if not original.is_absolute():
-            original = cfg.root / original
-        if not original.is_file():
-            continue
-        target_dir.mkdir(exist_ok=True)
         target = target_dir / source["name"]
-        if not target.is_file() or sha256_file(target) != source["sha256"]:
+        if target.is_file():
+            if sha256_file(target) != source["sha256"]:
+                raise JobError(f"{_relative_to_root(cfg, target)} 已經有一份同名但內容不同的掃描檔："
+                               "先確認是不是重掃的（重掃的請換個檔名再讀入），不要覆蓋。")
+        else:
+            original = Path(source["path"])
+            if not original.is_absolute():
+                original = cfg.root / original
+            if not original.is_file() or sha256_file(original) != source["sha256"]:
+                continue                                  # 讀入時的檔案已經不在（或換過）：這一個沒有封存
+            target_dir.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(original, target)
-        archived[source["name"]] = job.rel(target)
+        archived[source["name"]] = _relative_to_root(cfg, target)
     return archived
 
 
@@ -144,6 +177,7 @@ def write_manifest(job: Job, cfg: Config, copy_to: str | Path | None = None, fre
         "schema": SCHEMA,
         "report_id": job.report_id,
         "title": title,
+        "product": product_name(job),
         "created_at": job.data.get("created_at"),
         "finalized_at": cfg.now().isoformat(timespec="seconds"),
         "generator": {"name": "anser-report", "version": __version__},
@@ -260,6 +294,59 @@ def rebuild_index(cfg: Config) -> Path:
         lines.append("（目前還沒有完成的報告）")
     path = cfg.reports_dir / "INDEX.md"
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    rebuild_sources_index(cfg, manifests)
+    return path
+
+
+def rebuild_sources_index(cfg: Config, manifests: list[dict[str, Any]] | None = None) -> Path | None:
+    """由各報告的 manifest 重建「原始檔案/README.md」：每個產品有哪些原始掃描檔、各是什麼測試、用在哪一份報告。
+
+    沒有任何封存的掃描檔時不寫（回傳 None）。
+    """
+    from .classify import page_ranges, test_name
+
+    manifests = load_manifests(cfg) if manifests is None else manifests
+    folder = sources_dir(cfg)
+    products: dict[str, list[tuple[dict[str, Any], dict[str, Any]]]] = {}
+    for m in sorted(manifests, key=lambda m: m.get("report_id", "")):
+        for source in m.get("sources", []):
+            if source.get("archived"):
+                products.setdefault(Path(source["archived"]).parent.name, []).append((m, source))
+    if not products:
+        return None
+    lines = ["# 原始檔案", "",
+             "> 本檔由 `anser-report finalize` 自動產生，請勿手動編輯。",
+             "> 這裡是各份報告的原始掃描檔，**依產品分類**（一樣的產品放一類）。每個檔案的每一頁是什麼測試、",
+             "> 切了哪些圖、用在哪幾張投影片，記在報告的 `manifest.json`。檔案不要改名、不要重新存檔"
+             "（報告用 SHA-256 核對是不是同一份）。", ""]
+    for product in sorted(products):
+        items = products[product]
+        reports: dict[str, dict[str, Any]] = {m["report_id"]: m for m, _ in items}
+        kinds = "、".join(sorted({(m.get("workflow") or {}).get("test_type") or "" for m in reports.values()} - {""}))
+        size = sum(source["bytes"] for _, source in items) / 1e6
+        lines += [f"## {product}" + (f"（{kinds}）" if kinds else ""), "",
+                  f"{len(items)} 個檔案，共 {size:.1f} MB。報告："
+                  + "、".join(f"[{rid}](<../{cfg.reports_dir.name}/{m['_dir']}/{m.get('output', {}).get('file', '')}>)"
+                              f"（{m.get('title') or '—'}）" for rid, m in reports.items()), "",
+                  "| 檔案 | 頁數 | 內容（測試項目） | 報告裡的頁碼 | 大小 | SHA-256（前 12 碼） |",
+                  "|---|---:|---|---|---:|---|"]
+        for m, source in items:
+            pages = [p for p in m.get("pages", []) if p.get("source_name") == source["name"]]
+            tests: list[str] = []
+            for page in pages:
+                label = test_name(page["test"]).split("（")[0] if page.get("test") else ""
+                if label and label not in tests:
+                    tests.append(label)
+            used = page_ranges([p["index"] for p in pages]) if pages else "—"
+            note = "" if len(pages) == source.get("pages") else f"（只讀入 {len(pages)} 頁）"
+            # 連結用 <…> 包起來：產品名稱有空白（Sigma plus）也連得到
+            lines.append(f"| [{source['name']}](<{product}/{source['name']}>) | {source.get('pages') or len(pages)}{note} | "
+                         f"{'、'.join(tests) or '—'} | {m['report_id'].split('_')[0]} 第 {used} 頁 | "
+                         f"{source['bytes'] / 1e6:.1f} MB | `{source['sha256'][:12]}` |")
+        lines.append("")
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / "README.md"
+    path.write_text("\n".join(lines), encoding="utf-8")
     return path
 
 
@@ -271,6 +358,8 @@ def git_commit(cfg: Config, job: Job, message: str | None = None) -> str:
     if run("rev-parse", "--is-inside-work-tree").returncode != 0:
         raise JobError("專案目錄不是 git 儲存庫，無法提交。")
     paths = [str(job.root.relative_to(cfg.root)), "reports/INDEX.md", "reports/index.json"]
+    if sources_dir(cfg).is_dir():                         # 封存的原始掃描檔（原始檔案/<產品>/）與它的索引
+        paths.append(str(sources_dir(cfg).relative_to(cfg.root)))
     added = run("add", "--", *paths)
     if added.returncode != 0:
         raise JobError(f"git add 失敗：{added.stderr.strip()}")

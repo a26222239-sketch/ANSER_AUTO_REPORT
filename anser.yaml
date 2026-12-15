@@ -51,7 +51,10 @@ deliver:
 
 # 產生報告後，哪些檔案要連同檔案資訊 (manifest) 一起進 git
 archive:
-  sources: false        # 原始掃描檔（false = 只記錄檔名、大小與 SHA-256）
+  # 原始掃描檔：使用者 2026-12-15 決定放進 git——依產品分類（一樣的產品放一類），歸在「原始檔案/<產品>/」。
+  # finalize 時自動複製過去並更新「原始檔案/README.md」；false = 只記錄檔名、大小與 SHA-256。
+  sources: true
+  sources_dir: 原始檔案  # 放在專案根目錄底下的哪個資料夾（產品＝readings.yaml 的 ink）
   crops: true           # 切出的圖片
   output: true          # 報告 PPTX
   preview: true         # 投影片預覽總表

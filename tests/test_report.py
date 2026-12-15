@@ -322,8 +322,10 @@ def test_archive_sources_when_enabled(project, samples):
     build_report(cfg, {"slides": [{"type": "圖片與說明", "fields": {"picture": {"page": 1, "region": "T1"}}}]},
                  job=job)
     manifest = json.loads(write_manifest(job, cfg).read_text(encoding="utf-8"))
-    assert manifest["sources"][0]["archived"] == "source/scan_sample.pdf"
-    assert (job.root / "source" / "scan_sample.pdf").read_bytes() == samples["pdf"].read_bytes()
+    # 依產品分類放在專案根目錄的「原始檔案/<產品>/」；沒有讀數檔（不是測試表單）的報告歸在「未分類」
+    assert manifest["product"] == "未分類"
+    assert manifest["sources"][0]["archived"] == "原始檔案/未分類/scan_sample.pdf"
+    assert (cfg.root / "原始檔案" / "未分類" / "scan_sample.pdf").read_bytes() == samples["pdf"].read_bytes()
     assert "crops/" in (job.root / ".gitignore").read_text(encoding="utf-8")
 
 

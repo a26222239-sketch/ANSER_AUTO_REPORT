@@ -2,8 +2,9 @@
  "schema": "anser-report/manifest@1",
  "report_id": "20261211-001_大字連續噴印",
  "title": "DP-3K-2 墨水測試報告",
+ "product": "DP-3K-2",
  "created_at": "2026-12-11T09:58:46+08:00",
- "finalized_at": "2026-12-14T16:45:10+08:00",
+ "finalized_at": "2026-12-15T09:12:14+08:00",
  "generator": {
   "name": "anser-report",
   "version": "1.0.0"
@@ -21,7 +22,7 @@
    "bytes": 10524511,
    "sha256": "bfbf24f3a3f873c392d335130ee39f96845a00ce7e180b1a6d9f001b94653a2c",
    "pages": 24,
-   "archived": null
+   "archived": "原始檔案/DP-3K-2/Continuous_Large_20261211095649335.pdf"
   },
   {
    "name": "WF_20261211120210438.pdf",
@@ -30,7 +31,7 @@
    "bytes": 1160464,
    "sha256": "4067832ba330a1031dab32762df245c30b164c95b4ca3a82675fb30b7094eb31",
    "pages": 3,
-   "archived": null
+   "archived": "原始檔案/DP-3K-2/WF_20261211120210438.pdf"
   },
   {
    "name": "WF_OneInch_20261211120142943.pdf",
@@ -39,7 +40,7 @@
    "bytes": 3117386,
    "sha256": "9836e2e1acff30cf5953717bfebee3ae17073be42744589bfb9cb49849045805",
    "pages": 4,
-   "archived": null
+   "archived": "原始檔案/DP-3K-2/WF_OneInch_20261211120142943.pdf"
   },
   {
    "name": "DryTime_20261211132543264.pdf",
@@ -48,7 +49,7 @@
    "bytes": 1198637,
    "sha256": "0c115815d4ad48e699ad82764c24982ca07c36bc6634b9f2d4880e615f3c8d08",
    "pages": 4,
-   "archived": null
+   "archived": "原始檔案/DP-3K-2/DryTime_20261211132543264.pdf"
   },
   {
    "name": "OD_Decap_OneInch_20261214095005168.pdf",
@@ -57,7 +58,7 @@
    "bytes": 19657327,
    "sha256": "0e1e02d0f2539ab16f08b53eb8d1fe69c3115bd15e653a8c47f2e77466c3b574",
    "pages": 27,
-   "archived": null
+   "archived": "原始檔案/DP-3K-2/OD_Decap_OneInch_20261214095005168.pdf"
   }
  ],
  "ingest": [

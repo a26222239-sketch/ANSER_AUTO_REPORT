@@ -32,7 +32,7 @@ DEFAULTS: dict[str, Any] = {
         "source_notes": True,
         "preview": True,
     },
-    "archive": {"sources": False, "crops": True, "output": True, "preview": True},
+    "archive": {"sources": False, "sources_dir": "原始檔案", "crops": True, "output": True, "preview": True},
     "deliver": {"folder": None},
     "workflow": {"require_readings": False},
 }

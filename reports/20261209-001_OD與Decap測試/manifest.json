@@ -2,8 +2,9 @@
  "schema": "anser-report/manifest@1",
  "report_id": "20261209-001_OD與Decap測試",
  "title": "Sigma plus 墨水測試報告",
+ "product": "Sigma plus",
  "created_at": "2026-12-09T10:02:30+08:00",
- "finalized_at": "2026-12-14T16:45:08+08:00",
+ "finalized_at": "2026-12-15T09:12:07+08:00",
  "generator": {
   "name": "anser-report",
   "version": "1.0.0"
@@ -21,7 +22,7 @@
    "bytes": 5986859,
    "sha256": "2dc24eead56be8a582c8524f8df085f0f87ba2cd791ee75e822b18a8cdcb74ea",
    "pages": 9,
-   "archived": null
+   "archived": "原始檔案/Sigma plus/OD_Decap_20261209095430720.pdf"
   },
   {
    "name": "WF_Material_20261209133948128.pdf",
@@ -30,7 +31,7 @@
    "bytes": 1783676,
    "sha256": "7598250ee8a206b3e2bd07bed592923dca0b4953a78b80a51aa25a8f8659edc3",
    "pages": 3,
-   "archived": null
+   "archived": "原始檔案/Sigma plus/WF_Material_20261209133948128.pdf"
   },
   {
    "name": "Continuous_20261209155203400.pdf",
@@ -39,7 +40,7 @@
    "bytes": 4676149,
    "sha256": "026485673fcf30069090101266a520e021ce0ab83de5ff17b882e750d982d3a4",
    "pages": 15,
-   "archived": null
+   "archived": "原始檔案/Sigma plus/Continuous_20261209155203400.pdf"
   },
   {
    "name": "Continuous_20261209155317394.pdf",
@@ -48,7 +49,7 @@
    "bytes": 4712410,
    "sha256": "7165641035090ebaabbd5436fd32dfb259e6f474c5aedc2ca83774fcb91e033b",
    "pages": 14,
-   "archived": null
+   "archived": "原始檔案/Sigma plus/Continuous_20261209155317394.pdf"
   },
   {
    "name": "Continuous_20261210114439921.pdf",
@@ -57,7 +58,7 @@
    "bytes": 25858009,
    "sha256": "21bc01702fe08c30e6d703a8e60d080f99b3b194798a13b0ab6ba86537e1e0ae",
    "pages": 81,
-   "archived": null
+   "archived": "原始檔案/Sigma plus/Continuous_20261210114439921.pdf"
   },
   {
    "name": "Continuous_20261210133924554.pdf",
@@ -66,7 +67,7 @@
    "bytes": 1585285,
    "sha256": "24fb9b052fb50904b8516cf0f4785ad7d4822cc0542628477a7d7e91b1696061",
    "pages": 6,
-   "archived": null
+   "archived": "原始檔案/Sigma plus/Continuous_20261210133924554.pdf"
   },
   {
    "name": "ShelfLife_20261210134548501.pdf",
@@ -75,7 +76,7 @@
    "bytes": 15395046,
    "sha256": "18f7456977687daa5add28272000a1ce63f9db53ceb36c6b699d120c365638e1",
    "pages": 20,
-   "archived": null
+   "archived": "原始檔案/Sigma plus/ShelfLife_20261210134548501.pdf"
   }
  ],
  "ingest": [

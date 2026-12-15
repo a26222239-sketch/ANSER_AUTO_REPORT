@@ -444,3 +444,52 @@ def test_restore_refuses_other_scans_and_reports_differences(real_format, sample
     capsys.readouterr()
     assert main(["restore", "-r", "F011", "--from", str(cfg.root / "elsewhere"), "--force"]) == 0
     assert "和歸檔時一樣" in capsys.readouterr().out
+
+
+def test_scans_are_archived_by_product_and_restore_uses_them(real_format, samples, capsys):
+    """archive.sources：原始掃描檔依產品分類放進「原始檔案/<產品>/」（跟著進 git），重建工作區時直接用它們。"""
+    cfg = real_format
+    (cfg.root / CONFIG_NAME).write_text(
+        (cfg.root / CONFIG_NAME).read_text(encoding="utf-8") + "archive:\n  sources: true\n", encoding="utf-8")
+    forms = samples["forms"]
+    inbox = cfg.root / "inbox"
+    inbox.mkdir()
+    for key in ("od", "substrate"):
+        shutil.copy(forms[key], inbox / forms[key].name)
+    assert main(["new", f"inbox/{forms['od'].name}", f"inbox/{forms['substrate'].name}",
+                 "--title", "流程", "--id", "F020", "--type", TYPE]) == 0
+    assert main(["classify"]) == 0
+    job_dir = cfg.reports_dir / "F020"
+    raw = small()
+    raw["ink"] = "Test: ink/A"                                       # 不能當資料夾名稱的字元會換成底線
+    raw["pages"] = {1: "od", 2: "substrate"}
+    raw["substrate"]["page"] = 2
+    del raw["decap"]
+    (job_dir / READINGS).write_text(yaml.safe_dump(raw, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    assert main(["compose"]) == 0 and main(["build", "--no-preview"]) == 0
+    assert main(["flow", "--reviewed"]) == 1 and main(["finalize"]) == 0
+    capsys.readouterr()
+
+    product = cfg.root / "原始檔案" / "Test_ ink_A"
+    assert sorted(p.name for p in product.iterdir()) == sorted([forms["od"].name, forms["substrate"].name])
+    manifest = json.loads((job_dir / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["product"] == "Test_ ink_A"
+    assert [s["archived"] for s in manifest["sources"]] == [
+        f"原始檔案/Test_ ink_A/{forms['od'].name}", f"原始檔案/Test_ ink_A/{forms['substrate'].name}"]
+    index = (cfg.root / "原始檔案" / "README.md").read_text(encoding="utf-8")
+    assert "## Test_ ink_A" in index and forms["od"].name in index and "Resolution／Optical Density" in index
+    assert "F020 第 1 頁" in index and "Substrate" in index
+
+    # 像剛從 git 取回來：沒有工作區、也沒有 inbox 的檔案——只靠「原始檔案」就能重建
+    shutil.rmtree(job_dir / "work")
+    shutil.rmtree(inbox)
+    assert main(["restore", "-r", "F020"]) == 0
+    assert "和歸檔時一樣" in capsys.readouterr().out
+    assert main(["finalize"]) == 0                                   # 再歸檔一次：封存的檔案還在原處，不重複、不出錯
+    again = json.loads((job_dir / "manifest.json").read_text(encoding="utf-8"))
+    assert [s["archived"] for s in again["sources"]] == [s["archived"] for s in manifest["sources"]]
+
+    # 同一個產品已經有同名、內容不同的檔案：不覆蓋
+    (product / forms["od"].name).write_bytes(b"other scan")
+    assert main(["finalize"]) == 2
+    assert "同名但內容不同" in capsys.readouterr().err

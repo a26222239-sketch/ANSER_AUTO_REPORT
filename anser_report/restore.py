@@ -7,6 +7,9 @@ job.json）不進 git。換一台電腦、換一個工作階段要接著做這�
     anser-report restore                    # 列出每一份報告：工作區在不在、原始掃描檔找不找得到
     anser-report restore -r 20261209-001    # 重建這一份（--from <資料夾> 指定原始掃描檔在哪裡）
 
+原始掃描檔依序在這些地方找：檔案資訊記的封存位置（``原始檔案/<產品>/``，``archive.sources`` 開著時 finalize 會放進去、跟著進 git）、
+讀入時的位置、``--from`` 指定的資料夾、``inbox/``、來源資料夾。
+
 做法：照檔案資訊（manifest.json）的 ``ingest`` 紀錄重做每一個讀入的步驟——哪個檔案的哪幾頁、每一頁校正的歪斜角度、
 之後的旋轉；角度用紀錄的值，不重新估計，所以結果和估計方法改不改無關。原始掃描檔先核對 SHA-256，不是同一份就停下來。
 重做之後逐頁核對尺寸、旋轉與校正角度，再偵測噴印、判定測試項目，最後**驗證**：
@@ -32,7 +35,7 @@ from .job import Job, JobError
 
 Log = Callable[[str], None]
 MANIFEST = "manifest.json"
-SOURCE_DIR = "source"                    # 封存在報告資料夾裡的原始掃描檔（anser.yaml 的 archive.sources）
+SOURCE_DIR = "source"                    # 舊的封存位置（報告資料夾裡）；現在封存在「原始檔案/<產品>/」
 PAGE_KEYS = ("source_name", "source_page", "width", "height", "dpi", "rotation", "deskew")
 
 
@@ -85,13 +88,16 @@ def _search_dirs(cfg: Config, root: Path, extra: list[Path]) -> list[Path]:
 
 
 def _candidates(cfg: Config, source: dict[str, Any], dirs: list[Path], extra: list[Path]) -> list[Path]:
+    from .manifest import sources_dir
+
     name = source["name"]
-    out: list[Path] = [d / name for d in dirs]
-    recorded = source.get("archived") or source.get("path")
-    if recorded:                                         # 讀入時記下的位置（相對於專案根目錄，或完整路徑）
-        path = Path(str(recorded))
-        out.append(path if path.is_absolute() else cfg.root / path)
-    for base in extra:                                   # 指定的資料夾：底下的子資料夾也找
+    out: list[Path] = []
+    for recorded in (source.get("archived"), source.get("path")):
+        if recorded:                                     # 封存的位置（原始檔案/<產品>/…）、讀入時記下的位置
+            path = Path(str(recorded))
+            out.append(path if path.is_absolute() else cfg.root / path)
+    out += [d / name for d in dirs]
+    for base in [sources_dir(cfg), *extra]:              # 封存的資料夾與指定的資料夾：底下的子資料夾也找
         try:
             out.extend(sorted(base.rglob(name)))
         except OSError:
@@ -152,7 +158,7 @@ def _fail_sources(info: Status) -> JobError:
         lines.append(f"  找不到 {source['name']}（{source['bytes']:,} bytes，SHA-256 {source['sha256']}）")
     for source, path in info.wrong:
         lines.append(f"  {path} 和讀入時的 {source['name']} 不是同一份（大小或 SHA-256 不同）")
-    lines.append("原始掃描檔預設不進 git（檔案資訊只記檔名、大小與 SHA-256）：請使用者提供這幾個檔案，"
+    lines.append("這幾個檔案不在「原始檔案」資料夾裡（沒有跟著進 git，或被移走了）：請使用者提供，"
                  "放到 inbox/ 或用 --from <資料夾> 指定；不要用別的檔案代替。")
     return JobError("\n".join(lines))
 

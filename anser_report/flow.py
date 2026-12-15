@@ -248,7 +248,7 @@ def _review(job: Job, ctx: dict[str, Any]) -> str:
 
 def _finalize(job: Job, ctx: dict[str, Any]) -> str:
     path = job.root / "manifest.json"
-    todo = "anser-report finalize → git add reports/ → commit → push → 把 PPTX 交給使用者"
+    todo = "anser-report finalize → git add reports/ 原始檔案/ → commit → push → 把 PPTX 交給使用者"
     if not path.is_file():
         raise NotDone(todo)
     manifest = json.loads(path.read_text(encoding="utf-8"))
