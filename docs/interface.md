@@ -208,7 +208,8 @@ Claude Code 對話（和使用者開的一樣，`CLAUDE.md` 與工具都跟著 g
 
 搬家的做法：
 
-1. **git**（要搬的話）：用 GitHub 的 **Transfer ownership**（repo 的 Settings → Danger Zone → Transfer）移到公司的 GitHub 組織——
+1. **git 可以不搬**：公司 Team 帳號的 Claude Code 一樣接得上現在這個 GitHub repo（在 Team 帳號裡連接 GitHub、Claude 的 GitHub App 有這個 repo 的權限即可）。
+   **要搬的話**（公司要 repo 歸公司）：用 GitHub 的 **Transfer ownership**（repo 的 Settings → Danger Zone → Transfer）移到公司的 GitHub 組織——
    歷史、分支全部保留，舊網址會自動轉到新網址；不要自己打包重新上傳（會弄丟歷史，也容易漏檔）。搬過去之後要維持**私人**，
    並請公司 GitHub 組織的管理者在 Claude 的 GitHub App 授權這個 repo（github.com/organizations/<組織>/settings/installations）。
    搬完把專案裡寫到舊 repo 名稱的三個地方改掉：`interface/index.html` 的 `REPO` 常數與頁尾、本檔「同事要做的」第 2 步。
@@ -217,6 +218,11 @@ Claude Code 對話（和使用者開的一樣，`CLAUDE.md` 與工具都跟著 g
    → 把新網址寫進 `anser.yaml` 的 `interface.url` → 每一份已歸檔的報告 `anser-report order --card -r <編號>` 再用 `ArtifactData` 的
    `set` 放上新頁面的報告清單、`meta/robot` 也寫一次 → 提交、推送。舊頁面的工作單與上傳的檔案不會搬過去（資料庫在頁面裡）。
 3. **分享**：在新頁面的 Share 選單分享給公司（Contributor）。同事用公司 Team 的帳號打開，就能上傳 PDF。
+4. **之後只用公司 Team 的帳號改頁面**：平台的規則是頁面一旦被**組織外的帳號**改過或複製過，組織內的人也只能上傳圖片。
+   所以不要用「複製」把舊頁面搬過去（從 git 的原始碼重新發佈），也不要再用個人帳號的機器人重新發佈這個頁面。
+
+開始之前請公司 Claude Team 的管理者確認（這些是組織的設定，機器人查不到）：成員能用 Claude Code（網頁版）、
+能連接 GitHub、能發佈 Artifact 並分享給組織成員；同事要有 repo 的權限（GitHub 協作者）。
 
 ## 不經過介面也一樣
 
