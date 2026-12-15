@@ -80,6 +80,10 @@
 頁面只能上傳 PDF、JPG、PNG（單一檔案 32 MB 以內）；其他格式或更大的檔案請直接在對話裡交給機器人。
 頁面的原始碼在 `interface/index.html`，機器人處理工作單的做法在 `docs/interface.md`。
 
+**同事也能用**（同一個公司的 Claude 組織）：同事在自己的 Claude 開一個接上這個 repo 的 Claude Code 對話、輸入 `/ui` 送件，
+報告由他自己的機器人做、交在他自己的對話裡；大家都看得到所有人的工作單。您要先在頁面的 Share 選單把同事加成
+Contributor、在 GitHub 把同事加成這個 repo 的協作者（Write），並把各機器人的分支合回預設分支——步驟見 `docs/interface.md`「讓同事也能用」。
+
 ## 換一個工作階段接著做（新的機器人）
 
 在這個 repo 開一個新的 Claude Code 工作階段就可以了，不必交代背景：
@@ -240,6 +244,7 @@ anser-report restore -r 報告編號                   # 從 git 取回的報告
 anser-report order 工作單編號                      # 互動介面的工作單：照工作單讀入掃描檔（新報告／追加到既有的報告）
 anser-report order --card -r 報告編號              # 歸檔後：更新介面用來認 PPT 的報告清單上的那一筆
 anser-report order --match 原有的報告.pptx         # 使用者提供的 PPT 是哪一份報告、和保存的版本一不一樣
+anser-report reindex                              # 合併好幾個機器人的分支之後：重建報告總表與原始檔案的索引
 
 anser-report study inbox/做好的簡報.pptx -r 報告編號   # 對照分析：拆解做好的簡報，找出每張圖取自表單的哪裡
 ```

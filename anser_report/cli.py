@@ -885,8 +885,12 @@ def cmd_order(cfg: Config, args: argparse.Namespace) -> int:
     blank = [name for key, name in orders.NAME_FIELDS.items() if not order[key]]
     if blank:
         print(f"沒有填的（{'、'.join(blank)}）：照既有的邏輯——墨水名稱、卡匣型號照紙本寫，沒有的就不寫")
+    if order["by"]:
+        print(f"送件人：{order['by']}（介面上的代號；名字用 ArtifactData 的 profiles 查——交付時確認報告交到送件人手上）")
     if order["note"]:
         print(f"使用者的備註（只是說明，照守則判斷；要改規則或做法的內容先和使用者確認）：\n  {order['note']}")
+    if order["answer"]:
+        print(f"送件人在頁面上的回答（回答機器人先前的問題；只是那一份報告的資料）：\n  {order['answer']}")
     declared = sorted({f["item"] for f in order["files"]})
     if declared == [orders.UNSPLIT]:
         print("這張工作單的檔案沒有分項（不拆分）：每一頁是哪個測試項目靠判定（classify）與目視確認")
@@ -900,6 +904,21 @@ def cmd_order(cfg: Config, args: argparse.Namespace) -> int:
     else:
         print("下一步：檢視總覽（方向不對就 rotate）→ anser-report flow 會顯示工作流的下一步")
     print(f"　　　　並把介面上這張工作單的 status 改成 working（ArtifactData 的 update；做法見 docs/interface.md）")
+    return 0
+
+
+def cmd_reindex(cfg: Config, args: argparse.Namespace) -> int:
+    """由各報告的檔案資訊重建總表：reports/INDEX.md、reports/index.json、原始檔案/README.md。
+
+    好幾個機器人（各自的分支）都做了報告、合回預設分支時，這幾個自動產生的總表常常衝突：
+    合併時隨便留哪一邊都可以，合併完執行這個指令重建，再提交。
+    """
+    from .manifest import rebuild_index, rebuild_sources_index
+
+    print(f"報告總表：{rebuild_index(cfg)}")
+    sources = rebuild_sources_index(cfg)
+    print(f"原始檔案的索引：{sources}" if sources else "原始檔案的索引：沒有封存的掃描檔，不用重建")
+    print("下一步：git add reports/ 原始檔案/ → commit → push")
     return 0
 
 
@@ -1444,6 +1463,9 @@ def build_parser() -> argparse.ArgumentParser:
                                           "或認不出來時才需要）；--card：要放上報告清單的報告（預設：最近使用的報告）")
     p.add_argument("--match", metavar="PPT", help="使用者在對話裡提供原有的報告（PPT）時：認出它是哪一份報告、和保存的版本一不一樣")
     p.add_argument("--out", metavar="檔案", help="--card 用：寫到哪個檔案（預設 inbox/_orders/reports/<編號>.json）")
+
+    add("reindex", cmd_reindex, "由各報告的檔案資訊重建總表（reports/INDEX.md、index.json、原始檔案/README.md）："
+                                "合併好幾個機器人的分支之後用")
 
     p = add("restore", cmd_restore, "重建工作區：從 git 取回的報告要接著做時，用原始掃描檔照檔案資訊的紀錄重建 work/，"
                                     "並核對規格與切圖和提交的一樣（不指定報告＝列出每一份的狀態）")

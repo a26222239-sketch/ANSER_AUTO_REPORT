@@ -58,6 +58,7 @@ fieldset + fieldset { border-top: 1px solid var(--line); }
 legend { float: left; width: 100%; padding: 0; font-family: var(--display); font-weight: 700; font-size: 16px; }
 legend + * { clear: both; }
 .hint { color: var(--muted); font-size: 13px; }
+code { font-family: var(--mono); font-size: .92em; background: var(--sunken); border-radius: 4px; padding: 0 5px; }
 label { font-size: 13px; font-weight: 500; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 input[type="text"], select, textarea {
   font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r);
@@ -124,6 +125,7 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .pill.submitted { background: var(--info-soft); color: var(--info); }
 .pill.working { background: var(--warn-soft); color: var(--warn); }
 .pill.question { background: var(--accent-soft); color: var(--accent); }
+.pill.answered { background: var(--info-soft); color: var(--info); }
 .pill.done { background: var(--ok-soft); color: var(--ok); }
 .pill.cancelled { background: var(--sunken); color: var(--muted); }
 .order dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 14px; font-size: 13px; }
@@ -131,6 +133,9 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .order dd { margin: 0; overflow-wrap: anywhere; }
 .order .reply { white-space: pre-wrap; overflow-wrap: anywhere; }
 .order .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.order .answer { display: flex; flex-direction: column; gap: 6px; }
+.order .answer textarea { min-height: 64px; }
+.who { color: var(--muted); }
 .order .say { font-family: var(--mono); font-size: 13px; background: var(--sunken); border-radius: var(--r); padding: 4px 10px; user-select: all; overflow-wrap: anywhere; }
 .empty { border: 1px dashed var(--line); border-radius: var(--r); padding: 22px; color: var(--muted); text-align: center; }
 footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); padding-top: 14px; display: flex; gap: 6px 18px; flex-wrap: wrap; }
@@ -156,12 +161,13 @@ footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line)
     <div>
       <h2>流程</h2>
       <ol>
+        <li>在您自己的 Claude 開一個接上 ANSER_AUTO_REPORT 的 Claude Code 對話，輸入 <code>/ui</code> 打開這個頁面（頁面會開在對話旁邊）。</li>
         <li>選「製作新報告」或「追加資料」（追加時上傳原有的那一份 PPT），填產品資料（可以不填）。</li>
         <li>上傳掃描檔：知道是哪個測試項目就放到那一項；不確定就放「不拆分」，由機器人自己分辨。</li>
-        <li>按「送出工作單」，再按「通知機器人開始製作」。</li>
-        <li>機器人做完會把報告交給您，這裡的狀態會變成「已完成」；遇到看不清楚或沒看過的情況，會在這裡與對話裡問您。</li>
+        <li>按「送出工作單」，再在自己的工作單上按「通知我的機器人開始製作」。</li>
+        <li>機器人在您的對話裡做報告，做完把 PPT 交給您，這裡的狀態變成「已完成」；有問題會在對話裡問您，也可以在這裡回答。</li>
       </ol>
-      <p class="hint">報告是機器人（接上 ANSER_AUTO_REPORT 的 Claude 工作階段）做的；這個頁面負責收工作單與檔案。一份報告通常需要一段時間，不是送出就立刻完成。</p>
+      <p class="hint">報告是每個人自己的機器人（自己的 Claude Code 對話）做的，PPT 交在送件人自己的對話裡；這個頁面負責收工作單與檔案，大家看得到彼此的工作單。一份報告通常需要一段時間，不是送出就立刻完成。</p>
     </div>
   </section>
 
@@ -267,7 +273,8 @@ footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line)
     { key: "cp", name: "Continuous Printing", what: "連續噴印的取樣紙；好幾個噴印條件可以放在同一份。" },
     { key: "shelf_life", name: "Shelf Life", what: "老化卡匣的 Decap 表單（Ink name 欄寫著 shelf life 與老化時間）。" },
   ];
-  const STATUS = { submitted: "已送出，等機器人開始", working: "製作中", question: "機器人有問題要問您", done: "已完成", cancelled: "已取消" };
+  const STATUS = { submitted: "已送出，等機器人開始", working: "製作中", question: "機器人有問題要問您", answered: "已回答，等機器人接著做",
+    done: "已完成", cancelled: "已取消" };
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const mb = (bytes) => (bytes / 1048576).toFixed(bytes < 10485760 ? 1 : 0) + " MB";
@@ -275,6 +282,8 @@ footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line)
   const when = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }); };
 
   let db = null, assets = null, room = null, canSend = "";
+  let who = null, myId = "", iOwn = false, iEdit = false;   // 誰在看這個頁面（送件人、擁有者、編輯者）
+  const people = new Map();                // 代號 → 名字（只用來顯示；資料庫裡只存代號）
   let lastOrders = [];
   const drawn = new Map();                 // 工作單編號 → 上次畫的內容（有變才重畫那一張）
   const chosen = {};                       // 項目 → [File]
@@ -388,7 +397,7 @@ footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line)
       return Object.assign(out, { title: pick("title"), identifier: pick("identifier"), by: pick("lastModifiedBy") });
     } catch (e) { return { zip: false }; }
   }
-  const shortId = (text) => { const m = /^\d{8}-\d{3}/.exec(String(text || "")); return m ? m[0] : ""; };
+  const shortId = (text) => { const m = /^\d{8}-[0-9A-Z]{3}(?=[_.\s]|$)/.exec(String(text || "")); return m ? m[0] : ""; };
   function matchReport(pick) {
     // exact＝和機器人保存的那一份一模一樣；report＝認得出是哪一份報告，但檔案不同（舊的版本或改過）；none＝認不出來
     const list = Array.from(reports.values());
@@ -446,7 +455,7 @@ footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line)
     const btn = $("submit-btn"), state = $("submit-state");
     if (busy) return;
     if (!db) { btn.disabled = true; state.textContent = "連線後才能送出。"; return; }
-    if (!assets) { btn.disabled = true; state.textContent = "這個檢視不能上傳檔案（只有頁面的擁有者與編輯者可以送出工作單）。"; return; }
+    if (!assets) { btn.disabled = true; state.textContent = "這個檢視不能上傳檔案：請頁面的擁有者在分享設定把您加成 Contributor（貢獻者）或編輯者，再重新整理頁面。"; return; }
     const n = totalFiles();
     if ($("mode-append").checked && (reportReading || !reportPick)) {
       btn.disabled = true; state.textContent = reportReading ? "正在讀取原有的報告…" : "先上傳原有的報告（PPT）。"; return;
@@ -520,11 +529,12 @@ footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line)
         product: text("f-product"), cartridge_vendor: text("f-cart-vendor"), cartridge: text("f-cart"),
         ink_vendor: text("f-ink-vendor"), ink: text("f-ink"),
         note: text("f-note"), files, reply: "",
+        by: myId || "",
       });
       for (const item of ITEMS) { chosen[item.key] = []; renderFiles(item.key); }
       reportPick = null; renderReportPick();
       for (const fid of ["f-note", "f-product", "f-cart-vendor", "f-cart", "f-ink-vendor", "f-ink"]) $(fid).value = "";   // 不帶到下一張工作單
-      state.textContent = "工作單 " + id + " 已送出。往下看「工作單」，按「通知機器人開始製作」。";
+      state.textContent = "工作單 " + id + " 已送出。往下看「工作單」，按「通知我的機器人開始製作」。";
       const card = document.getElementById("order-" + id);
       if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
       loadQuota();
@@ -548,7 +558,7 @@ footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line)
   async function notify(order, button, out) {
     // 一定要在點擊的當下同步呼叫（不能先 await 別的東西）
     const data = { label: "工作單 " + order.id, action: "process_request", request_id: order.id, repo: REPO,
-      how: "照 repo 的 CLAUDE.md「互動介面的工作單」一節處理這張工作單" };
+      how: "照 repo 的 CLAUDE.md「互動介面的工作單」一節處理這張工作單", answered: order.status === "answered" };
     // 旁邊沒有開著對話時（available_if_opened）用「放進對話等您送出」的方式，其餘請平台當場問您要不要送出
     const first = room.sendToClaudeSession(data, canSend === "available_if_opened" ? {} : { deliver: "send" });
     button.disabled = true;
@@ -556,7 +566,7 @@ footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line)
       const sent = await first;
       out.textContent = sent && sent.to === "pane" ? "已交給旁邊的對話，請在那裡確認送出。" : "已交給您的 Claude，請到對話裡確認。";
     } catch (e) {
-      out.textContent = "這裡沒辦法直接通知。請到接上 " + REPO + " 的 Claude 對話裡說：";
+      out.textContent = "這裡沒辦法直接通知。請到您自己接上 " + REPO + " 的 Claude Code 對話裡說：";
       out.append(document.createElement("br"), el("span", "say", sayLine(order.id)));
     } finally { button.disabled = false; }
   }
@@ -582,6 +592,13 @@ footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line)
     card.append(head);
     const dl = el("dl");
     const row = (k, v) => { if (v) dl.append(el("dt", "", k), el("dd", "", v)); };
+    if (order.by) {
+      const dt = el("dt", "", "送件人"), dd = el("dd");
+      const nameEl = el("span", "", people.get(order.by) || "…"); nameEl.dataset.uid = order.by;
+      dd.append(nameEl);
+      if (order.by === myId) dd.append(el("span", "who", "（您）"));
+      dl.append(dt, dd);
+    }
     row("送出時間", when(order.created_at));
     row("原有報告", rf ? rf.name + "（" + ({ exact: "和機器人保存的版本相同", report: "和保存的最新版本不同，機器人會先確認", none: "認不出來，機器人會請您提供檔案" }[rf.match] || "待確認") + "）" : "");
     row("測試類型", order.test_type);
@@ -597,21 +614,47 @@ footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line)
       reply.textContent = "機器人：" + order.reply;
       card.append(reply);
     }
+    if (order.answer) {
+      const said = el("div", "note reply");
+      said.textContent = "送件人的回答：" + order.answer;
+      card.append(said);
+    }
+    // 送件人自己（沒有記送件人的舊工作單：擁有者）才看得到通知、回答、取消——報告會交在按下通知的那個人的對話裡
+    const mine = order.by ? order.by === myId : iOwn;
+    const manage = mine || iEdit;
+    if (order.status === "question" && mine && db) {
+      const box = el("div", "answer");
+      const area = el("textarea"); area.maxLength = 1500; area.placeholder = "在這裡回答機器人的問題；送出後再按「通知我的機器人」讓它接著做。";
+      area.setAttribute("aria-label", "回答機器人的問題");
+      const send = el("button", "", "送出回答"); send.type = "button";
+      send.addEventListener("click", async () => {
+        const text = area.value.trim();
+        if (!text) { area.focus(); return; }
+        send.disabled = true;
+        try { await db.collection("requests").doc(order.id).update({ answer: text, status: "answered", updated_at: now() }); }
+        catch (e) { send.disabled = false; send.textContent = "沒有成功，請再試一次"; }
+      });
+      box.append(area, send);
+      card.append(box);
+    }
     const actions = el("div", "actions"), out = el("span", "small muted");
-    if (order.status === "submitted" || order.status === "question") {
+    if (["submitted", "question", "answered"].includes(order.status) && mine) {
       if (room) {
-        const go = el("button", "", order.status === "question" ? "到對話回覆機器人" : "通知機器人開始製作"); go.type = "button";
+        const go = el("button", "", order.status === "submitted" ? "通知我的機器人開始製作" : order.status === "answered" ? "通知我的機器人接著做" : "到對話回覆機器人");
+        go.type = "button";
         go.addEventListener("click", () => notify(order, go, out));
         actions.append(go);
       } else {
-        actions.append(el("span", "small", "到接上機器人的 Claude 對話裡說："), el("span", "say", sayLine(order.id)));
+        actions.append(el("span", "small", "到您自己接上機器人的 Claude Code 對話裡說："), el("span", "say", sayLine(order.id)));
       }
+    } else if (["submitted", "question", "answered"].includes(order.status) && order.by) {
+      actions.append(el("span", "small muted", "由送件人自己的機器人處理。"));
     }
-    if (order.status === "submitted" && db) {
+    if (order.status === "submitted" && db && manage) {
       actions.append(confirmButton("取消這張工作單", "確定取消？再按一次", () =>
         db.collection("requests").doc(order.id).update({ status: "cancelled", updated_at: now() })));
     }
-    if ((order.status === "done" || order.status === "cancelled") && assets && files.length && !order.files_removed) {
+    if ((order.status === "done" || order.status === "cancelled") && assets && files.length && !order.files_removed && manage) {
       actions.append(confirmButton("刪除上傳的檔案", "確定刪除？再按一次", async () => {
         for (const f of files) { try { await assets.delete(f.asset); } catch (e) { if (!e || e.code !== "not_uploader") throw e; } }
         await db.collection("requests").doc(order.id).update({ files_removed: true, updated_at: now() });
@@ -623,6 +666,20 @@ footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line)
       card.append(el("p", "hint", "報告完成後，原始掃描檔已經保存在 git 的「原始檔案」裡；這裡上傳的那一份可以刪除，把空間留給之後的工作單。"));
     }
     return card;
+  }
+  async function fillNames(list) {
+    if (!who || typeof who.profiles !== "function") return;
+    const ids = Array.from(new Set(list.map((o) => o.by).filter((id) => id && !people.has(id))));
+    if (ids.length) {
+      try {
+        const found = await who.profiles(ids);
+        for (const id of ids) people.set(id, (found && found[id] && found[id].name) || "（看不到名字）");
+      } catch (e) { return; }
+    }
+    for (const node of document.querySelectorAll("[data-uid]")) {
+      const name = people.get(node.dataset.uid);
+      if (name && node.textContent !== name) node.textContent = name;
+    }
   }
   function renderOrders(list) {
     lastOrders = list;
@@ -639,7 +696,7 @@ footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line)
     }
     let prev = null;
     for (const order of list) {            // 只重畫內容有變的那一張，其餘留在原地（按鈕的狀態與焦點不會跳掉）
-      const key = JSON.stringify(order) + (room ? "|room" : "") + (assets ? "|assets" : "");
+      const key = JSON.stringify(order) + (room ? "|room" : "") + (assets ? "|assets" : "") + "|" + myId + (iOwn ? "|own" : "") + (iEdit ? "|edit" : "");
       let card = document.getElementById("order-" + order.id);
       if (!card || drawn.get(order.id) !== key) {
         const fresh = renderOrder(order);
@@ -650,6 +707,7 @@ footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line)
       if (want !== card) host.insertBefore(card, want);
       prev = card;
     }
+    fillNames(list);
   }
   async function loadQuota() {
     if (!assets) return;
@@ -698,6 +756,15 @@ footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line)
       if (m.updated_at) $("foot-updated").textContent = "報告清單更新於 " + (String(m.updated_at).length <= 10 ? String(m.updated_at) : when(m.updated_at));
     }, () => {});
     refreshSubmit();
+  });
+  window.claude.use("user").then(async (got) => {
+    if (!got) return;
+    who = got;
+    try {
+      const [id, own, edit] = await Promise.all([got.id(), got.isOwner(), got.canEdit()]);
+      myId = id || ""; iOwn = !!own; iEdit = !!edit;
+    } catch (e) { /* 認不出是誰：只顯示，不給按鈕 */ }
+    if (lastOrders.length) renderOrders(lastOrders);
   });
   window.claude.use("assets").then((got) => { assets = got; refreshSubmit(); loadQuota(); if (lastOrders.length) renderOrders(lastOrders); });
   window.claude.use("room").then(async (got) => {

@@ -28,7 +28,7 @@ from typing import Any, Callable
 from . import testtypes
 from .config import Config
 from .imgio import sha256_file
-from .job import Job, JobError
+from .job import Job, JobError, slugify
 
 Log = Callable[[str], None]
 
@@ -39,7 +39,10 @@ ORDERS_DIR = "_orders"                   # inbox/_orders/requests/<工作單編�
 NAME_FIELDS = {"product": "產品名稱", "ink_vendor": "墨水廠商", "ink": "墨水名稱",
                "cartridge_vendor": "卡匣廠商", "cartridge": "卡匣名稱"}
 _ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_\-.]{2,40}$")
-_SHORT = re.compile(r"^\d{8}-\d{3}")
+# 介面上用的報告編號：日期＋流水號（20261209-001），或日期＋工作單的代碼（20261216-K7Q——由工作單建立的報告；
+# 好幾位同事的機器人同時做報告時才不會撞號）
+_SHORT = re.compile(r"^\d{8}-[0-9A-Z]{3}(?=[_.\s]|$)")
+_CODE = re.compile(r"-([0-9A-Z]{3})$")
 # 使用者上傳的 PPT 認出來的程度
 EXACT, SAME_REPORT, UNKNOWN = "exact", "report", "none"
 MATCH_NAMES = {EXACT: "和保存的版本相同", SAME_REPORT: "認得出是哪一份報告，但和保存的最新版本不同", UNKNOWN: "認不出來"}
@@ -116,6 +119,9 @@ def load(path: Path) -> dict[str, Any]:
         **{key: _text(raw.get(key)) for key in NAME_FIELDS},
         "note": str(raw.get("note") or "").strip(), "created_at": _text(raw.get("created_at")),
         "files_removed": bool(raw.get("files_removed")), "files": files,
+        # 送件人（介面記下的不透明代號 u_…；名字用 ArtifactData 的 profiles 查，不寫進 git）與送件人在頁面上的回答
+        "by": _text(raw.get("by")) if re.fullmatch(r"u_[A-Za-z0-9_\-]{4,60}", _text(raw.get("by"))) else "",
+        "answer": str(raw.get("answer") or "").strip(),
     }
 
 
@@ -335,7 +341,8 @@ def apply(cfg: Config, order: dict[str, Any], folder: Path | None = None, test_t
     if job is None:
         label = title or order["product"] or order["ink"] or "墨水測試"
         job = Job.create(cfg, title=title or (f"{order['product'] or order['ink']} 墨水測試報告"
-                                              if order["product"] or order["ink"] else ""), label=label)
+                                              if order["product"] or order["ink"] else ""),
+                         report_id=report_id_for(cfg, order, label))
         job.data["test_type"] = kind.name
     log(f"工作單 {order['id']}：{MODES[order['mode']]}　報告編號 {job.report_id}　測試類型 {kind.name}")
     record_files: list[dict[str, Any]] = []
@@ -362,6 +369,7 @@ def apply(cfg: Config, order: dict[str, Any], folder: Path | None = None, test_t
         raise
     job.data.setdefault("orders", []).append({
         "id": order["id"], "mode": order["mode"], "created_at": order["created_at"],
+        **({"by": order["by"]} if order["by"] else {}),
         **{key: order[key] for key in NAME_FIELDS if order[key]},
         **({"note": order["note"]} if order["note"] else {}),
         # 追加資料時使用者上傳的原有報告：檔名、指紋、認出來的程度（confirmed＝和使用者確認過要追加到這一份）
@@ -374,8 +382,22 @@ def apply(cfg: Config, order: dict[str, Any], folder: Path | None = None, test_t
     return job
 
 
+def report_id_for(cfg: Config, order: dict[str, Any], label: str) -> str | None:
+    """由工作單建立的新報告的編號：``<今天>-<工作單的代碼>_<標題>``（工作單 R261216-K7Q → 20261216-K7Q_產品甲）。
+
+    好幾位同事各自用自己的機器人（各在自己的分支）同一天做報告時，流水號（-001）會撞號；工作單的代碼不會。
+    工作單的編號不是 R……-XXX 的寫法時回傳 None（照原本的流水號）。
+    """
+    match = _CODE.search(order["id"])
+    if not match:
+        return None
+    slug = slugify(label or "")
+    return f"{cfg.now().strftime('%Y%m%d')}-{match.group(1)}" + (f"_{slug}" if slug else "")
+
+
 def short_id(report_id: str) -> str:
-    """介面上用的報告編號：日期與流水號（20261209-001）；自訂編號時整個用（只留資料庫允許的字元）。"""
+    """介面上用的報告編號：日期與流水號（20261209-001）或日期與工作單的代碼（20261216-K7Q）；
+    自訂編號時整個用（只留資料庫允許的字元）。"""
     match = _SHORT.match(report_id)
     return match.group(0) if match else re.sub(r"[^A-Za-z0-9_\-.]", "_", report_id)
 
@@ -401,5 +423,6 @@ def card(root: Path) -> dict[str, Any]:
 
 
 __all__ = ["OrderError", "UNSPLIT", "MODES", "NAME_FIELDS", "EXACT", "SAME_REPORT", "UNKNOWN", "MATCH_NAMES", "find", "load",
+           "report_id_for",
            "apply", "applied", "used_by", "names", "check_names", "fingerprint", "match_report",
            "short_id", "card"]

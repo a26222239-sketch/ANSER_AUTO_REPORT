@@ -70,19 +70,23 @@ def test_new_report_from_a_work_order(desk, samples, capsys):
     cfg = desk
     forms = samples["forms"]
     ticket(cfg, "R261215-AAA", [(forms["od"], "od", "a" * 32), (forms["substrate"], "all", "b" * 32)],
-           product="產品甲", ink_vendor="墨水廠", cartridge_vendor="卡匣廠", note="先做這兩項")
+           product="產品甲", ink_vendor="墨水廠", cartridge_vendor="卡匣廠", note="先做這兩項", by="u_amy0001")
     assert main(["order", "R261215-AAA"]) == 0
     out = capsys.readouterr().out
+    assert "送件人：u_amy0001" in out
     assert "製作新報告" in out and 'product: "產品甲"' in out and "先做這兩項" in out
     assert "沒有填的（墨水名稱、卡匣名稱）：照既有的邏輯" in out and "有分項的檔案、也有不拆分的檔案" in out
     home = cfg.inbox_dir / "R261215-AAA"
     assert sorted(p.name for p in home.iterdir()) == sorted([forms["od"].name, forms["substrate"].name])   # 改回原本的檔名
     job = Job.resolve(cfg, None)
     assert job.data["test_type"] == TYPE and job.report_id.endswith("_產品甲")
+    # 由工作單建立的報告：編號用工作單的代碼（好幾位同事的機器人同一天做報告也不會撞號）
+    assert job.report_id == f"{cfg.now():%Y%m%d}-AAA_產品甲" and orders.short_id(job.report_id) == f"{cfg.now():%Y%m%d}-AAA"
     assert [s.get("item") for s in job.data["sources"]] == ["od", None]
     assert flow.declared_items(job) == {1: "od"}
     done = orders.applied(job)
     assert [o["id"] for o in done] == ["R261215-AAA"] and done[0]["product"] == "產品甲" and "ink" not in done[0]
+    assert done[0]["by"] == "u_amy0001"                                 # 送件人的代號（名字不寫進 git）
     assert [(f["name"], f["item"], f["pages"]) for f in done[0]["files"]] == [
         (forms["od"].name, "od", "1"), (forms["substrate"].name, "all", "2")]
     assert main(["order", "R261215-AAA"]) == 2          # 同一張工作單不重複讀入（不會做出第二份報告）
@@ -325,3 +329,32 @@ def test_interface_page_matches_the_tool():
     for key, ink in only.items():                        # 介面依墨水藏起來的項目，就是那種類型沒有的項目
         for name in testtypes.names():
             assert (key in testtypes.get(name).keys) == name.startswith(ink)
+
+
+def test_colleagues_orders_get_their_own_report_numbers(desk, samples, capsys):
+    """好幾位同事各自送件、同一天做報告：編號用工作單的代碼，不會撞號；送件人與頁面上的回答照記。"""
+    cfg = desk
+    forms = samples["forms"]
+    ticket(cfg, "R261215-K7Q", [(forms["od"], "od", "m" * 32)], product="同一個產品", by="u_amy0001")
+    ticket(cfg, "R261215-Z9X", [(forms["od"], "od", "n" * 32)], product="同一個產品", by="u_bob0002",
+           status="answered", answer="第 1 頁的日期是 3.17")
+    assert main(["order", "R261215-K7Q"]) == 0 and main(["order", "R261215-Z9X"]) == 0
+    out = capsys.readouterr().out
+    assert "送件人在頁面上的回答" in out and "第 1 頁的日期是 3.17" in out
+    day = f"{cfg.now():%Y%m%d}"
+    assert sorted(p.name for p in cfg.reports_dir.iterdir() if p.is_dir()) == [f"{day}-K7Q_同一個產品", f"{day}-Z9X_同一個產品"]
+    assert orders.short_id(f"{day}-K7Q_同一個產品") == f"{day}-K7Q" and orders.short_id("20261209-001_OD與Decap測試") == "20261209-001"
+    assert orders.short_id("20261209-001.pptx") == "20261209-001"
+    assert orders.report_id_for(cfg, {"id": "不是工作單的寫法"}, "x") is None
+    weird = ticket(cfg, "R261215-W2W", [(forms["od"], "od", "o" * 32)], by="不是代號")
+    assert orders.load(cfg.inbox_dir / "_orders" / "requests" / "R261215-W2W.json")["by"] == ""   # 不認得的代號不記
+    assert weird["by"] == "不是代號"
+
+
+def test_reindex_rebuilds_the_generated_indexes(desk, samples, capsys):
+    """合併好幾個機器人的分支之後，總表由各報告的檔案資訊重建。"""
+    cfg = desk
+    assert main(["reindex"]) == 0
+    assert (cfg.reports_dir / "INDEX.md").is_file()
+    assert "沒有封存的掃描檔" in capsys.readouterr().out
+
