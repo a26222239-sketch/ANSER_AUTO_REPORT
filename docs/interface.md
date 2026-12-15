@@ -198,6 +198,26 @@ Claude Code 對話（和使用者開的一樣，`CLAUDE.md` 與工具都跟著 g
 - 交付時提醒同事：成果在哪個分支，要請使用者合回預設分支。
 - 同事的機器人照樣更新頁面的報告清單（`reports`）與工作單的狀態——Contributor 寫得了這些資料。
 
+## 搬到公司的 Claude Team（讓同事都能在頁面上傳 PDF）
+
+使用者 2026-12-15 提出：把 git 搬到公司的 Team，讓同事共享。要分清楚兩個「Team」：
+
+- **頁面能不能上傳 PDF，只看 Claude 組織**：頁面的擁有者和送件的人要在同一個 Claude 組織（公司的 Claude Team／Enterprise 方案）。
+  git 放在哪裡（個人的 GitHub 或公司的 GitHub 組織）**不影響**這件事。
+- **git 搬到公司的 GitHub 組織**：好處是 repo 歸公司、權限由公司管；但光搬 git 不會解決頁面上傳 PDF 的問題。
+
+搬家的做法：
+
+1. **git**（要搬的話）：用 GitHub 的 **Transfer ownership**（repo 的 Settings → Danger Zone → Transfer）移到公司的 GitHub 組織——
+   歷史、分支全部保留，舊網址會自動轉到新網址；不要自己打包重新上傳（會弄丟歷史，也容易漏檔）。搬過去之後要維持**私人**，
+   並請公司 GitHub 組織的管理者在 Claude 的 GitHub App 授權這個 repo（github.com/organizations/<組織>/settings/installations）。
+   搬完把專案裡寫到舊 repo 名稱的三個地方改掉：`interface/index.html` 的 `REPO` 常數與頁尾、本檔「同事要做的」第 2 步。
+2. **頁面**：使用者用**公司 Claude Team 的帳號**開一個接上這個 git 的 Claude Code 對話，請機器人重新發佈頁面——
+   `Artifact` 發佈 `interface/index.html`（**不帶舊的 `url`**，會變成那個帳號裡的新頁面；`capabilities` 照「修改或重新發佈介面」寫的）
+   → 把新網址寫進 `anser.yaml` 的 `interface.url` → 每一份已歸檔的報告 `anser-report order --card -r <編號>` 再用 `ArtifactData` 的
+   `set` 放上新頁面的報告清單、`meta/robot` 也寫一次 → 提交、推送。舊頁面的工作單與上傳的檔案不會搬過去（資料庫在頁面裡）。
+3. **分享**：在新頁面的 Share 選單分享給公司（Contributor）。同事用公司 Team 的帳號打開，就能上傳 PDF。
+
 ## 不經過介面也一樣
 
 介面只是入口。使用者直接在對話裡給檔案時，照「收到掃描檔時」做：
