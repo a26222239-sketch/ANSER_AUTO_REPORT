@@ -625,6 +625,8 @@ anser-report flow        # 手上的報告做到工作流的哪一步、下一�
 - **處理一張工作單**（使用者按「通知機器人開始製作」，或說「處理工作單 R……」）：
   1. 取工作單：`ArtifactData` 的 `get`（`collection: requests`、`doc_id: <編號>`、`out_dir: inbox/_orders`）。
   2. 取檔案：對 `files` 的每一個，`Artifact` 的 `read`（`path: <asset>`、`out_dir: inbox/<編號>`）。不用自己改檔名。
+     沒有 `Artifact` 工具時用 `claude-artifacts` 的 `read_asset`：**超過 4 MB 的分段讀（`byte_offset`）、接起來核對 sha256**，
+     不要說「太大取不回」；它只讀得到擁有者（使用者的公司帳號）的頁面——同事的機器人讀不到（見 `docs/interface.md`）。
   3. `anser-report order <編號>`：照工作單建立新報告，或追加到使用者上傳的那一份報告（追加時工作區不在就先 `restore`），
      記下分項上傳的項目，並印出使用者填的名稱與備註。測試類型「不確定」時停下來——**先問使用者**，確認後加 `--type`。
   4. 把工作單回寫成 `working`；之後照工作流做（`anser-report flow`）。要問使用者時回寫 `question`（對話裡照常問）。
