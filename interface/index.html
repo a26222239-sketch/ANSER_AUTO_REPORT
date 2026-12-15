@@ -223,6 +223,7 @@ footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line)
       <fieldset>
         <legend>3　上傳掃描檔</legend>
         <p class="hint">PDF、JPG 或 PNG，單一檔案 32 MB 以內。放在某個測試項目的檔案會照那個項目的做法製作；放在「不拆分」的檔案，機器人會先判斷每一頁是哪個測試項目。兩種可以同時用。</p>
+        <div class="note warn" id="guest-note" hidden></div>
         <div class="zones" id="zones"></div>
         <p class="hint" id="quota"></p>
       </fieldset>
@@ -283,6 +284,11 @@ footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line)
 
   let db = null, assets = null, room = null, canSend = "";
   let who = null, myId = "", iOwn = false, iEdit = false;   // 誰在看這個頁面（送件人、擁有者、編輯者）
+  let iGuest = false;                      // 從頁面擁有者的 Claude 組織以外受邀的帳號：平台只讓他上傳圖片，不能上傳 PDF
+  const GUEST_TYPES = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png" };
+  const GUEST_WHY = "您的帳號不在這個頁面擁有者的 Claude 組織裡（是從組織外受邀的）。平台的限制：組織外的帳號在這個頁面只能上傳圖片（JPG、PNG），不能上傳 PDF。"
+    + "PDF 掃描檔請直接在您自己接上 ANSER_AUTO_REPORT 的 Claude Code 對話裡交給機器人（說明是哪個測試項目），它一樣照工作流做報告、交給您；"
+    + "或請頁面的擁有者確認你們是不是在同一個 Claude 組織（公司的 Team／Enterprise 方案）。";
   const people = new Map();                // 代號 → 名字（只用來顯示；資料庫裡只存代號）
   let lastOrders = [];
   const drawn = new Map();                 // 工作單編號 → 上次畫的內容（有變才重畫那一張）
@@ -320,7 +326,8 @@ footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line)
   function addFiles(key, list) {
     const problems = [];
     for (const file of Array.from(list || [])) {
-      if (!TYPES[extOf(file.name)]) { problems.push(file.name + "：只能上傳 PDF、JPG、PNG（TIFF 等其他格式請先轉成 PDF，或直接在對話裡把檔案交給機器人）"); continue; }
+      if (!TYPES[extOf(file.name)]) { problems.push(file.name + "：只能上傳 PDF、JPG、PNG（其他格式請直接在您的機器人對話裡交給它）"); continue; }
+      if (iGuest && !GUEST_TYPES[extOf(file.name)]) { problems.push(file.name + "：組織外的帳號不能在這個頁面上傳 PDF（平台的限制）——請直接在您自己的機器人對話裡交給它。"); continue; }
       if (file.size > MAX_BYTES) { problems.push(file.name + "：" + mb(file.size) + "，超過單一檔案 32 MB 的上限（請分成幾份，或直接在對話裡交給機器人）"); continue; }
       if (file.size === 0) { problems.push(file.name + "：是空的檔案"); continue; }
       const everywhere = Object.values(chosen).flat();
@@ -477,7 +484,7 @@ footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line)
     return "R" + String(d.getFullYear()).slice(2) + p(d.getMonth() + 1) + p(d.getDate()) + "-" + rand;
   }
   const uploadErrors = {
-    too_large: "檔案超過 32 MB 的上限", unsupported_type: "這種檔案不能上傳（只接受 PDF、JPG、PNG）",
+    too_large: "檔案超過 32 MB 的上限", unsupported_type: "平台不接受這個檔案",
     quota_or_state: "這個頁面的儲存空間滿了：請先在下面已完成的工作單按「刪除上傳的檔案」", rate_limited: "上傳得太頻繁，請稍等一下再按送出",
     upstream_auth: "登入狀態過期了：請重新整理頁面後再試", not_granted: "這個檢視沒有上傳檔案的權限",
   };
@@ -540,7 +547,14 @@ footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line)
       loadQuota();
     } catch (e) {
       const code = e && e.code;
-      showError("沒有送出：" + (uploadErrors[code] || (e && e.message) || "發生了預期外的錯誤") + "。已經上傳的檔案不會重傳，修正後再按一次「送出工作單」。");
+      if (code === "unsupported_type") {
+        // 平台拒收這種檔案：照平台的訊息原樣顯示，不重試、不改包——最常見的原因是帳號在頁面擁有者的組織以外（不能上傳 PDF）
+        showError("沒有送出：" + ((e && e.message) || "平台不接受這個檔案") + "\n" + (iGuest ? GUEST_WHY
+          : "最常見的原因：您的帳號不在這個頁面擁有者的 Claude 組織裡——平台只讓組織外的帳號在這個頁面上傳圖片（JPG、PNG），不能上傳 PDF。"
+            + "PDF 請直接在您自己接上 ANSER_AUTO_REPORT 的 Claude Code 對話裡交給機器人，或請頁面的擁有者確認你們是不是在同一個 Claude 組織。"));
+      } else {
+        showError("沒有送出：" + (uploadErrors[code] || (e && e.message) || "發生了預期外的錯誤") + "。已經上傳的檔案不會重傳，修正後再按一次「送出工作單」。");
+      }
       state.textContent = "送出失敗。";
     } finally {
       busy = false; bar.hidden = true; const said = state.textContent; refreshSubmit(); state.textContent = said;
@@ -763,7 +777,21 @@ footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line)
     try {
       const [id, own, edit] = await Promise.all([got.id(), got.isOwner(), got.canEdit()]);
       myId = id || ""; iOwn = !!own; iEdit = !!edit;
+      if (myId && !iOwn && typeof got.profiles === "function") {
+        const mine = await got.profiles([myId]);
+        iGuest = !!(mine && mine[myId] && mine[myId].guest === true);
+      }
     } catch (e) { /* 認不出是誰：只顯示，不給按鈕 */ }
+    if (iGuest) {
+      const box = $("guest-note"); box.textContent = GUEST_WHY; box.hidden = false;
+      for (const input of document.querySelectorAll('.zone input[type="file"]')) input.accept = ".jpg,.jpeg,.png,image/jpeg,image/png";
+      for (const key of Object.keys(chosen)) {                 // 已經選了的 PDF 拿掉，免得送出時才被擋
+        const before = chosen[key].length;
+        chosen[key] = chosen[key].filter((f) => GUEST_TYPES[extOf(f.name)]);
+        if (chosen[key].length !== before) renderFiles(key);
+      }
+      refreshSubmit();
+    }
     if (lastOrders.length) renderOrders(lastOrders);
   });
   window.claude.use("assets").then((got) => { assets = got; refreshSubmit(); loadQuota(); if (lastOrders.length) renderOrders(lastOrders); });
