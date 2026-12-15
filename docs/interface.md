@@ -156,8 +156,11 @@ Claude Code 對話（和使用者開的一樣，`CLAUDE.md` 與工具都跟著 g
    公司以外的人雖然讀不到工作單資料（資料庫的規則擋著），但打得開頁面；只分享給公司就夠了。頁面宣告了 `assets: {upload: "interact"}`，
    Contributor 就能上傳掃描檔。這個功能平台還沒有對所有帳號開放：同事打開頁面看到「這個檢視不能上傳檔案」時，
    改把他設成 **編輯者**（編輯者也能改這個頁面本身——只給信得過的人）。
-2. GitHub：這個 repo 是私人的，同事的機器人要讀得到、推得上去——在 GitHub 的 repo 設定（Settings → Collaborators）
-   把同事的 GitHub 帳號加成協作者（**Write**）。
+2. GitHub：這個 repo 是私人的（要維持私人——2026-12-15 使用者的決定），同事的機器人要讀得到、推得上去——
+   repo 的 Settings → Collaborators → Add people，輸入同事的 GitHub 帳號名稱或 email；個人帳號擁有的 repo，
+   協作者自動就有寫入權限（Write）。同事要在 7 天內接受邀請（email 或 github.com/notifications）。
+   同事在 Claude Code 選不到這個 repo 時：使用者到 github.com/settings/installations → Claude（GitHub App）→
+   Repository access，確認有包含這個 repo。
 3. 合併：每個機器人把成果推到它自己的分支（`claude/…`）。**合回預設分支由使用者決定**（開 PR 或直接合併）；
    合回去之後，下一個開工的機器人才拿得到別人做好的報告與新的規則。合併時 `reports/INDEX.md`、`reports/index.json`、
    `原始檔案/README.md` 衝突是正常的（它們是自動產生的總表）：隨便留哪一邊，合併完執行 `anser-report reindex` 重建再提交。
