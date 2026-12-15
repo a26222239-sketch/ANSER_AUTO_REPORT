@@ -493,3 +493,90 @@ def test_scans_are_archived_by_product_and_restore_uses_them(real_format, sample
     (product / forms["od"].name).write_bytes(b"other scan")
     assert main(["finalize"]) == 2
     assert "同名但內容不同" in capsys.readouterr().err
+
+
+# ---------------------------------------------------------------- 工作單：產品／廠商資料、分項上傳
+def test_product_and_vendor_names_are_optional():
+    """產品名稱、墨水廠商、卡匣廠商是使用者在工作單填的；沒有填就照既有的邏輯（產品＝紙本的墨水名稱）。"""
+    plain, _ = compose(normalize(small()))
+    cover = plain["slides"][0]["fields"]
+    assert plain["title"] == "Test ink 墨水測試報告" and cover["標題"] == "Test ink\n墨水測試報告"
+    assert cover["副標題"].startswith("Cartridge 305SLV1")
+
+    raw = small()
+    raw.update(product="P-100", ink_vendor="墨水廠", cartridge_vendor="卡匣廠")
+    named, _ = compose(normalize(raw))
+    cover = named["slides"][0]["fields"]
+    assert named["title"] == "P-100 墨水測試報告" and cover["標題"] == "P-100\n墨水測試報告"
+    assert cover["副標題"].startswith("Ink 墨水廠 Test ink｜Cartridge 卡匣廠 305SLV1")
+    assert named["slides"][1:] == plain["slides"][1:]                # 其餘的頁不變
+
+    raw = small()
+    raw["cartridge_vendor"] = "卡匣廠"                               # 只填一項：只有那一項多出來
+    cover = compose(normalize(raw))[0]["slides"][0]["fields"]
+    assert cover["標題"] == "Test ink\n墨水測試報告" and cover["副標題"].startswith("Cartridge 卡匣廠 305SLV1")
+    with pytest.raises(ReadingsError, match="加引號"):
+        normalize({**small(), "product": 100})
+
+
+def test_item_names_are_recognised():
+    kind = testtypes.get(TYPE)
+    assert testtypes.item_key("OD", kind) == "od" and testtypes.item_key("Decap Time", kind) == "decap"
+    assert testtypes.item_key("Working Frequency", kind) == "wf" and testtypes.item_key("連續噴印", kind) == "cp"
+    assert testtypes.item_key("shelf life", kind) == "shelf_life" and testtypes.item_key("Substrate") == "substrate"
+    with pytest.raises(testtypes.TestTypeError, match="沒有"):
+        testtypes.item_key("乾燥時間", kind)                          # 溶劑的類型不測乾燥時間
+    with pytest.raises(testtypes.TestTypeError, match="不認得"):
+        testtypes.item_key("別的測試", kind)
+
+
+def test_uploads_declared_as_one_item_follow_that_item(real_format, samples, capsys):
+    """分項上傳：使用者指定了項目的檔案照那個項目做；判定只用來核對有沒有放錯。"""
+    cfg = real_format
+    forms = samples["forms"]
+    assert main(["new", str(forms["od"]), "--title", "流程", "--id", "F030", "--type", TYPE, "--item", "別的測試"]) == 2
+    assert "不認得的測試項目" in capsys.readouterr().err and not (cfg.reports_dir / "F030").exists()
+    assert main(["new", str(forms["od"]), "--title", "流程", "--id", "F030", "--type", TYPE, "--item", "OD"]) == 0
+    assert "使用者指定的測試項目：od" in capsys.readouterr().out
+    assert main(["add", str(forms["substrate"]), "--item", "Decap"]) == 0      # 放錯項目：Substrate 的表單說成 Decap
+    job = Job.resolve(cfg, "F030")
+    assert [s.get("item") for s in job.data["sources"]] == ["od", "decap"]
+    assert flow.declared_items(job) == {1: "od", 2: "decap"}
+    capsys.readouterr()
+    assert main(["classify"]) == 0
+    out = capsys.readouterr().out
+    assert "1: od        # 使用者上傳時指定的項目" in out
+    assert "2: decap        # 使用者上傳時指定的項目；工具判成「Substrate" in out and "放錯項目" in out
+
+    job_dir = cfg.reports_dir / "F030"
+
+    def write(data: dict) -> None:
+        (job_dir / READINGS).write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
+
+    said = small()                                                   # 照使用者說的寫（第 2 頁當成 Decap）：
+    said["pages"] = {1: "od", 2: "decap"}                            # 工具有把握地判成別的 → 擋下來，提醒可能放錯
+    del said["substrate"]
+    del said["decap"]["conditions"][0]["tests"]["U2 ProS"]
+    write(said)
+    assert main(["classify"]) == 1
+    assert "可能放錯項目，先問使用者" in capsys.readouterr().out
+    raw = small()                                                    # 改成實際的項目：和使用者指定的不同 → 也要有依據
+    raw["pages"] = {1: "od", 2: "substrate"}
+    raw["substrate"]["page"] = 2
+    del raw["decap"]
+    write(raw)
+    assert main(["classify"]) == 1
+    assert "使用者上傳時指定的項目是 decap" in capsys.readouterr().out
+    raw["overrides"] = {2: "問過使用者：這一份放錯項目，是 Substrate"}
+    write(raw)
+    assert main(["classify"]) == 0
+    capsys.readouterr()
+    assert main(["compose"]) == 0 and main(["build", "--no-preview"]) == 0
+    assert main(["flow", "--reviewed"]) == 1 and main(["finalize"]) == 0
+    manifest = json.loads((job_dir / "manifest.json").read_text(encoding="utf-8"))
+    assert [s.get("item") for s in manifest["sources"]] == ["od", "decap"]
+
+    shutil.rmtree(job_dir / "work")                                  # 重建工作區：指定的項目也要回來
+    capsys.readouterr()
+    assert main(["restore", "-r", "F030"]) == 0
+    assert flow.declared_items(Job.resolve(cfg, "F030")) == {1: "od", 2: "decap"}

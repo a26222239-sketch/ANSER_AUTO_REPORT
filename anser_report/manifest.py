@@ -70,7 +70,8 @@ def sources_dir(cfg: Config) -> Path:
 
 
 def product_name(job: Job) -> str:
-    """這份報告是哪個產品的：讀數檔的 ``ink``（墨水名稱）。原始掃描檔依它分類——一樣的產品放一類。
+    """這份報告是哪個產品的：讀數檔的 ``product``（產品名稱）；沒有寫就是 ``ink``（墨水名稱）。
+    原始掃描檔依它分類——一樣的產品放一類。
 
     沒有讀數檔（不是測試表單的文件）時歸在「未分類」。名稱裡不能當資料夾名稱的字元換成底線。
     """
@@ -80,7 +81,8 @@ def product_name(job: Job) -> str:
     name = ""
     if flow.has_readings(job):
         try:
-            name = str(load_readings(flow.readings_path(job)).get("ink") or "")
+            readings = load_readings(flow.readings_path(job))
+            name = str(readings.get("product") or readings.get("ink") or "")
         except ReadingsError:
             name = ""
     name = "".join("_" if ch in '\\/:*?"<>|' or ord(ch) < 32 else ch for ch in name).strip(" .")
@@ -110,7 +112,33 @@ def archive_sources(job: Job, cfg: Config) -> dict[str, str]:
             target_dir.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(original, target)
         archived[source["name"]] = _relative_to_root(cfg, target)
+    _drop_moved_sources(job, cfg, archived)
     return archived
+
+
+def _drop_moved_sources(job: Job, cfg: Config, archived: dict[str, str]) -> None:
+    """產品名稱改了（例如追加資料的工作單填了產品名稱）：掃描檔歸到新的產品資料夾之後，把舊資料夾裡的那一份拿掉
+    ——一樣的產品放一類，不留兩份。別份報告還在用的、內容不一樣的都不動。"""
+    path = job.root / "manifest.json"
+    if not path.is_file():
+        return
+    try:
+        before = {s.get("name"): s for s in json.loads(path.read_text(encoding="utf-8")).get("sources", [])}
+    except (OSError, json.JSONDecodeError):
+        return
+    others = {s.get("archived") for m in load_manifests(cfg) if m.get("_dir") != job.root.name
+              for s in m.get("sources", [])}
+    for name, now in archived.items():
+        old = (before.get(name) or {}).get("archived")
+        if not old or old == now or old in others:
+            continue
+        stale = cfg.root / old
+        if stale.is_file() and sha256_file(stale) == before[name].get("sha256") and sha256_file(cfg.root / now) == before[name].get("sha256"):
+            stale.unlink()
+            try:
+                stale.parent.rmdir()                      # 那個產品沒有別的檔案了：資料夾一起拿掉
+            except OSError:
+                pass
 
 
 def deliver_copy(output: Path, folder: str | Path) -> Path:
@@ -188,12 +216,15 @@ def write_manifest(job: Job, cfg: Config, copy_to: str | Path | None = None, fre
         },
         "sources": [
             {"name": s["name"], "path": s.get("path"), "kind": s["kind"], "bytes": s["bytes"],
-             "sha256": s["sha256"], "pages": s["pages"], "archived": archived.get(s["name"])}
+             "sha256": s["sha256"], "pages": s["pages"], "archived": archived.get(s["name"]),
+             **({"item": s["item"]} if s.get("item") else {})}        # 使用者上傳時指定的測試項目（有指定才記）
             for s in job.data["sources"]
         ],
         # 讀入的步驟（哪個檔案的哪幾頁、每一頁校正的角度、之後的旋轉）：work/ 不進 git，
         # 之後要接著做這份報告時，`anser-report restore` 照這份紀錄由原始掃描檔重建工作區
         "ingest": job.data.get("ingest"),
+        # 互動介面的工作單（有才記）：哪一張工作單讀入了哪些檔案、使用者填的名稱與備註
+        **({"orders": job.data["orders"]} if job.data.get("orders") else {}),
         "pages": [
             {"index": p["index"], "source_name": p.get("source_name"), "source_page": p.get("source_page"),
              "width": p["width"], "height": p["height"], "dpi": p.get("dpi"),

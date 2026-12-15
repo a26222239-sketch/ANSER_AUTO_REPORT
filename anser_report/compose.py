@@ -133,6 +133,10 @@ class Composer:
             _require(not (item.pending and r.get(item.key)),
                      f"{testtypes.pending_item(self.t, item.key)}\n（補上定義的做法見 docs/testtypes.md）")
         self.ink = r["ink"]
+        # 使用者在工作單填的（2026-12-15）：產品名稱、墨水廠商、卡匣廠商。沒有填就照既有的邏輯——
+        # 產品名稱＝紙本的墨水名稱，廠商不寫（已交付的報告都沒有這幾欄，內容不變）。
+        self.product = r.get("product") or self.ink
+        self.ink_vendor, self.cart_vendor = r.get("ink_vendor"), r.get("cartridge_vendor")
         self.cartridge, self.batch, self.tech = r.get("cartridge"), r.get("ink_batch"), r.get("technician")
         self.fire = {model: fire_text(model, paper, self.c.comma_params) for model, paper in r["models"].items()}
         self.od = r.get("od")
@@ -668,12 +672,17 @@ class Composer:
 
     # ---------------------------------------------------------- 封面
     def cover(self) -> dict[str, Any]:
-        first = [f"Cartridge {self.cartridge}" if self.cartridge else None,
+        cartridge = " ".join(part for part in (self.cart_vendor, self.cartridge) if part)
+        # 墨水那一段只在「產品名稱和墨水名稱不同」或「有填墨水廠商」時才寫（標題已經是產品名稱）
+        ink = " ".join(part for part in (self.ink_vendor, self.ink) if part) \
+            if self.ink_vendor or self.product != self.ink else ""
+        first = [f"Ink {ink}" if ink else None,
+                 f"Cartridge {cartridge}" if cartridge else None,
                  f"Ink batch {self.batch}" if self.batch else None]
         second = [f"Testing Date {self.date_range()}" if self.date_range() else None,
                   f"Technician：{self.tech}" if self.tech else None]
         lines = ["｜".join(p for p in parts if p) for parts in (first, second)]
-        return {"type": "封面", "fields": {"標題": f"{self.ink}\n墨水測試報告",
+        return {"type": "封面", "fields": {"標題": f"{self.product}\n墨水測試報告",
                                           "副標題": "\n".join(line for line in lines if line)}}
 
     # ---------------------------------------------------------- 結論（封面後的第一頁：整份報告的總結）
@@ -1338,7 +1347,7 @@ class Composer:
         slides += self.shelf_slides()             # Shelf Life 是最後一個測試項目
         slides += self.overview_slides()          # 測試總覽放在最後（結束頁之前）
         slides.append({"type": "結束"})
-        return {"title": f"{self.ink} 墨水測試報告",
+        return {"title": f"{self.product} 墨水測試報告",
                 "options": {"image_max_dpi": 400, "image_sizes": self.image_sizes()},
                 "slides": slides}
 

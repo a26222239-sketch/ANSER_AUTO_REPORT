@@ -102,8 +102,8 @@ def normalize(raw: Any) -> dict[str, Any]:
         raise ReadingsError("readings.yaml 是空的或寫法不對")
     if raw.get("schema") != SCHEMA:
         _fail("schema", f"要寫 {SCHEMA}")
-    known = {"schema", "test_type", "ink", "cartridge", "ink_batch", "technician", "models", "pages", "unused",
-             "overrides", "expect", *TEST_KEYS}
+    known = {"schema", "test_type", "product", "ink", "ink_vendor", "cartridge", "cartridge_vendor", "ink_batch",
+             "technician", "models", "pages", "unused", "overrides", "expect", *TEST_KEYS}
     extra = sorted(set(raw) - known)
     if extra:
         _fail("最上層", f"不認得的欄位 {'、'.join(extra)}（可以寫的：{'、'.join(sorted(known))}）")
@@ -126,6 +126,8 @@ def normalize(raw: Any) -> dict[str, Any]:
     out: dict[str, Any] = {
         "test_type": ttype.name,
         "ink": text(raw["ink"], "ink"),
+        # 使用者在工作單填的（2026-12-15）：產品名稱、墨水廠商、卡匣廠商；沒有填就不寫——照既有的邏輯（紙本的墨水名稱、卡匣型號）
+        **{key: text(raw[key], key) for key in ("product", "ink_vendor", "cartridge_vendor") if raw.get(key)},
         "cartridge": text(raw["cartridge"], "cartridge") if raw.get("cartridge") else None,
         "ink_batch": date(raw["ink_batch"], "ink_batch") if raw.get("ink_batch") else None,
         "technician": text(raw["technician"], "technician") if raw.get("technician") else None,

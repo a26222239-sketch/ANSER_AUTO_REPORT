@@ -92,28 +92,52 @@ def auto_results(job: Job) -> dict[int, dict[str, Any] | None]:
     return out
 
 
-def compare_pages(job: Job, readings: dict[str, Any]) -> tuple[list[str], list[str]]:
-    """工具的判定 vs 確認的分類。回傳 (對不上的, 提醒)。
+def declared_items(job: Job) -> dict[int, str]:
+    """使用者上傳時指定的測試項目（``new``／``add`` 的 ``--item``；互動介面分項上傳的檔案）：``{頁碼: 項目}``。
 
-    對不上＝工具有把握地判成別的項目，而且 ``overrides`` 沒有寫確認的依據。
-    提醒＝工具判不出來（?）的頁——確認的分類照寫，但交付時要說明。
+    沒有指定（不拆分上傳）的頁不在裡面——那些頁靠判定（classify）與目視確認。
+    """
+    sources = job.data.get("sources", [])
+    out: dict[int, str] = {}
+    for page in job.pages:
+        number = page.get("source")
+        item = sources[number].get("item") if isinstance(number, int) and number < len(sources) else None
+        if item:
+            out[page["index"]] = item
+    return out
+
+
+def compare_pages(job: Job, readings: dict[str, Any]) -> tuple[list[str], list[str]]:
+    """工具的判定、使用者上傳時指定的項目 vs 確認的分類。回傳 (對不上的, 提醒)。
+
+    對不上＝工具有把握地判成別的項目，或確認的分類和使用者指定的項目不同，而且 ``overrides`` 沒有寫確認的依據。
+    提醒＝工具判不出來（?）的頁——確認的分類照寫，但交付時要說明（使用者指定了項目的頁照指定的做，不必另外說明）。
     """
     wrong: list[str] = []
     notes: list[str] = []
     unsure: dict[str, list[int]] = {}
+    declared = declared_items(job)
+    told: dict[str, list[int]] = {}
     for index, result in auto_results(job).items():
         confirmed = readings["pages"].get(index)
         if result is None or confirmed is None:
             continue
+        said = declared.get(index)
+        if said and confirmed not in (said, "skip") and index not in readings["overrides"]:
+            wrong.append(f"第 {index} 頁：使用者上傳時指定的項目是 {said}，readings.yaml 寫 {confirmed}"
+                         "——先問使用者是不是放錯項目；確認之後在 overrides 寫下依據")
         same = consistent(result["test"], confirmed)
         if same is None:
-            unsure.setdefault(confirmed, []).append(index)
+            (told if said == confirmed else unsure).setdefault(confirmed, []).append(index)
         elif same is False and index not in readings["overrides"]:
             wrong.append(f"第 {index} 頁：工具判定是「{test_name(result['test'])}」，readings.yaml 寫 {confirmed}"
-                         "——放大確認；確定工具判錯時，在 overrides 寫下確認的依據")
+                         + (f"（使用者上傳時指定的是 {said}——可能放錯項目，先問使用者）" if said else "")
+                         + "——放大確認；確定工具判錯時，在 overrides 寫下確認的依據")
     wrong += dry_mismatches(job, readings)
     for kind, pages in unsure.items():
         notes.append(f"第 {page_ranges(pages)} 頁工具判不出來，目視確認為 {kind}")
+    for kind, pages in told.items():
+        notes.append(f"第 {page_ranges(pages)} 頁工具判不出來，照使用者上傳時指定的項目：{kind}")
     for index, reason in readings["overrides"].items():
         notes.append(f"第 {index} 頁依目視確認（和工具的判定不同）：{reason}")
     return wrong, notes
@@ -204,6 +228,11 @@ def _readings(job: Job, ctx: dict[str, Any]) -> str:
     wrong, notes = compare_pages(job, readings)
     if wrong:
         raise NotDone("\n".join(wrong))
+    from .orders import check_names          # 互動介面的工作單：使用者填的產品／廠商／墨水／卡匣名稱要照寫
+
+    unnamed = check_names(job, readings)
+    if unnamed:
+        raise NotDone("\n".join(unnamed))
     ctx["readings"] = readings
     ctx["notes"] = notes
     counts: dict[str, int] = {}
@@ -248,7 +277,8 @@ def _review(job: Job, ctx: dict[str, Any]) -> str:
 
 def _finalize(job: Job, ctx: dict[str, Any]) -> str:
     path = job.root / "manifest.json"
-    todo = "anser-report finalize → git add reports/ 原始檔案/ → commit → push → 把 PPTX 交給使用者"
+    todo = ("anser-report finalize → git add reports/ 原始檔案/ → commit → push → 把 PPTX 交給使用者"
+            " → 更新互動介面的報告清單（anser-report order --card）")
     if not path.is_file():
         raise NotDone(todo)
     manifest = json.loads(path.read_text(encoding="utf-8"))

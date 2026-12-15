@@ -45,6 +45,12 @@ build:
 workflow:
   require_readings: true   # true = 沒有 readings.yaml 的報告不能歸檔（不是測試表單的文件要明講 finalize --freeform）
 
+# 互動介面（工作單）：使用者在這個頁面說明、填產品資料、上傳掃描檔（不拆分或分項）、送出工作單——製作新報告，
+# 或把新的掃描檔追加到既有的報告。頁面是發佈在使用者 Claude 帳號裡的 Artifact（只有使用者自己開得到），
+# 原始碼在 interface/index.html；機器人處理工作單的做法見 CLAUDE.md「互動介面的工作單」與 docs/interface.md。
+interface:
+  url: https://claude.ai/artifact/ARXSj4srabGNkBUVMvPQ7N
+
 # 報告完成後另外複製一份 PPTX 到這個資料夾（例如 NAS 上的報告資料夾）；null = 不複製
 deliver:
   folder: null
@@ -54,7 +60,7 @@ archive:
   # 原始掃描檔：使用者 2026-12-15 決定放進 git——依產品分類（一樣的產品放一類），歸在「原始檔案/<產品>/」。
   # finalize 時自動複製過去並更新「原始檔案/README.md」；false = 只記錄檔名、大小與 SHA-256。
   sources: true
-  sources_dir: 原始檔案  # 放在專案根目錄底下的哪個資料夾（產品＝readings.yaml 的 ink）
+  sources_dir: 原始檔案  # 放在專案根目錄底下的哪個資料夾（產品＝readings.yaml 的 product，沒有寫就是 ink）
   crops: true           # 切出的圖片
   output: true          # 報告 PPTX
   preview: true         # 投影片預覽總表

@@ -35,6 +35,7 @@ DEFAULTS: dict[str, Any] = {
     "archive": {"sources": False, "sources_dir": "原始檔案", "crops": True, "output": True, "preview": True},
     "deliver": {"folder": None},
     "workflow": {"require_readings": False},
+    "interface": {"url": None},          # 互動介面（工作單）發佈在哪裡：Claude 的 Artifact 網址
 }
 
 

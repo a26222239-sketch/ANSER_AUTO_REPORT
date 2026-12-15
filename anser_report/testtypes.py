@@ -487,3 +487,36 @@ def markdown() -> str:
 
 __all__ = ["Criteria", "Item", "TestType", "TestTypeError", "SOLVENT_HALF", "SOLVENT_ONE", "WATER_HALF", "WATER_ONE",
            "DEFINED", "canonical", "names", "get", "pending_item", "markdown"]
+
+
+# ---------------------------------------------------------------- 使用者上傳時指定的測試項目
+# 互動介面（工作單）可以分項上傳掃描檔：這一份檔案是哪個測試項目的（使用者 2026-12-15：「如果是上傳某個項目就會
+# 按照那個項目邏輯製作報告，如果不拆分則多一個判斷的邏輯」）。指令用 --item 帶進來，寫法不拘。
+ITEM_ALIASES: dict[str, tuple[str, ...]] = {
+    "od": ("od", "resolution", "opticaldensity", "resolution/opticaldensity", "解析度"),
+    "decap": ("decap", "decaptime"),
+    "wf": ("wf", "workingfrequency", "工作頻率"),
+    "substrate": ("substrate", "材質", "材質測試", "材質附著", "附著力"),
+    "dry": ("dry", "drytime", "乾燥時間", "乾燥"),
+    "cp": ("cp", "continuousprinting", "continuous", "連續噴印"),
+    "shelf_life": ("shelf_life", "shelflife", "shelf"),
+}
+
+ITEM_NAMES: dict[str, str] = {
+    "od": "OD（Resolution／Optical Density）", "decap": "Decap Time", "wf": "Working Frequency",
+    "substrate": "Substrate", "dry": "Dry Time", "cp": "Continuous Printing", "shelf_life": "Shelf Life",
+}
+
+
+def item_key(text: str, test_type: "TestType | None" = None) -> str:
+    """把使用者指定的測試項目整理成固定的代號（od、decap、wf、substrate、dry、cp、shelf_life）。
+
+    不認得的名稱、這個測試類型沒有的項目都丟 TestTypeError（不猜）。"""
+    wanted = "".join(str(text or "").lower().split()).replace("／", "/").replace("-", "").replace("_", "")
+    for key, names in ITEM_ALIASES.items():
+        if wanted in {name.replace("_", "") for name in names}:
+            if test_type is not None and key not in test_type.keys:
+                raise TestTypeError(f"{test_type.name}沒有「{text}」這個測試項目（它的項目：{'、'.join(test_type.keys)}）"
+                                    "——先和使用者確認測試類型")
+            return key
+    raise TestTypeError(f"不認得的測試項目「{text}」（可以寫：{'、'.join(ITEM_ALIASES)}）")

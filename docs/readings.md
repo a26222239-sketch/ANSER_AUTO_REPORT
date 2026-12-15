@@ -40,6 +40,9 @@ schema: anser-report/readings@1
 test_type: 溶劑半吋墨匣測試      # 測試類型（必填）：要和這份報告指定的類型一致
 ink: Sigma plus                 # Ink name（封面、結論表的表頭）
 cartridge: 305SLV1              # 沒寫就省略
+# product: Sigma plus 黑色       # 產品名稱、墨水廠商、卡匣廠商：使用者有給才寫（互動介面的工作單、或在對話裡說的）——
+# ink_vendor: 某某墨水           # 紙本上沒有這些欄位，所以平常都不寫；見下面「使用者指定的名稱」
+# cartridge_vendor: 某某卡匣
 ink_batch: "2025.11.24"
 technician: Benson
 models:                         # 機型與紙本上的噴印參數——照紙本分，不要自己合併
@@ -62,7 +65,32 @@ expect:                         # 人工核對過的結論數值：compose 算�
   Decap Time｜高溫｜X1: "30 MIN"
 ```
 
-`pages` 可以寫的值：`od`、`decap`、`wf`、`substrate`、`cp`、`shelf_life`、`skip`（不放進報告，要在 `unused` 寫原因）。
+`pages` 可以寫的值：`od`、`decap`、`wf`、`substrate`、`dry`（水性的類型）、`cp`、`shelf_life`、`skip`（不放進報告，要在 `unused` 寫原因）
+——只能寫這份報告的測試類型有的項目。
+
+### 使用者指定的名稱（`product`、`ink_vendor`、`cartridge_vendor`）
+
+使用者 2026-12-15：可以輸入產品名稱、卡匣廠商、卡匣名稱、墨水廠商、墨水名稱；**沒有提供的使用既有邏輯去命名**。
+
+| 使用者填的 | 寫在 | 沒有填時（既有的邏輯） |
+|---|---|---|
+| 產品名稱 | `product` | 不寫——報告標題與「原始檔案」的分類用 `ink` |
+| 墨水名稱 | `ink` | `ink` 照紙本的 Ink name |
+| 墨水廠商 | `ink_vendor` | 不寫 |
+| 卡匣名稱 | `cartridge` | `cartridge` 照紙本的 Cartridge（沒寫就省略） |
+| 卡匣廠商 | `cartridge_vendor` | 不寫 |
+
+- 報告上的位置（提案第 114 項）：`product` 是封面的標題與報告標題（「<產品名稱> 墨水測試報告」）；廠商寫在封面第二行名稱的前面
+  （`Ink <墨水廠商> <墨水名稱>｜Cartridge <卡匣廠商> <卡匣名稱>｜Ink batch …`）。三個欄位都沒寫時，報告和原本一模一樣。
+- 經過互動介面的工作單讀入的報告（`anser-report order`）：工作單填了的名稱，這裡要照寫——沒寫或寫得不一樣，`compose` 會停下來。
+  追加資料的工作單又填了一次時，以後來填的為準。
+- 使用者填的名稱和紙本寫的不一樣時照使用者填的寫，在註解記下紙本寫的是什麼，**交付時說明**。
+
+### 使用者指定的測試項目（分項上傳）
+
+讀入時指定了項目的檔案（`anser-report new`／`add` 的 `--item`，或互動介面上分項上傳的）：那幾頁**照使用者指定的項目做**，
+`classify` 印出的 `pages` 草稿會帶上它。`pages` 寫的和使用者指定的不一樣時會被擋下來——先問使用者（可能放錯項目），
+確認後在 `overrides` 寫依據。沒有指定（不拆分）的頁和平常一樣，靠判定與目視確認。
 
 核對（任何一項不成立，`compose` 就停下來）：
 

@@ -1011,6 +1011,9 @@ class _Builder:
         now = datetime.now()
         core.created = core.modified = now
         core.last_modified_by = "anser-report"
+        if self.job is not None:
+            # 報告編號寫進文件摘要（dc:identifier）：使用者之後上傳這份 PPT 要追加資料時，檔名改過也認得出是哪一份報告
+            core.identifier = self.job.report_id
 
         out.parent.mkdir(parents=True, exist_ok=True)
         self.prs.save(str(out))

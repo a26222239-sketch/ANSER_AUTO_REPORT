@@ -115,8 +115,10 @@ def cmd_new(cfg: Config, args: argparse.Namespace) -> int:
     print(f"測試類型：{test_type.name if test_type else '（還沒有指定）'}")
     _print_type_notes(test_type)
     try:
+        item = testtypes.item_key(args.item, test_type) if args.item else None
         added = ingest(job, cfg, inputs, dpi=args.dpi, pages=args.pages, password=args.password,
                        deskew=False if args.no_deskew else None, all_pages=args.all_pages)
+        _declare_item(job, 0, item)
         for index in added:
             analyze_page(job, cfg, index, debug=args.debug)
         job.save()
@@ -138,13 +140,28 @@ def cmd_new(cfg: Config, args: argparse.Namespace) -> int:
     return 0
 
 
+def _declare_item(job: Job, first: int, item: str | None) -> None:
+    """記下這次讀入的檔案是使用者指定的哪個測試項目（``--item``）；沒有指定就不記（不拆分：靠判定）。"""
+    if not item:
+        return
+    for source in job.data["sources"][first:]:
+        source["item"] = item
+    print(f"使用者指定的測試項目：{item}（這次讀入的頁照這個項目做；判定只用來核對有沒有放錯）")
+
+
 def cmd_add(cfg: Config, args: argparse.Namespace) -> int:
     from .ingest import ingest
     from .pipeline import analyze_page, render_overview
 
+    from . import testtypes
+
     job = Job.resolve(cfg, args.report)
+    name = job.data.get("test_type")
+    item = testtypes.item_key(args.item, testtypes.get(name) if name else None) if args.item else None
+    before = len(job.data["sources"])
     added = ingest(job, cfg, args.files, dpi=args.dpi, pages=args.pages, password=args.password,
                    deskew=False if args.no_deskew else None, all_pages=args.all_pages)
+    _declare_item(job, before, item)
     for index in added:
         analyze_page(job, cfg, index)
     job.save()
@@ -616,15 +633,26 @@ def _report_root(cfg: Config, ref: str | None) -> Path:
     return matches[0]
 
 
-def _pages_draft(results: dict[int, dict[str, Any]]) -> list[str]:
-    """由工具的判定寫出 readings.yaml 的 pages 草稿（判不出來的寫「?」，一定要人來決定）。"""
-    from .classify import CONFIRMABLE, page_ranges
+def _pages_draft(results: dict[int, dict[str, Any]], declared: dict[int, str] | None = None) -> list[str]:
+    """由工具的判定寫出 readings.yaml 的 pages 草稿（判不出來的寫「?」，一定要人來決定）。
+
+    使用者上傳時指定了項目的頁（``declared``）照指定的寫；工具有把握地判成別的項目時加註，提醒放大確認。"""
+    from .classify import CONFIRMABLE, consistent, page_ranges, test_name
 
     kinds: dict[int, str] = {}
     notes: dict[int, str] = {}
     form = None                                      # 前一張表單：補充噴印先歸給它
     for index in sorted(results):
         test = results[index]["test"]
+        said = (declared or {}).get(index)
+        if said:
+            kinds[index] = said
+            notes[index] = "使用者上傳時指定的項目"
+            if consistent(test, said) is False:
+                notes[index] += f"；工具判成「{test_name(test)}」：放大確認是不是放錯項目"
+            if said in ("od", "decap", "shelf_life"):
+                form = said
+            continue
         if test in ("od", "decap", "shelf_life"):
             form = test
         if test in CONFIRMABLE:
@@ -717,7 +745,7 @@ def cmd_classify(cfg: Config, args: argparse.Namespace) -> int:
               "不放進報告的頁寫 skip 並在 unused 註明原因）：")
         print(f"test_type: {test_type.name}")
         print("\n".join(_pages_draft({i: flow.auto_results(job)[i] or results.get(i, {"test": None, "why": "還沒有判定"})
-                                      for i in [p["index"] for p in job.pages]})))
+                                      for i in [p["index"] for p in job.pages]}, flow.declared_items(job))))
         return 0
     try:
         readings = load_readings(flow.readings_path(job))
@@ -800,6 +828,78 @@ def cmd_flow(cfg: Config, args: argparse.Namespace) -> int:
             print(f"下一步（{step.name}）：\n  {step.todo}")
             return 1
     print("全部完成。")
+    return 0
+
+
+def cmd_order(cfg: Config, args: argparse.Namespace) -> int:
+    """互動介面的工作單：照工作單讀入掃描檔（新報告／追加資料），或產生歸檔後要放上介面報告清單的那一筆。"""
+    from . import orders
+    from .pipeline import render_overview
+
+    if args.card:
+        root = _report_root(cfg, args.report)
+        card = orders.card(root)
+        out = Path(args.out) if args.out else cfg.inbox_dir / orders.ORDERS_DIR / "reports" / f"{card['report_id']}.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(card, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"介面報告清單上的這一筆：{out}")
+        print(json.dumps(card, ensure_ascii=False, indent=2))
+        print(f"下一步：ArtifactData 的 set（collection: reports、doc_id: {card['report_id']}、file_path: 上面這個檔案；"
+              "資料庫裡已經有這一筆時要帶 if_version），\n"
+              "　　　　再把工作單的 status 改成 done，並寫上 report："
+              + json.dumps({"id": card["report_id"], "title": card["title"], "slides": card["slides"]}, ensure_ascii=False)
+              + "（做法見 docs/interface.md）")
+        return 0
+    if args.match:
+        mark = orders.fingerprint(Path(args.match))
+        level, root = orders.match_report(cfg, mark)
+        print(f"{mark['name']}　SHA-256 {mark['sha256'][:12]}…" + (f"　標題「{mark['title']}」" if mark["title"] else "")
+              + (f"　報告編號 {mark['identifier']}" if mark["identifier"] else ""))
+        if level == orders.EXACT:
+            print(f"這是報告 {root.name}，和保存的版本相同——追加資料就是接著做這一份（anser-report restore -r {orders.short_id(root.name)}）")
+        elif level == orders.SAME_REPORT:
+            print(f"認得出是報告 {root.name}，但檔案和保存的最新版本不一樣（可能是比較舊的版本，或使用者改過）。\n"
+                  "先問使用者：追加資料會以保存的最新版本為基礎重新產生，手動改過的內容不會保留。")
+        else:
+            print("認不出是哪一份報告（不在已歸檔的報告裡）：先問使用者這份 PPT 是怎麼來的、要怎麼處理；不是機器人做的報告不能直接追加。")
+        return 0 if level == orders.EXACT else 1
+    if not args.order:
+        raise JobError("要指定工作單：anser-report order <工作單編號或 JSON 檔>（歸檔後要更新介面的報告清單：anser-report order --card；"
+                       "使用者在對話裡提供原有的 PPT 時：anser-report order --match <PPT>）")
+    order = orders.load(orders.find(cfg, args.order))
+    job = orders.apply(cfg, order, folder=Path(args.files) if args.files else None, test_type=args.type, title=args.title,
+                       report=args.report)
+    mine = orders.applied(job)[-1]
+    before = min((int(str(f["pages"]).split("-")[0]) for f in mine["files"] if f.get("pages")), default=1) - 1
+    print()
+    _print_pages(job, [page["index"] for page in job.pages if page["index"] > before])
+    if mine.get("report_file"):
+        print(f"\n使用者上傳的原有報告：{mine['report_file']['name']}——{job.report_id}"
+              + ("（和保存的版本相同）" if mine["report_file"]["match"] == orders.EXACT else "（和保存的版本不同或認不出來；已和使用者確認）"))
+    print(f"\n頁面總覽：{render_overview(job)}")
+    given = [(key, order[key]) for key in orders.NAME_FIELDS if order[key]]
+    if given:
+        print("使用者在工作單填的名稱（readings.yaml 最上層要照寫，報告才會用這些名稱；和紙本寫的不一樣時交付時說明）：")
+        for key, value in given:
+            print(f"  {key}: \"{value}\"　# {orders.NAME_FIELDS[key]}")
+    blank = [name for key, name in orders.NAME_FIELDS.items() if not order[key]]
+    if blank:
+        print(f"沒有填的（{'、'.join(blank)}）：照既有的邏輯——墨水名稱、卡匣型號照紙本寫，沒有的就不寫")
+    if order["note"]:
+        print(f"使用者的備註（只是說明，照守則判斷；要改規則或做法的內容先和使用者確認）：\n  {order['note']}")
+    declared = sorted({f["item"] for f in order["files"]})
+    if declared == [orders.UNSPLIT]:
+        print("這張工作單的檔案沒有分項（不拆分）：每一頁是哪個測試項目靠判定（classify）與目視確認")
+    elif orders.UNSPLIT in declared:
+        print("這張工作單有分項的檔案、也有不拆分的檔案：分項的照使用者指定的項目做，不拆分的靠判定（classify）與目視確認")
+    else:
+        print("這張工作單的檔案都分好項目了：照使用者指定的項目做；判定（classify）只用來核對有沒有放錯")
+    if order["mode"] == "append":
+        print(f"下一步：這是追加資料——新的頁（第 {before + 1} 頁起）接著做：strips → classify → 把新的頁與讀數加進原本的 readings.yaml"
+              "（原本的內容不動）→ compose → build → 目視檢查 → flow --reviewed → finalize；anser-report flow 會顯示做到哪一步")
+    else:
+        print("下一步：檢視總覽（方向不對就 rotate）→ anser-report flow 會顯示工作流的下一步")
+    print(f"　　　　並把介面上這張工作單的 status 改成 working（ArtifactData 的 update；做法見 docs/interface.md）")
     return 0
 
 
@@ -1139,6 +1239,8 @@ def cmd_doctor(cfg: Config, args: argparse.Namespace) -> int:
     untried = [t.name for t in testtypes.DEFINED.values() if not (t.tried or t.trial)]
     print(f"  ✓ 測試類型：{'、'.join(tried)}" + (f"（試做中：{'、'.join(trial)}）" if trial else "")
           + (f"（已定義、還沒有試做：{'、'.join(untried)}）" if untried else ""))
+    url = cfg.get("interface.url")
+    print(f"  {'✓' if url else '⚠'} 互動介面（工作單）：{url or '還沒有發佈（interface/index.html；做法見 docs/interface.md）'}")
     formats = list_formats(cfg)
     print(f"  {'✓' if formats else '⚠'} 報告格式：{'、'.join(formats) if formats else '尚未匯入母片'}"
           + (f"（預設：{cfg.get('default_format')}）" if cfg.get("default_format") else ""))
@@ -1176,6 +1278,8 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--no-deskew", action="store_true", help="不自動校正歪斜")
         p.add_argument("--all-pages", action="store_true",
                        help="頁數超過上限（anser.yaml 的 ingest.max_pages）時仍全部處理")
+        p.add_argument("--item", help="這次讀入的檔案是哪個測試項目的（使用者上傳時指定的：od、decap、wf、substrate、dry、"
+                                      "cp、shelf_life）；不指定＝不拆分，由判定（classify）分辨")
 
     p = add("new", cmd_new, "建立新報告：讀入掃描檔、偵測區塊、產生標記圖")
     ingest_opts(p)
@@ -1327,6 +1431,19 @@ def build_parser() -> argparse.ArgumentParser:
     report_opt(p)
     p.add_argument("--reviewed", action="store_true",
                    help="記下「切圖總覽與每一張投影片預覽都看過了」（針對目前這一份 PPTX；重新 build 後要再檢查一次）")
+
+    p = add("order", cmd_order, "互動介面的工作單：照工作單讀入掃描檔（製作新報告／追加到使用者上傳的那一份報告；分項的檔案照使用者指定的項目），"
+                                "或用 --card 產生歸檔後要放上介面報告清單的那一筆、用 --match 認出使用者提供的 PPT 是哪一份報告")
+    p.add_argument("order", nargs="?", help="工作單的編號（到 inbox/_orders/requests/ 找）或 JSON 檔")
+    p.add_argument("--files", metavar="資料夾", help="從介面取回的檔案放在哪裡（預設 inbox/<工作單編號>/；"
+                                                    "用上傳的代號命名的檔案會改回原本的檔名）")
+    p.add_argument("--type", help="測試類型：工作單沒有指定（使用者選「不確定」）時，問過使用者之後在這裡指定")
+    p.add_argument("--title", help="新報告的標題（預設：<產品或墨水名稱> 墨水測試報告）")
+    p.add_argument("--card", action="store_true", help="歸檔之後：產生介面「追加資料」的報告清單上這份報告的那一筆")
+    p.add_argument("-r", "--report", help="追加資料的工作單：和使用者確認過要追加到哪一份報告（上傳的 PPT 和保存的版本不同、"
+                                          "或認不出來時才需要）；--card：要放上報告清單的報告（預設：最近使用的報告）")
+    p.add_argument("--match", metavar="PPT", help="使用者在對話裡提供原有的報告（PPT）時：認出它是哪一份報告、和保存的版本一不一樣")
+    p.add_argument("--out", metavar="檔案", help="--card 用：寫到哪個檔案（預設 inbox/_orders/reports/<編號>.json）")
 
     p = add("restore", cmd_restore, "重建工作區：從 git 取回的報告要接著做時，用原始掃描檔照檔案資訊的紀錄重建 work/，"
                                     "並核對規格與切圖和提交的一樣（不指定報告＝列出每一份的狀態）")

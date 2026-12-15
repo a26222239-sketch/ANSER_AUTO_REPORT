@@ -312,6 +312,11 @@ def restore(cfg: Config, ref: str, extra: list[str | Path] | None = None, verify
         if test_type:
             job.data["test_type"] = test_type
         _replay(job, cfg, steps, info.found, password, log)
+        for source, recorded in zip(job.data["sources"], manifest.get("sources", [])):
+            if recorded.get("item"):                       # 使用者上傳時指定的測試項目
+                source["item"] = recorded["item"]
+        if manifest.get("orders"):                         # 互動介面的工作單（使用者填的名稱要跟著報告走）
+            job.data["orders"] = manifest["orders"]
         if job.data.get("ingest") != steps:
             raise JobError("重做的讀入步驟和檔案資訊記的不一樣（程式的問題：請回報）")
         wrong = _check_pages(job, manifest)
