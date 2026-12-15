@@ -358,3 +358,49 @@ def test_reindex_rebuilds_the_generated_indexes(desk, samples, capsys):
     assert (cfg.reports_dir / "INDEX.md").is_file()
     assert "沒有封存的掃描檔" in capsys.readouterr().out
 
+
+
+def test_parts_read_back_are_joined_checked_and_ordered(desk, samples, capsys):
+    """沒有 Artifact 工具時（同事的機器人：先 copy_asset 到自己的收件匣、再分段 read_asset）：
+    分段讀回來的檔案依序接起來、核對大小與 SHA-256，存成工作單上的代號；order 認得它。
+    工作單用 claude-artifacts 的 db_get（as_file）存下來的樣子：{"id", "data": {…}, "version", …}。"""
+    cfg = desk
+    od = samples["forms"]["od"]
+    data = od.read_bytes()
+    digest = __import__("hashlib").sha256(data).hexdigest()
+    third = len(data) // 3 + 1
+    parts = []
+    for n, start in enumerate(range(0, len(data), third)):
+        part = cfg.root / "tool-results" / f"part-{n}.bin"
+        part.parent.mkdir(exist_ok=True)
+        part.write_bytes(data[start:start + third])
+        parts.append(str(part))
+    assert len(parts) == 3
+    asset, copy = "a" * 32, "c" * 32                                  # 工作單上的代號／收件匣裡複本的代號
+    home = cfg.inbox_dir / "R261215-JNP"
+
+    for wrong in ([parts[1], parts[0], parts[2]], parts[:2], [parts[0], parts[0], parts[1], parts[2]]):
+        assert main(["join", *wrong, "--sha256", digest, "--size", str(len(data)),
+                     "--order", "R261215-JNP", "--asset", asset]) == 2
+        assert "byte_offset 0" in capsys.readouterr().err
+        assert not home.exists() or not any(home.iterdir())          # 對不上：不留下半個檔案
+    assert main(["join", *parts, "--sha256", "0" * 64, "--order", "R261215-JNP", "--asset", asset]) == 2
+    assert "SHA-256" in capsys.readouterr().err
+    assert main(["join", *parts, "--sha256", digest, "--order", "R261215-JNP", "--asset", "../x"]) == 2
+    capsys.readouterr()
+
+    assert main(["join", *parts, "--sha256", digest, "--size", str(len(data)),
+                 "--order", "R261215-JNP", "--asset", asset]) == 0
+    assert "SHA-256 相符" in capsys.readouterr().out
+    joined = home / f"{asset}.png"                                    # 副檔名照檔頭（PNG）
+    assert joined.read_bytes() == data and not (home / f"{copy}.png").exists()
+
+    order = ticket(cfg, "R261215-JNP", [(od, "od", asset)], fetch=False)
+    folder = cfg.inbox_dir / "_orders" / "requests"
+    packed = {"authorship_notice": "…", "notice": "…", "id": "R261215-JNP", "data": order,
+              "version": 2, "updatedAt": "2026-12-15T07:25:39Z"}
+    (folder / "R261215-JNP.json").write_text(json.dumps(packed, ensure_ascii=False) + "\n", encoding="utf-8")
+    assert main(["order", "R261215-JNP"]) == 0
+    assert "改回原本的檔名" in capsys.readouterr().out
+    assert (home / od.name).read_bytes() == data and not joined.exists()
+    assert len(Job.resolve(cfg, None).pages) == 1

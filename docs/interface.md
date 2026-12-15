@@ -108,20 +108,14 @@
    `doc_id: <工作單編號>`、`out_dir: <repo>/inbox/_orders` → 存成 `inbox/_orders/requests/<工作單編號>.json`。
    沒有指定編號時，`query` 找 `status` 是 `submitted` 的（`where: [["status", "==", "submitted"]]`），
    由舊到新處理；`cancelled`、`done` 的不做。
+   - **沒有 `ArtifactData` 工具時**（公司帳號的工作階段是這樣）：`claude-artifacts` 的 `db_get`——`slug` 是 `anser.yaml` 的
+     `interface.slug`、`path: requests/<工作單編號>`、`as_file: true`。它把工作單存成一個檔（一行
+     `{"id", "data": {…}, "version", …}`），把那個檔複製成 `inbox/_orders/requests/<工作單編號>.json`——`order` 讀得懂這個包法。
+     要找還沒處理的用 `db_list`（`collection: requests`）。**同事（Contributor）的機器人也讀得到**（資料庫的規則是 interact）。
 2. **取檔案**：對 `files` 的每一個，`Artifact` 的 `read`——`url` 同上、`path: <asset>`、
    `out_dir: <repo>/inbox/<工作單編號>`。取回來的檔案是用代號命名的（`<asset>.pdf`），**不用自己改名**，
    下一步的指令會改回原本的檔名並核對大小。（存到別的資料夾時用 `--files <資料夾>`。）
-   - **工作階段裡沒有 `Artifact` 工具時**（2026-12-15 起公司帳號的工作階段是這樣）：用 `claude-artifacts` 的
-     `list_assets`（每個檔案的 `opaque_id`＝工作單的 `asset`、大小、`sha256`）→ `read_asset`。**一次最多 4 MB**
-     （`max_bytes` 預設 1 MB、上限 4194304）；比較大的**分段讀**：`byte_offset` 從 0 開始、`max_bytes: 4194304`，
-     照回傳的 `next_byte_offset` 一直讀到沒有為止，每一段會存成一個檔；依序 `cat` 接成 `inbox/<工作單編號>/<asset>.pdf`，
-     **核對 `sha256` 和 `list_assets` 的一樣**（不一樣就從 0 重讀）。頁面收的檔案最大 32 MB，這樣都讀得完。
-     實測（2026-12-15）：19.6 MB 的 PDF（工作單 R261215-EA6）在 Claude Code 的雲端工作階段，分段讀的第一段直接存成檔案。
-     **不要說「檔案太大取不回」就請人改在對話裡附檔**——先分段讀。
-   - **這組工具只讀得到擁有者自己的頁面**（`read_asset`、`list_assets` 的說明：only an artifact the user owns）：
-     頁面的擁有者是使用者的公司帳號，**同事的機器人讀不到頁面上的檔案**。2026-12-15 同事 Lily 送了兩張工作單
-     （R261215-EA6、R261215-FLQ，同一個 19.6 MB 的 PDF），機器人回覆「取不回」、請她在對話裡直接附上。
-     同事的工作單：請同事在自己的機器人對話裡直接附上掃描檔，或由使用者的機器人（公司帳號）代為處理（要使用者明說）。
+   沒有 `Artifact` 工具時照下面「沒有 Artifact 工具時怎麼取檔」做——**頁面的擁有者與同事的機器人做法不同**。
 3. **讀入**：`anser-report order <工作單編號>`。它照工作單做，並擋下不能照做的情況：
    - 製作新報告：建立報告（測試類型照工作單；「不確定」或空白時停下來——**先問使用者**，確認後加 `--type <類型>`）。
    - 追加資料：用工作單裡 PPT 的指紋認出是哪一份報告（見上面的表）。和保存的版本相同就加進那一份；
@@ -153,6 +147,54 @@
 
 工作單在檔案資訊裡留有紀錄：`manifest.json` 的 `orders`（哪一張工作單讀入了哪些檔案、使用者填的名稱與備註），
 `sources[].item` 是使用者指定的項目。重建工作區（`restore`）會把它們帶回來。
+
+### 沒有 Artifact 工具時怎麼取檔（擁有者的機器人、同事的機器人）
+
+公司帳號的工作階段沒有 `Artifact`／`ArtifactData`，用的是 `claude-artifacts` 這組工具。它的 `read_asset`、`list_assets`
+**只讀得到自己擁有的頁面**（工具的說明：only an artifact the user owns），而工作單頁面只有一個擁有者（使用者的公司帳號）。
+所以**同事的機器人要先把自己那張工作單的檔案複製到自己的「收件匣」，再從收件匣讀**——`copy_asset` 可以從別人分享給你的頁面複製。
+使用者的要求（2026-12-15）：**大家都透過這個頁面送件，送出的 PDF 與做成的報告都記在這裡；分享的人要能和擁有者用一樣的功能、
+上傳的資料要能被 git 轉換。**（「把同事變成擁有者」不能解決：擁有者只有一個，換成誰，其他人就讀不到。）
+
+**先分清楚這個機器人是不是頁面的擁有者**：`list_artifacts`（`query: ANSER 報告工作單`）裡，工作單頁面的 `rel` 是 `mine`
+＝擁有者的機器人；`shared`＝同事的機器人。
+
+**擁有者的機器人**：直接讀工作單頁面（`slug`＝`interface.slug`）。
+
+1. `list_assets`：找 `opaque_id` 等於工作單 `asset` 的那一個，記下 `size_bytes` 與 `sha256`。
+2. `read_asset`（`id`＝工作單的 `asset`）：**超過 4 MB 的分段讀**——`byte_offset: 0`、`max_bytes: 4194304`，照回傳的
+   `next_byte_offset` 一直讀到沒有為止；每一段會存成一個檔（回傳的訊息寫著存在哪裡）。
+3. `anser-report join <第 1 段> <第 2 段> … --sha256 <sha256> --size <size_bytes> --order <工作單編號> --asset <工作單的 asset>`：
+   依序接起來、核對大小與 SHA-256，存成 `inbox/<工作單編號>/<asset>.pdf`（對不上就停下來、不留下半個檔案——從 `byte_offset: 0` 重讀）。
+
+**同事的機器人**：先複製到自己的收件匣，再照上面的 2、3 讀（`slug` 換成收件匣的）。
+
+1. **找自己的收件匣**：`list_artifacts`（`query: ANSER 報告機器人的收件匣`）裡 `rel` 是 `mine` 的那一個。
+   沒有就建一個：`publish_files` 發佈 `interface/inbox.html`（`as: index.html`、`title: ANSER 報告機器人的收件匣`、不帶 `slug`）
+   → `declare_capabilities`（`capabilities: {"assets": {}}`、`base_version` 是發佈回傳的 `version`）。
+   收件匣是這個帳號自己的私人頁面，**不要分享**；一個帳號一個就好，之後的工作單都用它。
+2. **複製**：`copy_asset`——`slug`＝收件匣、`from`＝工作單頁面（`interface.slug`）、`ids: [<工作單的 asset>]`（一次最多 10 個）。
+   回傳的是**複本的新代號**（`opaque_id`）與 `size_bytes`、`sha256`（和原檔一樣）。**只複製對話裡這個人自己那張工作單的檔案**
+   （和「只做自己送的工作單」同一條規矩）。
+3. **讀**：`read_asset`（`slug`＝收件匣、`id`＝**複本的代號**）分段讀，同上。
+4. **接**：`anser-report join … --order <工作單編號> --asset <工作單上的 asset>`——**`--asset` 寫工作單上的代號，不是複本的**
+   （`order` 用工作單上的代號認檔案）。
+5. 複本**不自動刪**（平台的規定：刪檔要使用者同意）：交付報告時問對話裡的人要不要刪掉收件匣裡的複本
+   （`delete_asset`；原本的檔案仍在工作單頁面）。收件匣的空間是 1 GB、5000 個檔（`list_assets` 的 `usage`），快滿時也先問。
+
+**回寫也一樣用這組工具**（第 4、6、7 步）：`db_write`——工作單 `op: update`、`path: requests/<編號>`、`ifVersion`＝`db_get` 回的 `version`；
+報告清單 `op: set`、`path: reports/<報告編號>`、`data`＝`order --card` 寫出的內容（已經有這一筆時帶 `ifVersion`）；
+`meta/robot` 同樣。同事（Contributor）的機器人寫得了這些資料（資料庫的規則是 interact）。
+
+實測（2026-12-15，使用者的公司帳號）：Lily 的工作單 R261215-EA6 的 PDF（19,657,327 bytes）`copy_asset` 到收件匣
+（`70fa06d2-69b8-4e31-8ee2-02e9b4e10875`）→ 分 5 段 `read_asset` → `join`：大小與 SHA-256（`0e1e02d0…`）都和原檔相同，
+`probe` 讀得出 27 頁；段的順序錯、少一段都會被 `join` 擋下來。**還沒有用同事的帳號實測**「從分享給自己的頁面 `copy_asset`」
+——工具的說明寫著可以（another person's artifact that was shared with you）；同事的機器人第一次做時，把結果寫回這裡。
+擁有者的帳號建收件匣只是為了實測，擁有者的機器人平常不用它。
+
+- **不要說「檔案太大取不回」就請人改在對話裡附檔**——先分段讀。頁面收的檔案最大 32 MB，分段都讀得完
+  （2026-12-15 同事 Lily 的兩張工作單 R261215-EA6、R261215-FLQ 被回覆「取不回、請在對話裡附上」，是錯的）。
+- `join` 在 Windows 上也能用（不用 `cat`、`sha256sum`）。
 
 ## 讓同事也能用（同一個公司的 Claude 組織）
 
@@ -208,6 +250,7 @@ Claude Code 對話（和使用者開的一樣，`CLAUDE.md` 與工具都跟著 g
   交付時跟同事說「已記成提案，等擁有者確認」。
 - 交付時提醒同事：成果在哪個分支，要請使用者合回預設分支。
 - 同事的機器人照樣更新頁面的報告清單（`reports`）與工作單的狀態——Contributor 寫得了這些資料。
+- **同事的機器人取檔**：工作單頁面的檔案只有擁有者讀得到——先 `copy_asset` 到自己的收件匣再讀，做法見上面「沒有 Artifact 工具時怎麼取檔」。**不要請同事改在對話裡附檔**：使用者要大家都透過頁面送件，送出的 PDF 與做成的報告才都記在同一個地方。
 
 ## 搬到公司的 Claude Team（讓同事都能在頁面上傳 PDF）
 

@@ -17,8 +17,10 @@
 """
 from __future__ import annotations
 
+import hashlib
 import html
 import json
+import os
 import re
 import shutil
 import zipfile
@@ -66,7 +68,9 @@ def find(cfg: Config, ref: str | Path) -> Path:
         if candidate.is_file():
             return candidate
     raise OrderError(f"找不到工作單 {ref}：先把它從介面的資料庫存下來——ArtifactData 的 get（collection: requests、"
-                     f"doc_id: {ref}、out_dir: {cfg.inbox_dir / ORDERS_DIR}），做法見 docs/interface.md")
+                     f"doc_id: {ref}、out_dir: {cfg.inbox_dir / ORDERS_DIR}）；沒有 ArtifactData 時用 claude-artifacts 的 db_get"
+                     f"（path: requests/{ref}、as_file: true），把存下來的檔複製成 "
+                     f"{cfg.inbox_dir / ORDERS_DIR / 'requests' / (str(ref) + '.json')}。做法見 docs/interface.md")
 
 
 def load(path: Path) -> dict[str, Any]:
@@ -163,9 +167,71 @@ def _gather(cfg: Config, order: dict[str, Any], folder: Path | None, log: Log) -
         out.append(target)
     if missing:
         hint = ("（工作單上寫著上傳的檔案已經刪除：請使用者重新上傳，或直接在對話裡提供檔案）" if order["files_removed"] else
-                f"（用 Artifact 工具的 read：path 填上傳的代號、out_dir 填 {home}；做法見 docs/interface.md）")
+                f"（用 Artifact 工具的 read：path 填上傳的代號、out_dir 填 {home}；沒有 Artifact 工具時用 read_asset 分段讀、"
+                "anser-report join 接起來——同事的機器人先 copy_asset 到自己的收件匣再讀，不要請人改在對話裡附檔；"
+                "做法見 docs/interface.md「沒有 Artifact 工具時怎麼取檔」）")
         raise OrderError(f"工作單 {order['id']} 的檔案還沒有取回：\n  " + "\n  ".join(missing) + f"\n{hint}")
     return out
+
+
+# 分段讀回來的檔案：檔頭 → 副檔名（介面只收這三種掃描檔）
+_MAGIC = ((b"%PDF", ".pdf"), (b"\xff\xd8\xff", ".jpg"), (b"\x89PNG", ".png"))
+_SHA256 = re.compile(r"^[0-9a-fA-F]{64}$")
+
+
+def join_parts(parts: list[Path], out: Path, sha256: str, size: int | None = None) -> Path:
+    """把分段讀回來的檔案依序接起來，核對大小與 SHA-256 之後才存成 ``out``。
+
+    沒有 ``Artifact`` 工具的工作階段用 ``claude-artifacts`` 的 ``read_asset`` 取工作單的檔案：一次最多 4 MB，
+    比較大的分段讀（``byte_offset``），每一段存成一個檔。同事的機器人讀不到工作單頁面上的檔案，
+    先 ``copy_asset`` 到自己的收件匣再讀（見 ``docs/interface.md``）。在 Windows 上沒有 ``cat``、``sha256sum``，
+    所以接檔與核對寫在這裡。對不上時不留下半個檔案。
+    """
+    if not _SHA256.match(sha256 or ""):
+        raise OrderError(f"SHA-256 的寫法不對：{sha256!r}（64 個十六進位字元；read_asset 回的 sha256）")
+    parts = [Path(p) for p in parts]
+    missing = [str(p) for p in parts if not p.is_file()]
+    if missing:
+        raise OrderError("找不到這幾段：" + "、".join(missing))
+    seen: set[Path] = set()
+    for part in parts:
+        if part.resolve() in seen:
+            raise OrderError(f"{part} 給了兩次：每一段只能接一次——從 byte_offset 0 依序排好每一段再接")
+        seen.add(part.resolve())
+    out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_name(out.name + ".joining")
+    digest = hashlib.sha256()
+    total = 0
+    try:
+        with open(tmp, "wb") as dst:
+            for part in parts:
+                with open(part, "rb") as src:
+                    for chunk in iter(lambda: src.read(1 << 20), b""):
+                        dst.write(chunk)
+                        digest.update(chunk)
+                        total += len(chunk)
+        if size is not None and total != size:
+            raise OrderError(f"接起來是 {total:,} bytes，平台記的是 {size:,} bytes：少讀或多讀了一段——"
+                             "從 byte_offset 0 重新讀每一段，依序接，不要用別的檔案代替")
+        if digest.hexdigest() != sha256.lower():
+            raise OrderError("接起來的檔案和平台記的 SHA-256 不一樣：分段少讀、讀重複或順序錯了——"
+                             "從 byte_offset 0 重新讀每一段，依序接，不要用別的檔案代替")
+        os.replace(tmp, out)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+    return out
+
+
+def fetched_path(cfg: Config, order_id: str, asset: str, head: bytes = b"") -> Path:
+    """工作單的檔案取回來要放的位置：``inbox/<工作單編號>/<上傳的代號><副檔名>``（``order`` 會改回原本的檔名）。"""
+    if not _ID.match(order_id or ""):
+        raise OrderError(f"工作單編號的寫法不對：{order_id!r}")
+    if not re.fullmatch(r"[A-Za-z0-9_\-]{4,80}", asset or ""):
+        raise OrderError(f"上傳的代號的寫法不對：{asset!r}（工作單 files 裡的 asset）")
+    suffix = next((ext for magic, ext in _MAGIC if head.startswith(magic)), "")
+    return cfg.inbox_dir / order_id / f"{asset}{suffix}"
 
 
 def fingerprint(path: Path) -> dict[str, Any]:

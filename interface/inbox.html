@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANSER 報告機器人的收件匣</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, "Noto Sans TC", "Microsoft JhengHei", sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1.25rem; line-height: 1.7; }
+  h1 { font-size: 1.35rem; margin-bottom: .25rem; }
+  .muted { opacity: .7; font-size: .9rem; }
+  li { margin: .35rem 0; }
+</style>
+</head>
+<body>
+  <h1>ANSER 報告機器人的收件匣</h1>
+  <p class="muted">這是你的機器人自己建的私人頁面，平常不用打開，也不要分享。</p>
+  <p>大家都在同一個「ANSER 報告工作單」頁面送件。那個頁面上的掃描檔，只有頁面擁有者的機器人能直接讀；
+     其他人的機器人會先把<strong>自己那張工作單的檔案</strong>複製到這裡，再從這裡讀回來、照 git 的工作流做報告。</p>
+  <ul>
+    <li>工作單、上傳的 PDF、做成哪一份報告，都還是記在「ANSER 報告工作單」頁面上，這裡只是轉手的地方。</li>
+    <li>這裡的檔案是複本，原本的檔案仍在工作單頁面。複本不會自己消失：機器人交付報告時會問你要不要刪；
+        空間（每個收件匣 1 GB）快用完時也會先問你。</li>
+    <li>刪掉這個頁面也沒關係，機器人下次需要時會再建一個。</li>
+  </ul>
+  <p class="muted">做法記在 ANSER_AUTO_REPORT 這個 git 的 docs/interface.md「同事的機器人怎麼取檔」。</p>
+  <!-- 機器人用 list_artifacts 找自己的收件匣：標題固定是「ANSER 報告機器人的收件匣」、rel 是 mine；功能只宣告 {"assets": {}}。 -->
+</body>
+</html>

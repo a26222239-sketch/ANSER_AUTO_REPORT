@@ -907,6 +907,29 @@ def cmd_order(cfg: Config, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_join(cfg: Config, args: argparse.Namespace) -> int:
+    """把分段讀回來的檔案接起來、核對 SHA-256：沒有 Artifact 工具時取工作單的檔案用（read_asset 的 byte_offset）。"""
+    from . import orders
+
+    parts = [Path(p) for p in args.parts]
+    if args.out:
+        out = Path(args.out)
+    elif args.order and args.asset:
+        head = b""
+        if parts[0].is_file():
+            with open(parts[0], "rb") as fh:
+                head = fh.read(8)
+        out = orders.fetched_path(cfg, args.order, args.asset, head)
+    else:
+        raise JobError("要指定存到哪裡：--order <工作單編號> --asset <上傳的代號>（工作單 files 裡的 asset，不是複本的代號），"
+                       "或 --out <檔案>")
+    orders.join_parts(parts, out, args.sha256, args.size)
+    print(f"接好了：{out}（{out.stat().st_size:,} bytes，SHA-256 相符）")
+    if args.order:
+        print(f"下一步：anser-report order {args.order}（會改回原本的檔名並核對大小）")
+    return 0
+
+
 def cmd_reindex(cfg: Config, args: argparse.Namespace) -> int:
     """由各報告的檔案資訊重建總表：reports/INDEX.md、reports/index.json、原始檔案/README.md。
 
@@ -1259,7 +1282,9 @@ def cmd_doctor(cfg: Config, args: argparse.Namespace) -> int:
     print(f"  ✓ 測試類型：{'、'.join(tried)}" + (f"（試做中：{'、'.join(trial)}）" if trial else "")
           + (f"（已定義、還沒有試做：{'、'.join(untried)}）" if untried else ""))
     url = cfg.get("interface.url")
-    print(f"  {'✓' if url else '⚠'} 互動介面（工作單）：{url or '還沒有發佈（interface/index.html；做法見 docs/interface.md）'}")
+    slug = cfg.get("interface.slug")
+    print(f"  {'✓' if url else '⚠'} 互動介面（工作單）：{url or '還沒有發佈（interface/index.html；做法見 docs/interface.md）'}"
+          + (f"（代號 {slug}）" if url and slug else ""))
     formats = list_formats(cfg)
     print(f"  {'✓' if formats else '⚠'} 報告格式：{'、'.join(formats) if formats else '尚未匯入母片'}"
           + (f"（預設：{cfg.get('default_format')}）" if cfg.get("default_format") else ""))
@@ -1463,6 +1488,16 @@ def build_parser() -> argparse.ArgumentParser:
                                           "或認不出來時才需要）；--card：要放上報告清單的報告（預設：最近使用的報告）")
     p.add_argument("--match", metavar="PPT", help="使用者在對話裡提供原有的報告（PPT）時：認出它是哪一份報告、和保存的版本一不一樣")
     p.add_argument("--out", metavar="檔案", help="--card 用：寫到哪個檔案（預設 inbox/_orders/reports/<編號>.json）")
+
+    p = add("join", cmd_join, "把分段讀回來的檔案（read_asset 的 byte_offset）依序接起來、核對大小與 SHA-256，"
+                              "存到 inbox/<工作單編號>/<上傳的代號>：沒有 Artifact 工具時取工作單的檔案用（做法見 docs/interface.md）")
+    p.add_argument("parts", nargs="+", metavar="段", help="分段讀回來的檔案，依讀取的順序（byte_offset 0 的在最前面）")
+    p.add_argument("--sha256", required=True, help="整個檔案的 SHA-256（read_asset 或 copy_asset 回的 sha256）")
+    p.add_argument("--size", type=int, help="整個檔案的大小（bytes；read_asset 回的 size_bytes）")
+    p.add_argument("--order", metavar="工作單編號", help="存到這張工作單的資料夾 inbox/<工作單編號>/")
+    p.add_argument("--asset", metavar="上傳的代號", help="工作單 files 裡的 asset（同事的機器人複製到收件匣後，複本的代號不一樣——"
+                                                      "這裡寫工作單上的那一個）")
+    p.add_argument("--out", metavar="檔案", help="改存到這個檔案（不用 --order、--asset 時）")
 
     add("reindex", cmd_reindex, "由各報告的檔案資訊重建總表（reports/INDEX.md、index.json、原始檔案/README.md）："
                                 "合併好幾個機器人的分支之後用")

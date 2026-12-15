@@ -50,6 +50,8 @@ workflow:
 # 原始碼在 interface/index.html；機器人處理工作單的做法見 CLAUDE.md「互動介面的工作單」與 docs/interface.md。
 interface:
   url: https://claude.ai/artifact/WrMbEYdMXkFYEkxMbvAb4i
+  # 頁面的代號（slug）：claude-artifacts 的工具（db_get、copy_asset…）用它；重新發佈成新頁面時和 url 一起換
+  slug: f1bd27b1-7b0d-4f79-a8bf-629b0135d617
 
 # 報告完成後另外複製一份 PPTX 到這個資料夾（例如 NAS 上的報告資料夾）；null = 不複製
 deliver:
