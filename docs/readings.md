@@ -298,7 +298,7 @@ dry:
 
 ```yaml
 cp:
-  tests:                        # 一個噴印條件一組，依收到紙本的順序
+  tests:                        # 一個噴印條件一組，依收到紙本的順序（報告上的頁序由 compose 依溫度、速度排）
     - model: U2 Smart
       temp: 35°C
       hum: 50%                  # 紙本沒寫就省略（compose 依溫度補：25°C＝70%、35°C＝50%、15°C＝30%）

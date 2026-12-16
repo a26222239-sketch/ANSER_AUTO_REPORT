@@ -269,13 +269,23 @@ def _items(c: Criteria) -> dict[str, Item]:
     return {item.key: item for item in items}
 
 
+# 報告的頁序（使用者 2026-12-16：「這份報告顯示的邏輯由最前到最後一律是封面、結論、OD值、Decap值、Working Frequency、
+# 附著力、乾燥時間、連續噴印、防水測試、抗UV測試、Shelf life、測試總覽、封底」）——所有類型都一樣。
+# 防水測試、抗 UV 測試還沒有定義（沒有收到過紙本）：位置先記下來，收到紙本時先問使用者怎麼判讀、怎麼呈現。
+REPORT_ORDER = ("od", "decap", "wf", "substrate", "dry", "cp", "waterproof", "uv", "shelf_life")
+NOT_DEFINED = {"waterproof": "防水測試", "uv": "抗 UV 測試"}
+ORDER_TEXT = ("整份報告的順序（使用者 2026-12-16，所有類型都一樣）：封面、結論、OD、Decap、Working Frequency、附著力、"
+              "乾燥時間、連續噴印、防水測試、抗 UV 測試、Shelf Life、測試總覽、封底（結束）。"
+              "同一個項目有好幾個溫度時，溫度高的在前（35°C → 25°C → 15°C）；連續噴印先看溫度、再看噴印速度"
+              "（同溫度時快的在前：3P/1s → 1P/1s → 1P/3s）。防水測試、抗 UV 測試還沒有定義（沒有收到過紙本）。")
+
 PAGES = {
     "od": ("Resolution｜Optical Density",),
-    "decap": ("Decap Time｜結果總表", "Decap Time｜<高溫／室溫／低溫>（一個溫度一頁）"),
+    "decap": ("Decap Time｜結果總表", "Decap Time｜<高溫／室溫／低溫>（一個溫度一頁，溫度高的在前）"),
     "wf": ("Working Frequency｜<機型>（一個機型一頁）",),
     "substrate": ("Substrate｜材質附著",),
     "dry": ("Dry Time｜<機型>（銅板紙與牛皮紙在同一個表格、各一欄；由 Baseline 開始依秒數由上往下）",),
-    "cp": ("Continuous Printing｜<溫度>｜<速度>（一個噴印條件原則上一頁）",),
+    "cp": ("Continuous Printing｜<溫度>｜<速度>（一個噴印條件原則上一頁；溫度高的在前，同溫度時噴印速度快的在前）",),
     "shelf_life": ("Shelf Life｜Decap Time 比較", "Shelf Life｜<機型>｜<老化時間>（一頁兩隻卡匣）"),
 }
 
@@ -283,6 +293,8 @@ PAGES = {
 def _make(name: str, c: Criteria, keys: tuple[str, ...], **more: Any) -> TestType:
     items = _items(c)
     pages = ("封面（不列測試項目）", "結論（整份報告的總結：一張合併的表格，表頭是墨水名稱，一個測試項目一組列）")
+    assert set(keys) <= set(REPORT_ORDER), keys
+    keys = tuple(sorted(keys, key=REPORT_ORDER.index))     # 報告的頁序（使用者 2026-12-16）
     for key in keys:
         pages += PAGES[key]
     return TestType(name=name, ink=name[:2], size=name[2:4], criteria=c, items=tuple(items[key] for key in keys),
@@ -301,7 +313,7 @@ INCH_WIDEN = ("比較扁的圖形一律把尺寸拉寬到一致（X1 的圖形�
               "（使用者 2026-12-14）")
 # 一吋的類型：OD 與 Decap 的差異（使用者 2026-12-14；寫在類型的 differs）
 INCH_FORMS = "OD 與 Decap 用一吋的表單（呈現原則與半吋大同小異，但噴印的表格不同），OD 多一個 Mask 75%"
-UNTRIED = "2026-12-10.0"                                             # 還沒有試做過的類型的邏輯版本
+UNTRIED = "2026-12-16.0"                                             # 還沒有試做過的類型的邏輯版本
 
 
 def _define() -> dict[str, TestType]:
@@ -334,7 +346,7 @@ def _define() -> dict[str, TestType]:
                   decap_recovery=True, decap_sheet_rows=5)
     said = "使用者 2026-12-10 的說明"
     types = [
-        _make(SOLVENT_HALF, half, SOLVENT_ITEMS, logic="2026-12-14.18",
+        _make(SOLVENT_HALF, half, SOLVENT_ITEMS, logic="2026-12-16.18",
               defined="使用者 2026-12-10：把到第十七版為止確認的工作流定義成這個類型",
               tried="第一個案例 Sigma plus，卡匣 305SLV1：報告 20261209-001"),
         _make(SOLVENT_ONE, one, SOLVENT_ITEMS, logic=UNTRIED, defined=said,
@@ -344,7 +356,7 @@ def _define() -> dict[str, TestType]:
         _make(WATER_HALF, half, WATER_ITEMS, logic=UNTRIED, defined=said,
               differs=f"和{SOLVENT_HALF}的差異只有：不測附著力（Substrate），改測乾燥時間——"
                       "水性墨水噴印在銅板紙與牛皮紙上，然後擦拭，測試乾燥時間"),
-        _make(WATER_ONE, one, WATER_ITEMS, logic="2026-12-14.10", defined=said,
+        _make(WATER_ONE, one, WATER_ITEMS, logic="2026-12-16.10", defined=said,
               differs=f"和{WATER_HALF}的差別只有：連續噴印使用大字噴印；"
                       f"Working Frequency 加測{WF_INCH}（使用者 2026-12-11 補充）；"
                       f"{INCH_FORMS}（使用者 2026-12-14 補充）",
@@ -464,7 +476,7 @@ def markdown() -> str:
             lines += ["", f"**報告內容**：{report}", ""]
         lines += ["### 報告的頁序", ""]
         lines += [f"{n}. {page}" for n, page in enumerate(t.pages, start=1)]
-        lines += ["", "沒有做的測試項目，對應的頁與結論表的列都不出現。", ""]
+        lines += ["", "沒有做的測試項目，對應的頁與結論表的列都不出現。" + ORDER_TEXT, ""]
     lines += [
         "## 新增或修改一個類型",
         "",
@@ -486,7 +498,7 @@ def markdown() -> str:
 
 
 __all__ = ["Criteria", "Item", "TestType", "TestTypeError", "SOLVENT_HALF", "SOLVENT_ONE", "WATER_HALF", "WATER_ONE",
-           "DEFINED", "canonical", "names", "get", "pending_item", "markdown"]
+           "DEFINED", "REPORT_ORDER", "NOT_DEFINED", "ORDER_TEXT", "canonical", "names", "get", "pending_item", "markdown"]
 
 
 # ---------------------------------------------------------------- 使用者上傳時指定的測試項目

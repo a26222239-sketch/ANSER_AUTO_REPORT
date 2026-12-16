@@ -10,9 +10,12 @@
 （繼承、只改不一樣的頁），不要改動已定義的類型。一吋墨匣的連續噴印是大字（單行）：:class:`LargeTextComposer`
 只換掉連續噴印頁的取樣表（一欄 6 列）與圖形的固定尺寸。
 
-頁序（使用者確認）：封面 → 結論 → Resolution｜Optical Density → Decap Time｜結果總表 → Decap Time｜各溫度
-→ Working Frequency｜各機型 → Substrate → Continuous Printing｜各噴印條件 → Shelf Life → 測試總覽 → 結束。
-沒有做的測試項目，對應的頁與結論表的列都不出現。
+頁序（使用者 2026-12-16，所有類型都一樣；項目的順序是 :data:`testtypes.REPORT_ORDER`）：封面 → 結論 → OD
+→ Decap（結果總表、各溫度）→ Working Frequency → 附著力（Substrate）→ 乾燥時間（Dry Time）→ 連續噴印
+→ 防水測試 → 抗 UV 測試 → Shelf Life → 測試總覽 → 結束（封底）。防水測試、抗 UV 測試還沒有定義（沒有收到過紙本）。
+**同一個項目有好幾個溫度時，溫度高的在前**（35°C → 25°C → 15°C）；**連續噴印先看溫度、再看噴印速度**
+（同溫度時快的在前：3P/1s → 1P/1s → 1P/3s）——和讀數檔寫的順序（收到紙本的順序）無關。
+同一個條件做了好幾組時維持收到紙本的順序（#1、#2…）。沒有做的測試項目，對應的頁與結論表的列都不出現。
 
 核對（對不上就停下來，訊息會說明要向使用者回報什麼）：
 
@@ -29,6 +32,7 @@ from __future__ import annotations
 import math
 import re
 from decimal import ROUND_HALF_UP, Decimal
+from fractions import Fraction
 from typing import Any, Callable, Sequence
 
 from . import testtypes, textmetrics
@@ -79,6 +83,22 @@ def speed(paper: str) -> str:
     _require(match, f"看不懂的噴印速度寫法：{paper!r}（先問使用者）")
     seconds, prints = match.groups()
     return f"{prints}P/{seconds}s"
+
+
+def prints_per_second(paper: str) -> Fraction:
+    """噴印速度有多快（每秒幾筆）：紙本「1S3P」→ 3；「3S1P」→ 1/3。頁序用（同溫度時快的在前）。"""
+    speed(paper)                                    # 看不懂的寫法在這裡就停下來
+    seconds, prints = re.fullmatch(r"(\d+)S(\d+)P", paper).groups()
+    return Fraction(int(prints), int(seconds))
+
+
+def celsius(text: str | None) -> float | None:
+    """「35°C」「20.5°C」→ 溫度的數字；沒有數字＝None。"""
+    match = re.search(r"-?\d+(?:\.\d+)?", text or "")
+    return float(match.group()) if match else None
+
+
+HEAT_LABELS = ("高溫", "室溫", "低溫")              # Decap 的條件名稱：由高到低
 
 
 def decap_time(result: list[str], times: Sequence[str]) -> str:
@@ -165,6 +185,22 @@ class Composer:
                 self.columns.append(("／".join(members), members))
         self._check_cp()
         self._check_shelf()
+        # 頁序（使用者 2026-12-16）：溫度高的在前；連續噴印同溫度時噴印速度快的在前。
+        # sorted 是穩定的：同一個條件好幾組時維持收到紙本的順序（#1、#2…）。
+        self.decap = sorted(self.decap, key=lambda cond: -self.decap_heat(cond))
+        ranks = [HEAT_LABELS.index(cond["label"]) for cond in self.decap if cond["label"] in HEAT_LABELS]
+        _require(ranks == sorted(ranks), "Decap 的條件名稱（高溫／室溫／低溫）和紙本的溫度對不上："
+                 + "、".join(f"{cond['label']} {self.decap_heat(cond):g}°C" for cond in self.decap) + "——先問使用者")
+        self.cp.sort(key=lambda test: (-celsius(test["temp"]), -prints_per_second(test["rate"])))
+
+    @staticmethod
+    def decap_heat(cond: dict[str, Any]) -> float:
+        """Decap 這個條件的溫度（排頁序用）：條件的溫度；各機型的溫度不一樣（一吋的室溫）時取平均。"""
+        temps = [celsius(cond.get("temp"))] if cond.get("temp") else \
+            [celsius(test.get("temp")) for test in cond["tests"].values()]
+        temps = [t for t in temps if t is not None]
+        _require(temps, f"Decap {cond['label']} 看不出溫度：頁序（溫度高的在前）先問使用者")
+        return sum(temps) / len(temps)
 
     def used_rows(self, rows: list[dict[str, Any]], where: str) -> list[dict[str, Any]]:
         """OD 表單要用的列：去掉 Recovery 那幾列。"""
@@ -1335,16 +1371,20 @@ class Composer:
         return rows
 
     # ---------------------------------------------------------- 整份
+    def item_slides(self) -> dict[str, Callable[[], list[dict[str, Any]]]]:
+        """每個測試項目的頁（防水測試、抗 UV 測試還沒有定義：沒有收到過紙本）。"""
+        return {"od": self.od_slides, "decap": self.decap_slides, "wf": self.wf_slides,
+                "substrate": self.substrate_slides, "dry": self.dry_slides, "cp": self.cp_slides,
+                "shelf_life": self.shelf_slides}
+
     def spec(self) -> dict[str, Any]:
+        # 頁序（使用者 2026-12-16）：封面、結論、各測試項目（testtypes.REPORT_ORDER 的順序）、測試總覽、封底
         slides = [self.cover()]
         slides += self.conclusion()
-        slides += self.od_slides()
-        slides += self.decap_slides()
-        slides += self.wf_slides()
-        slides += self.substrate_slides()
-        slides += self.dry_slides()               # 乾燥時間（水性）放在原本 Substrate 的位置
-        slides += self.cp_slides()
-        slides += self.shelf_slides()             # Shelf Life 是最後一個測試項目
+        made = self.item_slides()
+        for key in testtypes.REPORT_ORDER:
+            if key in made:
+                slides += made[key]()
         slides += self.overview_slides()          # 測試總覽放在最後（結束頁之前）
         slides.append({"type": "結束"})
         return {"title": f"{self.product} 墨水測試報告",
