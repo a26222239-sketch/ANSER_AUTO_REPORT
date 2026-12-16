@@ -420,7 +420,8 @@ PICK_SIZES = {"small": (8, 16), "large": (6, 12)}       # 連續噴印：每張�
 
 def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
     """連續噴印：依使用者的取樣規則，從計數噴印裡挑出要放進報告的圖形。"""
-    from .counts import SHAPES, WIPE_GAP, pick_counts, render_counts_sheet, wipe_abnormal
+    from .counts import (LEANS, SHAPES, SLANTED, STRAIGHT, WIPE_GAP, lean_of, pick_counts, print_slant,
+                         wipe_abnormal)
     from .overlay import contact_sheet
     from .strips import detect_job_strips, strip_image
 
@@ -481,9 +482,20 @@ def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
     # 不清楚的（被壓扁、拉長、工具沒有把握）不自動挑、不當最小／最大值；用 --set 目視核對過的算清楚
     blocked = [number for number, entry in prints.items()
                if not entry["checked"] and (entry["shape"] != "normal" or not entry["sure"])]
+    # 每個圖形切好之後（報告上的樣子）字的斜度：平均分配的號碼盡可能取筆直的（使用者 2026-12-16）。
+    # 一頁一頁讀，不把所有的頁面同時留在記憶體裡
+    slants: dict[int, float | None] = {}
+    for index in sorted({entry["page"] for entry in prints.values()}):
+        page_img = job.load_page(index)
+        for number, entry in prints.items():
+            if entry["page"] == index:
+                key = (index, entry["id"])
+                slants[number] = print_slant(strip_image(job, page_img, index, entry["id"], "full",
+                                                         flip=key in turned, mirror=key in mirrored)[0])
+        del page_img
     try:
         chosen = pick_counts(sorted(prints), marked=marked, limit=args.limit, blocked=blocked,
-                             per_slide=args.per_slide, end=end)
+                             per_slide=args.per_slide, end=end, slant=slants)
     except ValueError as exc:
         raise JobError(str(exc)) from None
     reasons = {"min": "最小值（第一個）", "max": "最大值（最後一個）", "end": "紙本標「沒墨」（最後一個）",
@@ -518,17 +530,25 @@ def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
         entry = prints[number]
         flag = "" if entry["checked"] else "（工具有把握）" if entry["sure"] else "（工具沒有把握：務必目視）"
         gap = "" if previous is None else f"｜和前一個相差 {number - previous}"
+        lean = lean_of(slants.get(number))
+        tilt = LEANS[lean] + ("（量不出來）" if slants.get(number) is None else f" {slants[number]:+.1f}°")
+        if lean == 2 and pick["why"] != "spread":
+            tilt += "（一定要取的，不因為歪斜而換）"
         print(f"  {order:>2}. {number:08d}｜第 {entry['page']} 頁 {entry['id']}｜{SHAPES.get(entry['shape'], entry['shape'])}"
-              f"｜{reasons[pick['why']]}{flag}{gap}")
+              f"｜{tilt}｜{reasons[pick['why']]}{flag}{gap}")
         previous = number
         if entry["page"] not in cache:
             cache[entry["page"]] = job.load_page(entry["page"])
         flip = (entry["page"], entry["id"]) in turned
         mirror = (entry["page"], entry["id"]) in mirrored
         image = strip_image(job, cache[entry["page"]], entry["page"], entry["id"], "full", flip=flip, mirror=mirror)[0]
-        cells.append((image, f"{order}. {number:08d}  p{entry['page']} {entry['id']}  {reasons[pick['why']]}"))
+        cells.append((image, f"{order}. {number:08d}  p{entry['page']} {entry['id']}  {LEANS[lean]}  {reasons[pick['why']]}"))
         refs.append({"page": entry["page"], "strip": int(entry["id"][1:]), "part": "full",
                      **({"flip": True} if flip else {}), **({"mirror": True} if mirror else {})})
+    tally = [sum(1 for pick in chosen if lean_of(slants.get(pick["number"])) == level) for level in range(len(LEANS))]
+    print("字的斜度：" + "、".join(f"{name} {n} 個" for name, n in zip(LEANS, tally) if n)
+          + f"（平均分配的號碼，在等距的位置前後四分之一個間距以內先挑筆直的；筆直＝小於 {STRAIGHT}°、"
+          f"歪斜＝{SLANTED}° 以上）")
     sheet = job.work / "strips" / "pick.png"
     sheet.parent.mkdir(parents=True, exist_ok=True)
     contact_sheet(cells, cols=3 if args.text == "large" else 4, thumb=620 if args.text == "large" else 460).save(sheet)
@@ -1426,7 +1446,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--lines", action="store_true",
                    help="另外輸出每頁的直線區放大圖（標上直線判定），用來確認第 1 條直線有沒有缺失或斷線")
 
-    p = add("pick", cmd_pick, "連續噴印：依取樣規則從計數噴印裡挑圖（最小值、最大值、有擦拭／抽墨標註的與它前一個、其餘平均分配）")
+    p = add("pick", cmd_pick, "連續噴印：依取樣規則從計數噴印裡挑圖（最小值、最大值、有擦拭／抽墨標註的與它前一個、其餘平均分配，盡可能取筆直的）")
     report_opt(p)
     p.add_argument("-p", "--page", help="同一個噴印條件的取樣紙頁碼，例如 13-27（預設全部）")
     p.add_argument("--text", choices=["small", "large"],

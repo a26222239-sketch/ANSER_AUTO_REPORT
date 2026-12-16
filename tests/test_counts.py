@@ -283,6 +283,69 @@ def test_pick_with_few_numbers_and_errors():
         ct.pick_counts(list(range(1, 40)), marked=[10, 20, 30], limit=4)
 
 
+def test_slant_of_a_print_is_measured_on_the_crop():
+    """手拿著紙去接、紙斜著走：圖形變成平行四邊形，轉正之後字是斜的、4 行左右錯開（切圖只能轉，拉不直）。
+    使用者 2026-12-16 要取筆直的圖——先量得出每個圖形的字斜了幾度（正值＝字的上端往右斜），正的、倒的都一樣。"""
+    from PIL import Image
+
+    for slant in (0.0, 0.05, -0.1):
+        for flipped in (False, True):
+            page = Image.new("RGB", (900, 500), (255, 255, 255))
+            draw_count_print(page, 450, 250, "00035238", swath=150, slant=slant, flipped=flipped, angle=2.0)
+            arr = np.asarray(page)
+            item = ct.find_counts(arr)[0][0]
+            assert item.number == "00035238" and item.flipped == flipped
+            degrees = ct.print_slant(ct.count_image(arr, item, pad=10))
+            assert degrees == pytest.approx(np.degrees(np.arctan(slant)), abs=0.6)
+    assert [ct.lean_of(d) for d in (0.0, -1.1, 1.7, -2.9, 3.5, -5.7, None)] == [0, 0, 1, 1, 2, 2, 1]
+    assert ct.print_slant(np.full((40, 120), 250, np.uint8)) is None      # 空白：量不出來
+
+
+def test_pick_prefers_straight_prints_near_each_position():
+    """使用者 2026-12-16：連續噴印的截圖盡可能取筆直的。平均分配的號碼：等距的位置前後四分之一個間距以內，
+    先挑筆直的、再挑略斜的、都歪斜時挑最不斜的；範圍裡沒有就照舊取最接近的。一定要取的（最小、最大、擦拭與它前一個）不換。"""
+    numbers, slant = [100, 70100], {100: 6.0, 70100: 5.0}                # 最小、最大都歪斜：照取
+    for target in range(10100, 70100, 10000):                            # 等距的位置（間距 10000）
+        numbers += [target, target + 1500, target - 2000, target + 3000]
+        slant.update({target: 5.7, target + 1500: 0.6, target - 2000: 2.3, target + 3000: 0.0})
+    plain = [c["number"] for c in ct.pick_counts(numbers)]
+    assert plain == [100] + list(range(10100, 70100, 10000)) + [70100]    # 沒有斜度的資料：和以前一樣
+    chosen = ct.pick_counts(numbers, slant=slant)
+    picked = [c["number"] for c in chosen]
+    assert picked == [100] + [t + 1500 for t in range(10100, 70100, 10000)] + [70100]
+    assert chosen[0]["why"] == "min" and chosen[-1]["why"] == "max"      # 歪斜的最小、最大不換
+    # 範圍裡只有略斜的與歪斜的：取略斜的；只有歪斜的：照舊取最接近的；範圍外的筆直的不拿來換
+    slant.update({t + 1500: 3.6 for t in range(10100, 70100, 10000)})
+    assert [c["number"] for c in ct.pick_counts(numbers, slant=slant)][1:-1] == \
+        [t - 2000 for t in range(10100, 70100, 10000)]
+    slant.update({t - 2000: None for t in range(10100, 70100, 10000)})   # 量不出來的算略斜
+    assert [c["number"] for c in ct.pick_counts(numbers, slant=slant)][1:-1] == \
+        [t - 2000 for t in range(10100, 70100, 10000)]
+    slant.update({t - 2000: 4.0 for t in range(10100, 70100, 10000)})   # 都歪斜：取最不斜的（3.6°）
+    assert [c["number"] for c in ct.pick_counts(numbers, slant=slant)][1:-1] == \
+        [t + 1500 for t in range(10100, 70100, 10000)]
+    slant.update({t + d: 5.7 for t in range(10100, 70100, 10000) for d in (1500, -2000)})
+    assert [c["number"] for c in ct.pick_counts(numbers, slant=slant)] == plain   # 一樣斜：照舊取最接近的
+    # 擦拭與它前一個不論多斜都取
+    marked = ct.pick_counts(numbers, marked=[40100], slant={**slant, 40100: 9.0, 38100: 9.0})
+    assert {c["number"]: c["why"] for c in marked}[40100] == "marked"
+    assert {c["number"]: c["why"] for c in marked}[38100] == "before"
+
+
+def test_pick_prefers_straight_prints_when_filling_from_another_sampling():
+    """取樣不等距時補「另一次取樣」的圖（等距的位置附近沒有圖：0–40000 只在開頭有取樣）：
+    離已取的號碼差不多遠的（相差不到四分之一個間距）裡面也先挑筆直的。"""
+    numbers = [0, 1000, 1200, 1500, 40000, 40010, 50000, 52000, 60000, 70000, 80000, 90000, 100000]
+    plain = [c["number"] for c in ct.pick_counts(numbers, marked=[40010], limit=8)]
+    assert plain == [0, 40000, 40010, 60000, 70000, 80000, 90000, 100000]
+    slant = {n: 5.0 for n in numbers}
+    slant[50000] = 0.0                                                   # 離已取的 9990（最遠的是 10000）、筆直
+    chosen = [c["number"] for c in ct.pick_counts(numbers, marked=[40010], limit=8, slant=slant)]
+    assert chosen == [0, 40000, 40010, 50000, 60000, 70000, 80000, 100000]
+    slant[52000] = 0.0                                                   # 52000 離已取的 8000：也夠遠，但 50000 更遠
+    assert [c["number"] for c in ct.pick_counts(numbers, marked=[40010], limit=8, slant=slant)] == chosen
+
+
 # ---------------------------------------------------------------- 與工作區整合
 def test_detect_job_strips_records_counts(count_job, samples):
     cfg, job = count_job
@@ -387,6 +450,33 @@ def test_pick_command_follows_the_sampling_rule(count_job, capsys):
     refs = json.loads(capsys.readouterr().out.split("規格片段（依序）：", 1)[1].splitlines()[0])
     assert refs[0] == {"page": 2, "strip": int(first[1:]), "part": "full", "flip": True}
     assert all("flip" not in ref for ref in refs[1:])
+
+
+def test_pick_command_takes_the_straight_print_near_the_position(cfg, master, tmp_path, capsys):
+    """使用者 2026-12-16：連續噴印截圖時盡可能取筆直的。等距的位置（00005050）最接近的 00005000 是斜的
+    （紙斜著走），附近的 00005600 是直的——取 00005600；印出每一個的斜度與合計。"""
+    from PIL import Image
+
+    page = Image.new("RGB", (2339, 1654), (255, 255, 255))
+    for number, cx, cy, slant in (("00000100", 400, 400, 0.0), ("00005000", 1100, 400, 0.12),
+                                  ("00005600", 1800, 400, 0.0), ("00010000", 700, 1200, 0.0)):
+        draw_count_print(page, cx, cy, number, slant=slant)
+    path = tmp_path / "slanted.png"
+    page.save(path, dpi=(200, 200))
+    import_template(cfg, master, name="標準報告", render=False, log=lambda _: None)
+    job = Job.create(cfg, title="連續噴印", report_id="C002")
+    ingest(job, cfg, [path], log=lambda _: None)
+    job.save()
+    records = {r["number"]: r for r in st.detect_job_strips(job)[1] if r["kind"] == "count"}
+    assert all(records[n]["sure"] for n in ("00005000", "00005600"))     # 兩個都是可以取的圖
+    assert main(["pick", "-r", "C002", "--limit", "3", "--per-slide", "3"]) == 0
+    out = capsys.readouterr().out
+    lines = [line for line in out.splitlines() if line.strip()[:2].rstrip(".").isdigit()]
+    assert [line.split("｜")[0].split()[-1] for line in lines] == ["00000100", "00005600", "00010000"]
+    assert all("筆直" in line for line in lines)
+    assert "字的斜度：筆直 3 個" in out
+    assert ct.lean_of(ct.print_slant(st.strip_image(job, job.load_page(1), 1, records["00005000"]["id"],
+                                                   "full")[0])) == 2
 
 
 def test_count_prints_in_table_cells_share_one_size(count_job):

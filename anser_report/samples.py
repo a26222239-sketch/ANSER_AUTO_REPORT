@@ -761,16 +761,19 @@ def page_content() -> tuple[Image.Image, list[dict[str, Any]]]:
 
 
 def draw_count_print(page: Image.Image, cx: int, cy: int, number: str, swath: int = 100, width: int | None = None,
-                     angle: float = 0.0, flipped: bool = False, tone: int = 45, banded: bool = False) -> dict[str, Any]:
+                     angle: float = 0.0, flipped: bool = False, tone: int = 45, banded: bool = False,
+                     slant: float = 0.0) -> dict[str, Any]:
     """在頁面上畫一個「計數噴印」（連續噴印的取樣圖形）：同一個 8 位數計數號碼重複 4 行，中心在 (cx, cy)。
 
     數字用套件內建的樣板畫（和實際噴印機的字型一樣，也不受這台電腦裝了什麼字型影響）。
     ``width``：圖形的寬度（預設 2.3 個噴印高度；紙張移動慢時圖形會被壓扁）。
     ``angle``：傾斜角（度，正值＝右端較低）；``flipped``：倒著印（紙張倒過來接）。
     ``banded``：噴嘴狀況不好——墨色偏淡、有橫向的缺線（擦拭之前的樣子）。
+    ``slant``：紙斜著走——圖形變成平行四邊形，轉正之後字是斜的、4 行左右錯開（dx/dy，正值＝字的上端往右斜）。
     回傳真實的位置與內容。
     """
     from .counts import CELL_H, CELL_PITCH, CELL_W, GLYPH_WIDTH, LINES, digit_templates
+    from .counts_large import _shear
 
     templates = digit_templates()
     width = int(width or round(2.3 * swath))
@@ -789,6 +792,8 @@ def draw_count_print(page: Image.Image, cx: int, cy: int, number: str, swath: in
             ink[y:y + line_h, x:x + cell_w] = np.maximum(ink[y:y + line_h, x:x + cell_w], glyph)
     ink = np.clip(ink / max(1.0, float(ink.max())), 0.0, 1.0)
     ink = np.clip((ink - 0.25) / 0.5, 0.0, 1.0)                                 # 樣板是平均出來的，邊緣偏軟：拉回清楚的筆畫
+    if slant:
+        ink = _shear(ink, -slant, interpolation=cv2.INTER_LINEAR)
     if banded:
         ink[margin + 3::7] = 0.0
         ink[margin + 4::7] *= 0.3
@@ -808,7 +813,7 @@ def draw_count_print(page: Image.Image, cx: int, cy: int, number: str, swath: in
     region = np.minimum(region, patch[y0 - py:y1 - py, x0 - px:x1 - px, None])
     page.paste(Image.fromarray(region), (x0, y0))
     return {"number": number, "center": [cx, cy], "width": width, "height": swath, "angle": angle,
-            "flipped": flipped, "banded": banded}
+            "flipped": flipped, "banded": banded, "slant": slant}
 
 
 COUNT_PRINTS = [  # (號碼, 中心 x, 中心 y, 參數)；紙張上半部是倒過來印的

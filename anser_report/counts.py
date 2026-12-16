@@ -549,9 +549,48 @@ WIPE_GAP = 200
 
 END_MARK = "沒墨"         # 紙本寫在最後一筆旁邊的標註：墨水用完了、噴印到此為止（使用者 2026-12-11）
 
+# 筆直的圖（使用者 2026-12-16：「連續噴印截圖時，盡可能截取筆直的圖片，這樣報告美觀度較好」）。
+# 門檻是用 Sigma plus 報告的 80 張小字、DP-3K-2 的 24 張大字目視定的：0–1.1° 看起來是直的，
+# 1.7° 幾乎看不出來，2.3–2.9° 放大看得出字在斜，4.0° 以上一眼就看得出字是斜的、4 行左右錯開。
+STRAIGHT = 1.5           # 度：字的斜度比這小＝筆直
+SLANTED = 3.5            # 度：比這大（含）＝歪斜；中間的＝略斜
+NEAR_TARGET = 0.25       # 以平均間距為單位：等距的位置前後這個範圍裡的號碼都算「差不多」，先挑筆直的
+LEANS = ("筆直", "略斜", "歪斜")
+
+
+def print_slant(img: np.ndarray) -> float | None:
+    """切好的計數噴印（轉正之後、放進報告的樣子）字的斜度，單位是度；正值＝字的上端往右斜。量不出來回傳 None。
+
+    手拿著紙去接、紙斜著走時，圖形變成平行四邊形：轉正之後文字行是水平的，但字變成斜體、小字的 4 行左右錯開
+    （切圖只能轉，不會把平行四邊形拉直——不修圖）。量法和讀大字號碼時拉直斜體字的一樣
+    （:func:`anser_report.counts_large._slant_of`：讓直的筆畫對得最齊的斜率），小字、大字都適用。
+    """
+    from .counts_large import _slant_of
+
+    ink = _ink_of(to_gray(img))
+    if ink is None or not ink.any():
+        return None
+    return round(float(np.degrees(np.arctan(_slant_of(ink)))), 1)
+
+
+def lean_of(slant: float | None) -> int:
+    """斜度的等級：0＝筆直、1＝略斜、2＝歪斜（``LEANS``）。量不出來的算略斜——量得到是筆直的優先。"""
+    if slant is None:
+        return 1
+    value = abs(float(slant))
+    return 0 if value < STRAIGHT else 1 if value < SLANTED else 2
+
+
+def _straightness(slant: float | None) -> tuple[int, float]:
+    """挑圖時比「直不直」的鍵：先比等級；筆直、略斜的同一個等級算一樣直（再比位置），
+    歪斜的再比斜幾度——附近都是歪斜的（例如整批都斜著走）時取最不斜的。"""
+    lean = lean_of(slant)
+    return lean, (abs(float(slant)) if lean == 2 and slant is not None else 0.0)
+
 
 def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int = 16,
-                blocked: Sequence[int] = (), per_slide: int = 8, end: int | None = None) -> list[dict[str, Any]]:
+                blocked: Sequence[int] = (), per_slide: int = 8, end: int | None = None,
+                slant: dict[int, float | None] | None = None) -> list[dict[str, Any]]:
     """依使用者的取樣規則（2026-12-09、12-10），從可用的計數號碼裡挑出要放進報告的號碼。
 
     規則：最小的號碼一定是第一個、最大的一定是最後一個；旁邊寫了「擦拭」或「抽墨」的號碼（``marked``）一定要取，
@@ -570,6 +609,12 @@ def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int =
     **可取的圖形不夠時只取可取的數量**（使用者 2026-12-10）：剩下的號碼都緊挨著已經取的（同一次取樣、號碼只差幾號，
     圖形幾乎一樣）時，那個名額就空著，不放兩個幾乎一樣的圖去湊數。等距的位置附近沒有圖、別處還有另一次取樣的圖時
     （取樣紙少、取樣不等距），補上離已取的號碼最遠的（至少隔平均間距的四分之一）。
+    ``slant``：每個號碼切好的圖形字的斜度（度，見 :func:`print_slant`）。有給的時候，**平均分配的號碼盡可能取筆直的**
+    （使用者 2026-12-16）：等距的位置前後 ``NEAR_TARGET``（平均間距的四分之一）以內的號碼，先挑筆直的、再挑略斜的，
+    同一個等級裡取最接近的；範圍裡都沒有時照舊取最接近的。補「另一次取樣」的圖時也一樣：離已取的號碼差不多遠的
+    （和最遠的那一個相差不到平均間距的四分之一）裡先挑筆直的。範圍裡都是歪斜的時候取最不斜的（大字的第一個案例
+    整批斜 3–9°）。一定要取的（最小、最大、沒墨、有標註的與它前一個）
+    不因為歪斜而換掉——那些是使用者確認的規則。沒有給 ``slant`` 時和以前完全一樣。
     回傳由小到大的清單：``[{"number": 38, "why": "min"}, …]``，``why`` 為 min／max／end／marked／before／spread；
     有標註的號碼另外帶 ``"gap"``＝它和前一個號碼相差多少（超過 ``WIPE_GAP`` 視為異常，見 ``wipe_abnormal``）。
     """
@@ -629,6 +674,10 @@ def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int =
                 # 只取離已取的號碼夠遠（至少半個間距）的；一個都沒有就讓名額空著（只取可取的數量）
                 apart = [n for n in left if min(abs(n - m) for m in why) >= step / 2.0]
                 choice = min(apart, key=lambda n: abs(n - target), default=None)
+                if slant is not None:
+                    # 等距的位置附近（前後四分之一個間距）有好幾個號碼時，盡可能取筆直的（使用者 2026-12-16）
+                    near = [n for n in apart if abs(n - target) <= NEAR_TARGET * step]
+                    choice = min(near, key=lambda n: (_straightness(slant.get(n)), abs(n - target)), default=choice)
                 if choice is not None:
                     why[choice] = "spread"
     # 取樣不是等距的（紙少的時候）：等距的位置附近沒有圖，名額空著——但別的地方還有「另一次取樣」的圖時補上，
@@ -640,6 +689,12 @@ def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int =
         choice = max(left, key=lambda n: (min(abs(n - m) for m in why), -n), default=None)
         if choice is None or min(abs(choice - m) for m in why) < spacing / 4.0:
             break
+        if slant is not None:
+            # 離已取的號碼差不多遠的（和最遠的相差不到四分之一個間距）裡，盡可能取筆直的
+            far = min(abs(choice - m) for m in why)
+            floor = max(spacing / 4.0, far - NEAR_TARGET * spacing)
+            good = [n for n in left if min(abs(n - m) for m in why) >= floor]
+            choice = min(good, key=lambda n: (_straightness(slant.get(n)), -min(abs(n - m) for m in why), n))
         why[choice] = "spread"
     return [{"number": n, "why": why[n], **({"gap": gaps_of[n]} if n in gaps_of else {})} for n in sorted(why)]
 
