@@ -581,11 +581,14 @@ def lean_of(slant: float | None) -> int:
     return 0 if value < STRAIGHT else 1 if value < SLANTED else 2
 
 
-def _straightness(slant: float | None) -> tuple[int, float]:
-    """挑圖時比「直不直」的鍵：先比等級；筆直、略斜的同一個等級算一樣直（再比位置），
-    歪斜的再比斜幾度——附近都是歪斜的（例如整批都斜著走）時取最不斜的。"""
-    lean = lean_of(slant)
-    return lean, (abs(float(slant)) if lean == 2 and slant is not None else 0.0)
+UNMEASURED = 2.5         # 度：量不出斜度的圖形當成這麼斜（筆直與歪斜之間）——量得到而且比較直的優先
+
+
+def _straightness(slant: float | None) -> float:
+    """挑圖時比「直不直」的鍵：**字的斜度越小越優先，嚴格比斜幾度**（使用者 2026-12-17：「你要確保選筆直的，
+    並且全部重新篩選，把選筆直的邏輯要嚴格執行」——以前筆直、略斜算同一個等級，只要在等級裡就比位置，
+    會挑到 2.3° 而不是 1.7° 的）。量不出來的當成 ``UNMEASURED``。"""
+    return abs(float(slant)) if slant is not None else UNMEASURED
 
 
 # 取樣的區間（使用者 2026-12-17）：初始噴印＝最小筆數到最小筆數 +50；最終噴印＝最大筆數 −50 到最大筆數；
@@ -623,13 +626,13 @@ def suspect_defects(defect: dict[int, float | None]) -> set[int]:
 
 def _neat_key(slant: dict[int, float | None] | None, anchor: int,
               prefer: Sequence[int] = ()) -> Callable[[int], tuple[int, float, int]]:
-    """「最工整、字體最平整」：目視選定的（``prefer``）優先；其次字的斜度最小的（量不出來的排在後面），
-    一樣直時取離 ``anchor`` 近的。工具量的斜度只是參考，哪一個最工整以目視為準（`pick --neat`）。"""
+    """「最工整、字體最平整」：字的斜度最小的（嚴格比斜幾度，:func:`_straightness`），一樣直時取離 ``anchor`` 近的。
+    ``prefer``（`pick --neat`）只用在工具明顯量錯的時候（例如疊到別的墨跡、字被壓扁）——使用者 2026-12-17 要求
+    選筆直的邏輯嚴格執行，一般照量出來的斜度挑。"""
     chosen = set(int(n) for n in prefer)
 
     def key(n: int) -> tuple[int, float, int]:
-        value = (slant or {}).get(n)
-        return (0 if n in chosen else 1, abs(float(value)) if value is not None else 99.0, abs(n - anchor))
+        return (0 if n in chosen else 1, _straightness((slant or {}).get(n)), abs(n - anchor))
     return key
 
 
@@ -681,8 +684,8 @@ def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int =
     圖形幾乎一樣）時，那個名額就空著，不放兩個幾乎一樣的圖去湊數。等距的位置附近沒有圖、別處還有另一次取樣的圖時
     （取樣紙少、取樣不等距），補上離已取的號碼最遠的（至少隔平均間距的四分之一）。
     ``slant``：每個號碼切好的圖形字的斜度（度，見 :func:`print_slant`）。有給的時候，**平均分配的號碼盡可能取筆直的**
-    （使用者 2026-12-16）：等距的位置前後 ``NEAR_TARGET``（平均間距的四分之一）以內的號碼，先挑筆直的、再挑略斜的，
-    同一個等級裡取最接近的；範圍裡都沒有時照舊取最接近的。補「另一次取樣」的圖時也一樣：離已取的號碼差不多遠的
+    （使用者 2026-12-16）：等距的位置前後 ``NEAR_TARGET``（平均間距的四分之一）以內的號碼取最直的（2026-12-17 起嚴格比斜幾度，不再分等級），
+    一樣直時取最接近的；範圍裡都沒有時照舊取最接近的。補「另一次取樣」的圖時也一樣：離已取的號碼差不多遠的
     （和最遠的那一個相差不到平均間距的四分之一）裡先挑筆直的。範圍裡都是歪斜的時候取最不斜的（大字的第一個案例
     整批斜 3–9°）。一定要取的（最小、最大、沒墨、有標註的與它前一個）
     不因為歪斜而換掉——使用者 2026-12-17：「直不直」排在其他取樣規則的後面，有得選擇的時候才選相對直的；
@@ -777,8 +780,9 @@ def _pick_by_windows(pool: list[int], marked: Sequence[int], limit: int, blocked
     * **擦拭／抽墨前**：比擦拭小的最近一筆（原本的擦拭前）上下 30 筆（``BEFORE_WINDOW``），但不超過擦拭的筆數；
       取的那一筆所在的頁不能出現擦拭或抽墨的字眼（``mark_pages``，加上標註所在的頁），而且必為噴印有缺陷的圖
       （例如字體不完全；不包含被切割、被重疊的圖）。使用者的回覆（2026-12-17）：區間裡沒有缺陷的圖時，
-      **取區間裡最接近擦拭的**；區間裡的頁都有擦拭字眼時，**放寬頁面限制，但不取那一次擦拭的那一頁**。
-      有好幾個有缺陷的圖時取最接近擦拭的（我們的認定）。
+      **取區間裡最接近擦拭的**（之後使用者問「為什麼 16010 仍然是歪的」：先挑直的，一樣直時才比遠近）；區間裡的頁都有擦拭字眼時，**放寬頁面限制，但不取那一次擦拭的那一頁**。
+      候選裡先取有缺陷的，再取最直的（「取噴印最工整」——使用者 2026-12-17 問「為什麼 16010 仍然是歪的」，
+      接著要求「選筆直的邏輯要嚴格執行」），一樣直時取最接近擦拭的（:func:`_straightness`：嚴格比斜幾度）。
     * 其餘名額照舊平均分配（附近有直的先挑直的）。
 
     「最工整」＝目視選定的（``prefer``，`pick --neat`）優先，其次字的斜度最小（``slant``，只是參考）；``blocked``（被壓扁、拉長、工具沒有把握）與 ``unfit``（被紙邊切掉、
@@ -831,7 +835,11 @@ def _pick_by_windows(pool: list[int], marked: Sequence[int], limit: int, blocked
             raise ValueError(f"擦拭／抽墨 {mark:08d} 的擦拭前：{low:08d}–{top:08d} 之間找不到可取的圖"
                              "（沒有被切掉、不在那一次擦拭的頁）——先問使用者")
         flawed = [n for n in group if n in flaws]
-        before = max(flawed or group)                      # 最接近擦拭的
+        # 「取噴印最工整」也適用於擦拭前（使用者 2026-12-17 問「為什麼 16010 仍然是歪的」、要求選筆直的嚴格執行）：
+        # 有缺陷的優先；其次最直的（嚴格比斜幾度）；一樣直時取最接近擦拭的
+        chosen_first = set(int(n) for n in prefer)
+        before = min(flawed or group, key=lambda n: (0 if n in chosen_first else 1, _straightness((slant or {}).get(n)),
+                                                     mark - n))
         take(before, "before", mark=mark, basis=basis, window=[low, top], defect=bool(flawed), relaxed=relaxed)
     for reason, anchor, low, top in (("min", lo, lo, lo + EDGE_WINDOW), ("max", hi, hi - EDGE_WINDOW, hi)):
         if reason == "max" and end is not None:

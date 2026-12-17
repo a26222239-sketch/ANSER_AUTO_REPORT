@@ -4,7 +4,7 @@
  "title": "DP-3K-2 墨水測試報告",
  "product": "DP-3K-2",
  "created_at": "2026-12-17T13:49:02+08:00",
- "finalized_at": "2026-12-17T14:17:31+08:00",
+ "finalized_at": "2026-12-17T14:59:55+08:00",
  "generator": {
   "name": "anser-report",
   "version": "1.0.0"
@@ -963,94 +963,94 @@
    ]
   },
   {
-   "file": "crops/p016_S1-full-flip-mirror.jpg",
+   "file": "crops/p016_S2-full.jpg",
    "page": 16,
    "source_name": "contine_print_25C_1P1s.pdf",
    "source_page": 12,
-   "region": "S1-full-flip-mirror",
+   "region": "S2-full",
    "kind": "strip",
    "norm": [
-    181,
-    95,
-    810,
-    243
+    145,
+    281,
+    768,
+    421
    ],
    "bbox": [
-    634,
-    235,
-    2840,
-    602
+    508,
+    696,
+    2694,
+    1045
    ],
-   "width": 2206,
-   "height": 367,
-   "rotated": 179.5,
+   "width": 2186,
+   "height": 349,
+   "rotated": -0.9,
    "pivot": [
-    1737.5,
-    418.5
+    1601.1,
+    870.5
    ],
-   "sha256": "8770fc81817e85317ba33ad0de02ede44da504afc44528e438f48440f8c58cd7",
+   "sha256": "3a57e985b8dd6b8cf18360ae9181a5948f4ca7ea1cb2add8fe35a1c072c9907f",
    "slides": [
     5
    ]
   },
   {
-   "file": "crops/p035_S3-full-flip-mirror.jpg",
+   "file": "crops/p035_S2-full.jpg",
    "page": 35,
    "source_name": "contine_print_25C_1P1s.pdf",
    "source_page": 31,
-   "region": "S3-full-flip-mirror",
+   "region": "S2-full",
    "kind": "strip",
    "norm": [
-    273,
-    624,
-    828,
-    745
+    207,
+    259,
+    734,
+    384
    ],
    "bbox": [
-    1010,
-    1715,
-    3058,
-    2049
+    765,
+    713,
+    2711,
+    1055
    ],
-   "width": 2048,
-   "height": 334,
-   "rotated": 180.0,
+   "width": 1946,
+   "height": 342,
+   "rotated": 0.8,
    "pivot": [
-    2034.0,
-    1882.5
+    1737.9,
+    883.5
    ],
-   "sha256": "3a1d15763f329ff4a4d60804cb0ca3dc902156f83803534e4dbb05a5c1e32883",
+   "sha256": "3fc36ebf429e5e552181d30990feb7a2fcb1da09cc3c2d91b07916d119fc4299",
    "slides": [
     5
    ]
   },
   {
-   "file": "crops/p036_S1-full-flip-mirror.jpg",
+   "file": "crops/p036_S4-full.jpg",
    "page": 36,
    "source_name": "contine_print_25C_1P1s.pdf",
    "source_page": 32,
-   "region": "S1-full-flip-mirror",
+   "region": "S4-full",
    "kind": "strip",
    "norm": [
-    163,
-    119,
-    691,
-    249
+    292,
+    783,
+    811,
+    909
    ],
    "bbox": [
-    602,
-    327,
-    2550,
-    684
+    1079,
+    2150,
+    2992,
+    2495
    ],
-   "width": 1948,
-   "height": 357,
-   "rotated": -178.7,
+   "width": 1913,
+   "height": 345,
+   "rotated": 0.8,
    "pivot": [
-    1575.7,
-    505.5
+    2035.5,
+    2322.5
    ],
-   "sha256": "19acfe20ca818a27b1c3057010f12b56b9e3494ba606c6aaa960907c59e07055",
+   "sha256": "0480271688472b7096ab4e6cbf4d2cabf9fdd12cb6b231b4fbcda50e38381376",
    "slides": [
     5
    ]
@@ -1133,9 +1133,9 @@
    "clone": null,
    "crops": [
     "crops/p038_S2-full.jpg",
-    "crops/p036_S1-full-flip-mirror.jpg",
-    "crops/p035_S3-full-flip-mirror.jpg",
-    "crops/p016_S1-full-flip-mirror.jpg",
+    "crops/p036_S4-full.jpg",
+    "crops/p035_S2-full.jpg",
+    "crops/p016_S2-full.jpg",
     "crops/p014_S2-full.jpg",
     "crops/p005_S2-full.jpg"
    ]
@@ -1164,15 +1164,15 @@
  ],
  "output": {
   "file": "20261217-001_DP-3K-2_墨水測試報告.pptx",
-  "bytes": 4503077,
-  "sha256": "9ee4a1bee53b91d7783d68a26215e11f131fda2df291c3b46bff20b76b2e0e92",
+  "bytes": 4306461,
+  "sha256": "0dae3b5c89de8785034d95ee3837ad953897016e6b9b68b829cb52970399e981",
   "slides": 8
  },
  "workflow": {
   "test_type": "水性一吋墨匣測試",
   "readings": {
    "file": "readings.yaml",
-   "sha256": "43f5c396d5670fe8ad491ce2377a923f52e6a0a77f3beb40ef4c361f84bdfc63"
+   "sha256": "5ab3119a016bdb738d4065a4319dabc9d1d302164828e0c4c9dff06342ff0d90"
   },
   "logic": "2026-12-17.10",
   "classify_version": 4,
@@ -1192,11 +1192,11 @@
    "Testing Date": "2026.12.16",
    "Decap Time｜室溫｜X1": "120 MIN",
    "Continuous Printing｜平均噴印重量": "168.41 g",
-   "Continuous Printing｜最低噴印重量": "168.41 g（25°C／70%｜1P/1s）",
+   "Continuous Printing｜最低噴印重量": "168.41 g（20.7°C／71%｜1P/1s）",
    "Continuous Printing｜最低噴印重量的筆數": "21,573 筆",
    "Continuous Printing｜擦拭次數（合計）": "2 次"
   },
-  "reviewed_at": "2026-12-17T14:17:31+08:00"
+  "reviewed_at": "2026-12-17T14:59:55+08:00"
  },
  "preview": "preview/sheet.jpg",
  "delivered_to": null,

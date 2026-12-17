@@ -114,7 +114,7 @@
            "font_size": 17
           },
           {
-           "text": "25°C／70%｜1P/1s",
+           "text": "20.7°C／71%｜1P/1s",
            "font_size": 11
           }
          ]
@@ -529,7 +529,7 @@
   {
    "type": "表格頁",
    "fields": {
-    "標題": "Continuous Printing｜25°C｜1P/1s"
+    "標題": "Continuous Printing｜20.7°C｜1P/1s"
    },
    "extras": [
     {
@@ -560,24 +560,22 @@
        [
         {
          "text": [
-          "00001019",
+          "00001008",
           "擦拭前"
          ],
          "tone": "sub"
         },
         {
          "page": 36,
+         "strip": 4,
          "part": "full",
-         "strip": 1,
-         "flip": true,
-         "mirror": true,
          "size": "count_large"
         }
        ],
        [
         {
          "text": [
-          "00001040",
+          "00001032",
           "擦拭"
          ],
          "tone": "sub",
@@ -585,27 +583,23 @@
         },
         {
          "page": 35,
+         "strip": 2,
          "part": "full",
-         "strip": 3,
-         "flip": true,
-         "mirror": true,
          "size": "count_large"
         }
        ],
        [
         {
          "text": [
-          "00016010",
+          "00016009",
           "擦拭前"
          ],
          "tone": "sub"
         },
         {
          "page": 16,
+         "strip": 2,
          "part": "full",
-         "strip": 1,
-         "flip": true,
-         "mirror": true,
          "size": "count_large"
         }
        ],
@@ -680,11 +674,11 @@
        ],
        [
         "Temperature",
-        "25°C"
+        "20.7°C"
        ],
        [
         "Humidity",
-        "70%"
+        "71%"
        ],
        [
         "噴印速度",
@@ -885,8 +879,8 @@
         "1P/1s",
         "X1",
         "11090/261/221/0/296",
-        "25°C",
-        "70%",
+        "20.7°C",
+        "71%",
         "2026.12.16",
         "5–36、38–39"
        ]

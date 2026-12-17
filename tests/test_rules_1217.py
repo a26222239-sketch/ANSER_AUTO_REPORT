@@ -185,23 +185,52 @@ def test_defect_measure_flags_prints_with_missing_ink():
 # ---------------------------------------------------------------- 2. 讀數檔：shown、span、mark_pages
 def test_wipe_label_goes_under_the_shown_print_and_span_gives_the_count():
     spec, values = compose(normalize(raw(SECOND)))
-    page = slide(spec, "Continuous Printing｜25°C｜1P/1s")
+    page = slide(spec, "Continuous Printing｜20.7°C｜1P/1s")      # 溫度一律按照紙本（使用者 2026-12-17）
     table = page["extras"][0]["table"]["rows"]
     labels = {row[0]["text"][0]: row[0]["text"][1] for row in table[1:] if isinstance(row[0]["text"], list)}
-    assert labels == {"00001019": "擦拭前", "00001040": "擦拭", "00016010": "擦拭前", "00016038": "擦拭"}
+    assert labels == {"00001008": "擦拭前", "00001032": "擦拭", "00016009": "擦拭前", "00016038": "擦拭"}
     assert values["Continuous Printing｜最低噴印重量的筆數"] == "21,573 筆"     # 紙上的最後一筆（span）
     assert values["Continuous Printing｜擦拭次數（合計）"] == "2 次"
     info = page["extras"][1]["table"]["rows"]
     assert ["取樣的計數", "00000003–00021573"] in info
+    assert ["Temperature", "20.7°C"] in info and ["Humidity", "71%"] in info
 
 
 @pytest.mark.parametrize("change, message", [
-    (lambda t: t.update(shown={"00001032": "00001019"}), "不能比標註的號碼小"),
+    (lambda t: t.update(shown={"00001032": "00001008"}), "不能比標註的號碼小"),
     (lambda t: t.update(span=["00000040", "00021573"]), "span"),
-    (lambda t: t["picks"].__setitem__(1, ["00001019", 35, {"strip": 1}]), "同一頁"),
+    (lambda t: t["picks"].__setitem__(1, ["00001008", 35, 1]), "同一頁"),
 ])
 def test_cp_new_fields_are_checked(change, message):
     data = raw(SECOND)
     change(data["cp"]["tests"][0])
     with pytest.raises(ComposeError, match=message):
         compose(normalize(data))
+
+
+# ---------------------------------------------------------------- 溫度一律按照紙本、嚴格選筆直的
+def test_paper_temperature_and_humidity_are_used_as_written():
+    data = raw(SECOND)
+    test = data["cp"]["tests"][0]
+    assert test["temp"] == "20.7°C" and test["hum"] == "71%"      # 紙本（檔名、草稿寫 25°C 的不算）
+    test["temp"], test["hum"] = "25°C", "68%"                        # 和濕度表（70%）不一樣：照紙本，不停下來
+    spec, values = compose(normalize(data))
+    assert "25°C／68%" in values["Continuous Printing｜最低噴印重量"]
+    del test["hum"]                                                  # 紙本沒寫濕度：照濕度表補
+    _, values = compose(normalize(data))
+    assert "25°C／70%" in values["Continuous Printing｜最低噴印重量"]
+    test["temp"] = "20.7°C"                                          # 溫度不在濕度表、紙本又沒寫濕度：停下來問
+    with pytest.raises(ComposeError, match="濕度表"):
+        compose(normalize(data))
+
+
+def test_straightness_is_compared_strictly():
+    """使用者 2026-12-17：「你要確保選筆直的，並且全部重新篩選，把選筆直的邏輯要嚴格執行」。"""
+    slant = {1032: 1.7, 1040: 3.4, 1033: -8.5, 1041: -5.7, 1019: -4.0, 1018: 2.3, 1008: -1.7, 1007: 2.3,
+             16009: 4.0, 16010: -6.3, 16002: -8.0, 16001: 5.1, 36: -0.6, 23: 1.1, 21572: 4.0, 21573: -4.6}
+    got = pick(slant=slant)
+    assert got["marked:1032"]["number"] == 1032        # 1.7° 比 3.4° 直（以前兩個都算「略斜」）
+    assert got["before:1032"]["number"] == 1008        # 1.7° 比 2.3° 直，即使 1018 比較接近擦拭
+    assert got["before:16038"]["number"] == 16009      # 都歪：取最不歪的
+    assert got["min"]["number"] == 36 and got["max"]["number"] == 21572
+    assert ct._straightness(None) == ct.UNMEASURED and ct._straightness(-1.7) == 1.7

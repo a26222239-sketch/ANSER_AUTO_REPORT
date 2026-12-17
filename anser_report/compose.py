@@ -512,11 +512,12 @@ class Composer:
         humidity, per_slide, limit, gap = self.c.cp_humidity, self.c.cp_per_slide, self.c.cp_limit, self.c.wipe_gap
         for test in self.cp:
             where = f"連續噴印｜第 {page_ranges(test['pages'])} 頁"
-            _require(test["temp"] in humidity,
-                     f"{where}：溫度 {test['temp']} 的濕度使用者還沒有說明（已知 {humidity}）：先問使用者")
-            _require(test["hum"] in (None, humidity[test["temp"]]),
-                     f"{where}：紙本寫的濕度 {test['hum']} 和 {test['temp']} 應有的 {humidity[test['temp']]} 不一致：先問使用者")
-            test["hum"] = test["hum"] or humidity[test["temp"]]
+            # 溫度一律按照紙本（使用者 2026-12-17：「寫進規則，一律按照紙本溫度」）——檔名、草稿、噴印條件的名稱寫的不算；
+            # 紙本寫了濕度也照紙本寫。濕度表（25°C＝70%…，使用者 2026-12-10）只在紙本沒寫濕度時補。
+            if not test["hum"]:
+                _require(test["temp"] in humidity,
+                         f"{where}：紙本沒寫濕度，溫度 {test['temp']} 又不在濕度表裡（{humidity}）：先問使用者")
+                test["hum"] = humidity[test["temp"]]
             speed(test["rate"])
             numbers = [pick["number"] for pick in test["picks"]]
             _require(len(numbers) <= limit, f"{where}：取樣超過 {limit} 個（先問使用者）")
@@ -543,7 +544,10 @@ class Composer:
             _require({shown.get(m, m) for m in test["marks"]} | set(test["before"]) <= set(numbers),
                      f"{where}：marks（有 shown 的用 shown）／before 裡的號碼要出現在 picks")
             page_of = {pick["number"]: pick["page"] for pick in test["picks"]}
-            for mark, rep in shown.items():         # 擦拭前不取那一次擦拭的那一頁（使用者 2026-12-17）
+            # 擦拭前不取那一次擦拭的那一頁（使用者 2026-12-17）：照新規則取樣的讀數（有 shown 或 mark_pages）才核對——
+            # 以前的取法擦拭前常和擦拭在同一張紙上，已交付的報告維持原樣
+            new_rule = bool(shown or test.get("mark_pages"))
+            for mark, rep in ((m, shown.get(m, m)) for m in wipes if new_rule):
                 prior = [b for b in test["before"] if int(b) < int(mark)]
                 if prior:
                     before = max(prior, key=int)
