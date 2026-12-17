@@ -15,6 +15,9 @@ from pathlib import Path
 import pytest
 import yaml
 
+import cv2
+import numpy as np
+
 from anser_report import counts as ct
 from anser_report.compose import ComposeError, compose, spec_text
 from anser_report.readings import ReadingsError, normalize
@@ -188,7 +191,7 @@ def test_wipe_label_goes_under_the_shown_print_and_span_gives_the_count():
     page = slide(spec, "Continuous Printing｜20.7°C｜1P/1s")      # 溫度一律按照紙本（使用者 2026-12-17）
     table = page["extras"][0]["table"]["rows"]
     labels = {row[0]["text"][0]: row[0]["text"][1] for row in table[1:] if isinstance(row[0]["text"], list)}
-    assert labels == {"00001008": "擦拭前", "00001032": "擦拭", "00016009": "擦拭前", "00016038": "擦拭"}
+    assert labels == {"00001007": "擦拭前", "00001032": "擦拭", "00016009": "擦拭前", "00016038": "擦拭"}
     assert values["Continuous Printing｜最低噴印重量的筆數"] == "21,573 筆"     # 紙上的最後一筆（span）
     assert values["Continuous Printing｜擦拭次數（合計）"] == "2 次"
     info = page["extras"][1]["table"]["rows"]
@@ -199,7 +202,7 @@ def test_wipe_label_goes_under_the_shown_print_and_span_gives_the_count():
 @pytest.mark.parametrize("change, message", [
     (lambda t: t.update(shown={"00001032": "00001008"}), "不能比標註的號碼小"),
     (lambda t: t.update(span=["00000040", "00021573"]), "span"),
-    (lambda t: t["picks"].__setitem__(1, ["00001008", 35, 1]), "同一頁"),
+    (lambda t: t["picks"].__setitem__(1, ["00001007", 35, 1]), "同一頁"),
 ])
 def test_cp_new_fields_are_checked(change, message):
     data = raw(SECOND)
@@ -234,3 +237,58 @@ def test_straightness_is_compared_strictly():
     assert got["before:16038"]["number"] == 16009      # 都歪：取最不歪的
     assert got["min"]["number"] == 36 and got["max"]["number"] == 21572
     assert ct._straightness(None) == ct.UNMEASURED and ct._straightness(-1.7) == 1.7
+
+
+# ---------------------------------------------------------------- 工整＝斜度、排列、字距、同字寬窄
+def drawn(number: str, rise=None, widen=None) -> np.ndarray:
+    """合成一個切好的大字計數噴印：``rise``＝每個字往上移幾個像素（V 字排列），``widen``＝每個字的寬度倍數（忽大忽小）。"""
+    rise = rise or [0] * len(number)
+    widen = widen or [1.0] * len(number)
+    glyphs = []
+    for digit, scale in zip(number, widen):
+        pad = np.full((160, 120), 255, np.uint8)
+        cv2.putText(pad, digit, (8, 130), cv2.FONT_HERSHEY_SIMPLEX, 4.2, 0, 14, cv2.LINE_AA)
+        ys, xs = np.where(pad < 128)
+        glyph = pad[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        glyphs.append(cv2.resize(glyph, (max(1, round(glyph.shape[1] * scale)), glyph.shape[0])))
+    height = max(g.shape[0] for g in glyphs)
+    canvas = np.full((height + 80, sum(g.shape[1] for g in glyphs) + 30 * len(glyphs) + 40), 255, np.uint8)
+    x = 30
+    for glyph, up in zip(glyphs, rise):
+        y = 40 - up + (height - glyph.shape[0])
+        canvas[y:y + glyph.shape[0], x:x + glyph.shape[1]] = np.minimum(canvas[y:y + glyph.shape[0], x:x + glyph.shape[1]], glyph)
+        x += glyph.shape[1] + 30
+    return cv2.cvtColor(canvas, cv2.COLOR_GRAY2BGR)
+
+
+def test_neatness_sees_a_v_shape_and_uneven_widths():
+    """使用者 2026-12-17：「36 看起來像 V 字排列，1008 看起來字體忽大忽小」——工整不只看斜度。"""
+    neat = ct.print_shape(drawn("00001007"), "00001007")
+    v_shape = ct.print_shape(drawn("00000036", rise=[0, -8, -16, -24, -24, -16, -8, 0]), "00000036")
+    uneven = ct.print_shape(drawn("00001008", widen=[1.0, 1.3, 0.85, 1.0, 1.0, 1.0, 1.15, 1.0]), "00001008")
+    assert neat["wave"] < 2 and neat["width"] < 5 and neat["pitch"] < 5
+    assert v_shape["wave"] > neat["wave"] + 5                       # 字的中心高低起伏
+    assert uneven["width"] > 25                                     # 同樣是 0，最寬比最窄多 50% 以上
+    assert ct.neat_penalty(neat) < ct.neat_penalty(v_shape) and ct.neat_penalty(neat) < ct.neat_penalty(uneven)
+    # 切圖左右顛倒（字讀不出來、方向是推定的）時，同字寬窄照樣量得到：號碼正讀、反讀各對一次
+    flipped = ct.print_shape(drawn("00001008", widen=[1.0, 1.3, 0.85, 1.0, 1.0, 1.0, 1.15, 1.0])[:, ::-1], "00001008")
+    assert flipped["width"] == pytest.approx(uneven["width"], abs=2)
+    # 字切不出來（小字 4 行、字數不對）時只看斜度，其他三項各算固定的量，不影響比較
+    assert ct.print_shape(drawn("0000100"), "00001007")["width"] is None
+
+
+def test_pick_ranks_by_the_neatness_score():
+    """這一份報告（20261217-001）實際量到的工整分數：初始取 23（36 字高低起伏），擦拭前取 1007（1008 的 0 寬窄不一）。"""
+    slant = {1032: 1.7, 1040: 3.4, 1033: -8.5, 1041: -5.7, 1019: 4.6, 1018: 2.3, 1008: -1.7, 1007: 2.3,
+             16009: 4.0, 16010: -6.3, 16002: -8.0, 16001: 5.1, 36: -0.6, 23: 1.1, 21572: 4.0, 21573: -4.6}
+    neat = {23: 0.99, 11: 2.02, 36: 2.81, 3: 4.01, 24: 4.88, 12: 5.55, 4: 6.65, 37: 9.0,
+            1007: 2.07, 1018: 3.17, 1019: 5.26, 1008: 6.01, 1032: 1.54, 1040: 2.10, 1041: 5.88, 1033: 8.03,
+            16038: 2.55, 16039: 4.25, 16047: 4.51, 16046: 4.57, 16009: 3.43, 16001: 4.34, 16002: 5.71, 16010: 6.66,
+            21572: 3.24, 21573: 4.01, 21516: 3.0, 16017: 4.0, 16027: 4.0}
+    assert pick(slant=slant)["min"]["number"] == 36                  # 只看斜度：36 最直
+    got = pick(slant=slant, neat=neat)
+    assert got["min"]["number"] == 23 and got["before:1032"]["number"] == 1007
+    assert got["marked:1032"]["number"] == 1032 and got["marked:16038"]["number"] == 16038
+    assert got["before:16038"]["number"] == 16009 and got["max"]["number"] == 21572
+    assert {36, 11} <= set(got["min"]["candidates"]) and 1008 in got["before:1032"]["candidates"]
+    assert pick(slant=slant, neat=neat, prefer=[36])["min"]["number"] == 36   # 工具量錯時的目視選定仍優先

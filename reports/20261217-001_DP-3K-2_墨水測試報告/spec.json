@@ -547,12 +547,12 @@
        ],
        [
         {
-         "text": "00000036",
+         "text": "00000023",
          "tone": "sub"
         },
         {
          "page": 38,
-         "strip": 2,
+         "strip": 3,
          "part": "full",
          "size": "count_large"
         }
@@ -560,15 +560,17 @@
        [
         {
          "text": [
-          "00001008",
+          "00001007",
           "擦拭前"
          ],
          "tone": "sub"
         },
         {
          "page": 36,
-         "strip": 4,
          "part": "full",
+         "strip": 3,
+         "flip": true,
+         "mirror": true,
          "size": "count_large"
         }
        ],

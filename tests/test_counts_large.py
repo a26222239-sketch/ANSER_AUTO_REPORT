@@ -206,6 +206,7 @@ def test_pick_command_for_one_inch_types(large_job, capsys):
     assert "紙本標「沒墨」（最後一個）" in out and "00006459" in out
     assert "只取到 2 個" in out                                    # 模擬頁的號碼都擠在頭尾兩次取樣：不湊數
     assert '"mirror"' not in out and '"flip"' not in out           # 方向記在偵測紀錄裡，規格片段不必寫
+    assert "工整分數" in out and "同字寬窄" in out                   # 工整的四項都印出來（使用者 2026-12-17）
     assert (job.work / "strips" / "pick.png").exists()
     # 總覽圖上看到工具把鏡像判錯時：--mirror 讓規格片段帶著 "mirror": true（上下翻面）
     assert main(["pick", "-r", "L001", "-p", "2-3", "--set", "3:S2=00006459", "--end", "00006459",

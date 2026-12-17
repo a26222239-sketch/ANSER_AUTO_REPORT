@@ -607,7 +607,7 @@ def test_pick_command_large_text_takes_six_per_slide(count_job, capsys):
     # 模擬頁只有 8 個號碼，而且 00000038／00000041、00016596／00016609 各是同一次取樣：
     # 可取的只有 4 個，不放幾乎一樣的圖湊到 6 個（使用者 2026-12-10）
     assert len(lines) == 4 and "只取到 4 個" in out
-    assert "00000041" not in out and "00016609" not in out
+    assert not any("00000041" in line or "00016609" in line for line in lines)   # 只會列在「其他候選」裡
     assert main(["pick", "-r", "C001"]) == 0
     out = capsys.readouterr().out
     assert "1 張投影片 8 個" in out and "上限 16 個" in out

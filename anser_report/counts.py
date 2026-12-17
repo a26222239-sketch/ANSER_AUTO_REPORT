@@ -591,6 +591,68 @@ def _straightness(slant: float | None) -> float:
     return abs(float(slant)) if slant is not None else UNMEASURED
 
 
+# 工整度（使用者 2026-12-17：「36看起來像V字排列，1008看起來字體忽大忽小，規則內有沒有更好的」）：除了字的斜度，
+# 還要看排列平不平（V 字、波浪）、字距均不均、同樣的字寬窄一不一樣（紙走得忽快忽慢，字被拉寬或壓窄）。
+# 每一項除以「看得出來」的量（第二份 DP-3K-2 的大字目視定的：斜 3.5°、排列偏 3.5% 字高、字距差 10%、同字寬窄差 20%
+# 都一眼看得出來），加起來就是工整分數——越小越工整。00000036：斜 0.6°、排列 3.6%（V 字）、字距 5.2%、0 的寬窄 1.22 倍
+# → 2.82；00000023：1.1°、0.4%、2.6%、1.06 倍 → 0.99。00001008：字距 17.5%、0 的寬窄 1.21 倍 → 4.14。
+NEAT_UNITS = {"slant": SLANTED, "wave": 3.5, "pitch": 10.0, "width": 20.0}
+NEAT_UNREAD = 1.0        # 字切不出來（黏在一起、字數不對）時，這一部分當成「看得出來」的程度
+
+
+def _glyph_boxes(img: np.ndarray) -> list[tuple[int, int, int, int]]:
+    """切好的計數噴印（大字：一行）裡每個字的外框 (x, y, w, h)，由左到右；太小的墨點不算。"""
+    gray = to_gray(img).astype(np.float32)
+    dark = float(np.percentile(gray, 5))
+    ink = (gray < min(160.0, dark + 0.5 * (255.0 - dark))).astype(np.uint8)
+    count, _, stats, _ = cv2.connectedComponentsWithStats(ink, 8)
+    height = ink.shape[0]
+    boxes = [tuple(int(v) for v in stats[i][:4]) for i in range(1, count)
+             if stats[i][4] > 0.002 * ink.size and stats[i][3] > 0.3 * height]
+    return sorted(boxes)
+
+
+def print_shape(img: np.ndarray, number: str | None = None) -> dict[str, float | None]:
+    """切好的計數噴印「工整」的幾個量：``slant``＝字的斜度（度）；``wave``＝字的中心偏離一直線最多幾 % 字高（V 字、波浪）；
+    ``pitch``＝字距的變異（%）；``width``＝同樣的字最寬比最窄多幾 %（字忽大忽小；不管切圖左右有沒有顛倒）。字切不出來（字數和號碼不合）時
+    後三項是 None——小字（4 行）也是，只看斜度。"""
+    out: dict[str, float | None] = {"slant": print_slant(img), "wave": None, "pitch": None, "width": None}
+    boxes = _glyph_boxes(img)
+    if len(boxes) < 4 or (number is not None and len(boxes) != len(number)):
+        return out
+    xs = np.array([x + w / 2.0 for x, _, w, _ in boxes])
+    mids = np.array([y + h / 2.0 for _, y, _, h in boxes])
+    size = float(np.median([h for *_, h in boxes]))
+    a, b = np.polyfit(xs, mids, 1)
+    out["wave"] = round(float(np.max(np.abs(mids - (a * xs + b))) / size * 100.0), 1)
+    steps = np.diff(xs)
+    out["pitch"] = round(float(np.std(steps) / np.mean(steps) * 100.0), 1)
+    if number is not None:
+        # 切圖的方向不一定是正的（字讀不出來時方向是推定的；左右顛倒時字的順序是反的）：
+        # 號碼正讀、反讀各對一次，取較小的——對錯字會把 1 和 0 這種寬度本來就不同的字拿來比，一定比較大。
+        out["width"] = min(_width_spread(order, boxes) for order in (number, number[::-1]))
+    return out
+
+
+def _width_spread(number: str, boxes: list[tuple[int, int, int, int]]) -> float:
+    """同樣的字最寬比最窄多幾 %（號碼的第 i 個字對第 i 個外框）。"""
+    spans: dict[str, list[int]] = {}
+    for digit, (_, _, w, _) in zip(number, boxes):
+        spans.setdefault(digit, []).append(w)
+    ratios = [max(ws) / min(ws) for ws in spans.values() if len(ws) > 1 and min(ws) > 0]
+    return round((max(ratios) - 1.0) * 100.0, 1) if ratios else 0.0
+
+
+def neat_penalty(shape: dict[str, float | None]) -> float:
+    """工整分數（越小越工整）：每一項除以 ``NEAT_UNITS``（看得出來的量）加起來；量不出來的斜度當成 ``UNMEASURED``，
+    其他量不出來的各算 ``NEAT_UNREAD``。"""
+    total = _straightness(shape.get("slant")) / NEAT_UNITS["slant"]
+    for name in ("wave", "pitch", "width"):
+        value = shape.get(name)
+        total += NEAT_UNREAD if value is None else abs(float(value)) / NEAT_UNITS[name]
+    return round(total, 2)
+
+
 # 取樣的區間（使用者 2026-12-17）：初始噴印＝最小筆數到最小筆數 +50；最終噴印＝最大筆數 −50 到最大筆數；
 # 擦拭／抽墨前＝原本的擦拭前（比擦拭小的最近一筆）上下 30 筆，但不超過擦拭的筆數。
 EDGE_WINDOW = 50
@@ -624,15 +686,23 @@ def suspect_defects(defect: dict[int, float | None]) -> set[int]:
     return {n for n, v in defect.items() if v is not None and v >= floor}
 
 
+def _ranker(slant: dict[int, float | None] | None, neat: dict[int, float] | None) -> Callable[[int], float]:
+    """比「工整」的分數：有 ``neat``（工整分數）就用它，否則只比斜度（:func:`_straightness`）。"""
+    if neat is not None:
+        return lambda n: float(neat.get(n, NEAT_UNREAD * 4))
+    return lambda n: _straightness((slant or {}).get(n))
+
+
 def _neat_key(slant: dict[int, float | None] | None, anchor: int,
-              prefer: Sequence[int] = ()) -> Callable[[int], tuple[int, float, int]]:
+              prefer: Sequence[int] = (), neat: dict[int, float] | None = None) -> Callable[[int], tuple[int, float, int]]:
     """「最工整、字體最平整」：字的斜度最小的（嚴格比斜幾度，:func:`_straightness`），一樣直時取離 ``anchor`` 近的。
     ``prefer``（`pick --neat`）只用在工具明顯量錯的時候（例如疊到別的墨跡、字被壓扁）——使用者 2026-12-17 要求
     選筆直的邏輯嚴格執行，一般照量出來的斜度挑。"""
     chosen = set(int(n) for n in prefer)
+    rank = _ranker(slant, neat)
 
     def key(n: int) -> tuple[int, float, int]:
-        return (0 if n in chosen else 1, _straightness((slant or {}).get(n)), abs(n - anchor))
+        return (0 if n in chosen else 1, rank(n), abs(n - anchor))
     return key
 
 
@@ -664,7 +734,8 @@ def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int =
                 blocked: Sequence[int] = (), per_slide: int = 8, end: int | None = None,
                 slant: dict[int, float | None] | None = None, pages: dict[int, int] | None = None,
                 mark_pages: Sequence[int] = (), defective: Sequence[int] = (),
-                unfit: Sequence[int] = (), anchors: Sequence[int] = (), prefer: Sequence[int] = ()) -> list[dict[str, Any]]:
+                unfit: Sequence[int] = (), anchors: Sequence[int] = (), prefer: Sequence[int] = (),
+                neat: dict[int, float] | None = None) -> list[dict[str, Any]]:
     """依使用者的取樣規則（2026-12-09、12-10），從可用的計數號碼裡挑出要放進報告的號碼。
 
     規則：最小的號碼一定是第一個、最大的一定是最後一個；旁邊寫了「擦拭」或「抽墨」的號碼（``marked``）一定要取，
@@ -702,7 +773,7 @@ def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int =
         return []
     if pages is not None:
         return _pick_by_windows(pool, marked, limit, blocked, per_slide, end, slant, pages, mark_pages,
-                                defective, unfit, prefer)
+                                defective, unfit, prefer, neat)
     limit = max(1, int(limit))
     why: dict[int, str] = {}
 
@@ -742,10 +813,11 @@ def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int =
                 # 只取離已取的號碼夠遠（至少半個間距）的；一個都沒有就讓名額空著（只取可取的數量）
                 apart = [n for n in left if min(abs(n - m) for m in why) >= step / 2.0]
                 choice = min(apart, key=lambda n: abs(n - target), default=None)
-                if slant is not None:
-                    # 等距的位置附近（前後四分之一個間距）有好幾個號碼時，盡可能取筆直的（使用者 2026-12-16）
+                if slant is not None or neat is not None:
+                    # 等距的位置附近（前後四分之一個間距）有好幾個號碼時，取最工整的（使用者 2026-12-16、12-17）
                     near = [n for n in apart if abs(n - target) <= NEAR_TARGET * step]
-                    choice = min(near, key=lambda n: (_straightness(slant.get(n)), abs(n - target)), default=choice)
+                    rank = _ranker(slant, neat)
+                    choice = min(near, key=lambda n: (rank(n), abs(n - target)), default=choice)
                 if choice is not None:
                     why[choice] = "spread"
     # 取樣不是等距的（紙少的時候）：等距的位置附近沒有圖，名額空著——但別的地方還有「另一次取樣」的圖時補上，
@@ -757,12 +829,13 @@ def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int =
         choice = max(left, key=lambda n: (min(abs(n - m) for m in why), -n), default=None)
         if choice is None or min(abs(choice - m) for m in why) < spacing / 4.0:
             break
-        if slant is not None:
-            # 離已取的號碼差不多遠的（和最遠的相差不到四分之一個間距）裡，盡可能取筆直的
+        if slant is not None or neat is not None:
+            # 離已取的號碼差不多遠的（和最遠的相差不到四分之一個間距）裡，取最工整的
+            rank = _ranker(slant, neat)
             far = min(abs(choice - m) for m in why)
             floor = max(spacing / 4.0, far - NEAR_TARGET * spacing)
             good = [n for n in left if min(abs(n - m) for m in why) >= floor]
-            choice = min(good, key=lambda n: (_straightness(slant.get(n)), -min(abs(n - m) for m in why), n))
+            choice = min(good, key=lambda n: (rank(n), -min(abs(n - m) for m in why), n))
         why[choice] = "spread"
     return [{"number": n, "why": why[n], **({"gap": gaps_of[n]} if n in gaps_of else {})} for n in sorted(why)]
 
@@ -770,7 +843,7 @@ def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int =
 def _pick_by_windows(pool: list[int], marked: Sequence[int], limit: int, blocked: Sequence[int], per_slide: int,
                      end: int | None, slant: dict[int, float | None] | None, pages: dict[int, int],
                      mark_pages: Sequence[int], defective: Sequence[int], unfit: Sequence[int],
-                     prefer: Sequence[int] = ()) -> list[dict[str, Any]]:
+                     prefer: Sequence[int] = (), neat: dict[int, float] | None = None) -> list[dict[str, Any]]:
     """使用者 2026-12-17 的取樣規則：「取噴印最工整，字體最平整，沒有被切割，沒有被重疊的圖」。
 
     * **初始噴印**：最小筆數到最小筆數 +50（``EDGE_WINDOW``）之間最工整的圖；**最終噴印**：最大筆數 −50 到最大筆數。
@@ -779,19 +852,21 @@ def _pick_by_windows(pool: list[int], marked: Sequence[int], limit: int, blocked
       報告上「擦拭」寫在取的那一張下面；擦拭次數照紙本的標註算。
     * **擦拭／抽墨前**：比擦拭小的最近一筆（原本的擦拭前）上下 30 筆（``BEFORE_WINDOW``），但不超過擦拭的筆數；
       取的那一筆所在的頁不能出現擦拭或抽墨的字眼（``mark_pages``，加上標註所在的頁），而且必為噴印有缺陷的圖
-      （例如字體不完全；不包含被切割、被重疊的圖）。使用者的回覆（2026-12-17）：區間裡沒有缺陷的圖時，
-      **取區間裡最接近擦拭的**（之後使用者問「為什麼 16010 仍然是歪的」：先挑直的，一樣直時才比遠近）；區間裡的頁都有擦拭字眼時，**放寬頁面限制，但不取那一次擦拭的那一頁**。
-      候選裡先取有缺陷的，再取最直的（「取噴印最工整」——使用者 2026-12-17 問「為什麼 16010 仍然是歪的」，
-      接著要求「選筆直的邏輯要嚴格執行」），一樣直時取最接近擦拭的（:func:`_straightness`：嚴格比斜幾度）。
-    * 其餘名額照舊平均分配（附近有直的先挑直的）。
+      （例如字體不完全；不包含被切割、被重疊的圖）。使用者的回覆（2026-12-17）：區間裡沒有缺陷的圖時取區間裡
+      最接近擦拭的；區間裡的頁都有擦拭字眼時，**放寬頁面限制，但不取那一次擦拭的那一頁**。之後使用者問
+      「為什麼 16010 仍然是歪的」：候選裡先取有缺陷的，再取最工整的，一樣工整時才取最接近擦拭的。
+    * 其餘名額照舊平均分配（附近有工整的先挑工整的）。
 
-    「最工整」＝目視選定的（``prefer``，`pick --neat`）優先，其次字的斜度最小（``slant``，只是參考）；``blocked``（被壓扁、拉長、工具沒有把握）與 ``unfit``（被紙邊切掉、
-    只印出一小截）不算工整的候選；被疊在一起的圖形工具本來就不會框，不在 ``pool`` 裡。
+    「最工整」（使用者 2026-12-17：「選筆直的邏輯要嚴格執行」，接著「36 看起來像 V 字排列，1008 看起來字體忽大忽小」）：
+    目視選定的（``prefer``，`pick --neat`，只用在工具明顯量錯的時候）優先，其次工整分數最小（``neat``：
+    :func:`neat_penalty`＝斜度、排列、字距、同字寬窄；沒有給時只比斜度 ``slant``）。``blocked``（被壓扁、拉長、
+    工具沒有把握）與 ``unfit``（被紙邊切掉、只印出一小截）不算工整的候選；被疊在一起的圖形工具本來就不會框，不在 ``pool`` 裡。
+    每一個取的圖帶 ``candidates``（那個區間比過的號碼），`pick` 依工整分數列出來給人核對。
     區間裡沒有工整的圖時退回舊的取法（最小／最大／標註本身），結果帶 ``"fallback": True``。
     擦拭前在放寬之後仍然找不到時停下來（``ValueError``）——先問使用者。
     """
     avoid, bad = set(int(n) for n in blocked), set(int(n) for n in unfit)
-    neat = [n for n in pool if n not in avoid and n not in bad]
+    usable = [n for n in pool if n not in avoid and n not in bad]
     flaws = set(int(n) for n in defective)
     lo, hi = pool[0], pool[-1]
     why: dict[int, str] = {}
@@ -818,9 +893,9 @@ def _pick_by_windows(pool: list[int], marked: Sequence[int], limit: int, blocked
         if mark not in pool:
             raise ValueError(f"有標註的號碼 {mark:08d} 不在可用的號碼裡")
         page = pages.get(mark)
-        same = [n for n in neat if pages.get(n) == page and n >= mark and n not in why]
-        shown = min(same, key=_neat_key(slant, mark, prefer)) if same else mark
-        take(shown, "marked", mark=mark, page=page, **({} if same else {"fallback": True}))
+        same = [n for n in usable if pages.get(n) == page and n >= mark and n not in why]
+        shown = min(same, key=_neat_key(slant, mark, prefer, neat)) if same else mark
+        take(shown, "marked", mark=mark, page=page, candidates=same, **({} if same else {"fallback": True}))
         earlier = [n for n in pool if n < mark]
         if not earlier:
             continue
@@ -837,18 +912,17 @@ def _pick_by_windows(pool: list[int], marked: Sequence[int], limit: int, blocked
         flawed = [n for n in group if n in flaws]
         # 「取噴印最工整」也適用於擦拭前（使用者 2026-12-17 問「為什麼 16010 仍然是歪的」、要求選筆直的嚴格執行）：
         # 有缺陷的優先；其次最直的（嚴格比斜幾度）；一樣直時取最接近擦拭的
-        chosen_first = set(int(n) for n in prefer)
-        before = min(flawed or group, key=lambda n: (0 if n in chosen_first else 1, _straightness((slant or {}).get(n)),
-                                                     mark - n))
-        take(before, "before", mark=mark, basis=basis, window=[low, top], defect=bool(flawed), relaxed=relaxed)
+        before = min(flawed or group, key=_neat_key(slant, mark, prefer, neat))
+        take(before, "before", mark=mark, basis=basis, window=[low, top], defect=bool(flawed), relaxed=relaxed,
+             candidates=flawed or group)
     for reason, anchor, low, top in (("min", lo, lo, lo + EDGE_WINDOW), ("max", hi, hi - EDGE_WINDOW, hi)):
         if reason == "max" and end is not None:
             continue
-        inside = [n for n in neat if low <= n <= top and n not in why]
+        inside = [n for n in usable if low <= n <= top and n not in why]
         if inside:
-            take(min(inside, key=_neat_key(slant, anchor, prefer)), reason, window=[low, top])
+            take(min(inside, key=_neat_key(slant, anchor, prefer, neat)), reason, window=[low, top], candidates=inside)
         elif not any(low <= n <= top for n in why):         # 區間裡已經有擦拭之類的圖時，那一張就是初始／最終
-            rest = [n for n in (neat if reason == "min" else reversed(neat)) if n not in why]
+            rest = [n for n in (usable if reason == "min" else reversed(usable)) if n not in why]
             if rest:
                 take(rest[0], reason, window=[low, top], fallback=True)
     if len(why) > limit:
@@ -858,7 +932,7 @@ def _pick_by_windows(pool: list[int], marked: Sequence[int], limit: int, blocked
     free = min(limit, slides * per_slide) - len(why)
     if free > 0:
         rest = [c["number"] for c in pick_counts(pool, limit=len(why) + free, blocked=sorted(avoid | bad),
-                                                 per_slide=len(why) + free, slant=slant, anchors=sorted(why))
+                                                 per_slide=len(why) + free, slant=slant, anchors=sorted(why), neat=neat)
                 if c["why"] == "spread"]
         for number in rest[:free]:
             take(number, "spread")

@@ -425,7 +425,7 @@ PICK_SIZES = {"small": (8, 16), "large": (6, 12)}       # 連續噴印：每張�
 def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
     """連續噴印：依使用者的取樣規則，從計數噴印裡挑出要放進報告的圖形。"""
     from .counts import (BEFORE_WINDOW, EDGE_WINDOW, LEANS, SHAPES, SLANTED, STRAIGHT, WIPE_GAP, lean_of,
-                         pick_counts, print_defect, print_slant, suspect_defects, wipe_abnormal)
+                         neat_penalty, pick_counts, print_defect, print_shape, suspect_defects, wipe_abnormal)
     from .overlay import contact_sheet
     from .strips import detect_job_strips, strip_image
 
@@ -489,6 +489,8 @@ def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
     # 每個圖形切好之後（報告上的樣子）字的斜度：平均分配的號碼盡可能取筆直的（使用者 2026-12-16）。
     # 一頁一頁讀，不把所有的頁面同時留在記憶體裡
     slants: dict[int, float | None] = {}
+    shapes: dict[int, dict[str, float | None]] = {}   # 工整的四項：斜度、排列、字距、同字寬窄（使用者 2026-12-17）
+    neat: dict[int, float] = {}                     # 工整分數（越小越工整）
     defects: dict[int, float | None] = {}        # 筆畫裡缺墨的比例：擦拭／抽墨前「有缺陷」的參考（使用者 2026-12-17）
     for index in sorted({entry["page"] for entry in prints.values()}):
         page_img = job.load_page(index)
@@ -496,7 +498,9 @@ def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
             if entry["page"] == index:
                 key = (index, entry["id"])
                 crop = strip_image(job, page_img, index, entry["id"], "full", flip=key in turned, mirror=key in mirrored)[0]
-                slants[number], defects[number] = print_slant(crop), print_defect(crop)
+                shapes[number] = print_shape(crop, f"{number:08d}")
+                slants[number], defects[number] = shapes[number]["slant"], print_defect(crop)
+                neat[number] = neat_penalty(shapes[number])
         del page_img
     # 使用者 2026-12-17 的取樣規則：初始／最終各在 50 筆的區間裡取最工整的、擦拭取同一頁最工整的、
     # 擦拭前在 ±30 筆的區間裡取有缺陷的；寫了擦拭／抽墨字眼的頁（--mark-page）不取擦拭前
@@ -512,7 +516,7 @@ def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
         chosen = pick_counts(sorted(prints), marked=marked, limit=args.limit, blocked=blocked,
                              per_slide=args.per_slide, end=end, slant=slants,
                              pages={n: entry["page"] for n, entry in prints.items()}, mark_pages=mark_pages,
-                             defective=sorted(flawed), unfit=unfit,
+                             defective=sorted(flawed), unfit=unfit, neat=neat,
                              prefer=[number_of.get(_count_key(item)) or _no_print(item) for item in args.neat or []])
     except ValueError as exc:
         raise JobError(str(exc)) from None
@@ -553,21 +557,31 @@ def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
                     + ("｜區間裡的頁都寫了擦拭／抽墨：放寬，不取那一次擦拭的那一頁（使用者 2026-12-17）"
                        if pick["relaxed"] else ""))
         flaw = defects.get(number)
+        form = shapes.get(number) or {}
+        parts = "、".join(f"{label} {'—' if form.get(key) is None else f'{form[key]:.1f}%'}"
+                          for key, label in (("wave", "排列"), ("pitch", "字距"), ("width", "同字寬窄")))
         print(f"  {order:>2}. {number:08d}｜第 {entry['page']} 頁 {entry['id']}｜{SHAPES.get(entry['shape'], entry['shape'])}"
-              f"｜{tilt}｜缺墨 {'—' if flaw is None else f'{flaw:.3f}'}｜{reasons[pick['why']]}{note}{flag}{gap}")
+              f"｜工整分數 {neat.get(number, 0):.2f}（{tilt}、{parts}）｜缺墨 {'—' if flaw is None else f'{flaw:.3f}'}"
+              f"｜{reasons[pick['why']]}{note}{flag}{gap}")
+        rivals = sorted((n for n in pick.get("candidates") or [] if n != number), key=lambda n: (neat.get(n, 99.0), n))
+        if rivals:                       # 同一個區間比過的其他圖（工整分數越小越工整）：給人核對「最工整」
+            shown = "、".join(f"{n:08d}（第 {prints[n]['page']} 頁 {prints[n]['id']}）{neat.get(n, 0):.2f}"
+                             for n in rivals[:6])
+            print(f"      同一個區間的其他候選（工整分數）：{shown}{'…' if len(rivals) > 6 else ''}")
         previous = number
         if entry["page"] not in cache:
             cache[entry["page"]] = job.load_page(entry["page"])
         flip = (entry["page"], entry["id"]) in turned
         mirror = (entry["page"], entry["id"]) in mirrored
         image = strip_image(job, cache[entry["page"]], entry["page"], entry["id"], "full", flip=flip, mirror=mirror)[0]
-        cells.append((image, f"{order}. {number:08d}  p{entry['page']} {entry['id']}  {LEANS[lean]}  {reasons[pick['why']]}"))
+        cells.append((image, f"{order}. {number:08d}  p{entry['page']} {entry['id']}  {LEANS[lean]}"
+                             f"  工整分數 {neat.get(number, 0):.2f}  {reasons[pick['why']].replace('−', '-')}"))
         refs.append({"page": entry["page"], "strip": int(entry["id"][1:]), "part": "full",
                      **({"flip": True} if flip else {}), **({"mirror": True} if mirror else {})})
     tally = [sum(1 for pick in chosen if lean_of(slants.get(pick["number"])) == level) for level in range(len(LEANS))]
     print("字的斜度：" + "、".join(f"{name} {n} 個" for name, n in zip(LEANS, tally) if n)
-          + f"（平均分配的號碼，在等距的位置前後四分之一個間距以內先挑筆直的；筆直＝小於 {STRAIGHT}°、"
-          f"歪斜＝{SLANTED}° 以上）")
+          + f"（筆直＝小於 {STRAIGHT}°、歪斜＝{SLANTED}° 以上）。每個區間取工整分數最小的——斜度、排列（V 字、波浪）、"
+          "字距、同字寬窄四項加起來，越小越工整；平均分配的號碼在等距的位置前後四分之一個間距以內取")
     sheet = job.work / "strips" / "pick.png"
     sheet.parent.mkdir(parents=True, exist_ok=True)
     contact_sheet(cells, cols=3 if args.text == "large" else 4, thumb=620 if args.text == "large" else 460).save(sheet)
