@@ -1397,10 +1397,40 @@ class Composer:
             cols_2 = {**cols, "col_widths": self.model_widths([4.4, 3.5, 2.5, 4.2, 4.0, 3.0, 4.5, 3.1])}
             pages.append([{"box": ["2.05cm", "3.9cm", "29.2cm", "13.6cm"],
                            "table": {"rows": [header] + sl_rows, **cols_2, "vrules": [2]}}])
+        for extras in pages:
+            for extra in extras:
+                if extra["table"]["rows"][0] == header:
+                    extra["table"] = self.fit_fire(extra["table"])
         total = len(pages)
         return [{"type": "表格頁",
                  "fields": {"標題": "測試總覽" if total == 1 else f"測試總覽 ({n}/{total})"}, "extras": extras}
                 for n, extras in enumerate(pages, start=1)]
+
+    @staticmethod
+    def fit_fire(table: dict[str, Any]) -> dict[str, Any]:
+        """測試總覽的 Fire Parameter 欄（第 4 欄）放不下最長的參數時加寬，寬度從第 1 欄挪過來；放得下就不動
+        （和 :meth:`model_widths` 同一個做法）。紙本的參數被紙邊切掉、照讀到的寫並加「…」時會比較寬（2026-12-17）。"""
+        rows, widths, size = table["rows"], table["col_widths"], table.get("font_size", 12)
+
+        def column(index: int) -> list[str]:
+            texts = []
+            for row in rows:
+                at = index - (len(rows[0]) - len(row))          # 跨列的格子在後面幾列沒有寫：欄的位置往前移
+                if 0 <= at < len(row):
+                    cell = row[at]
+                    texts.append(str(cell["text"] if isinstance(cell, dict) else cell))
+            return texts
+
+        def need(index: int) -> float:
+            longest = max((textmetrics.text_width(text, size) for text in column(index)), default=0.0)
+            return math.ceil((longest / 28.3465 + 0.6) * 10) / 10      # 左右邊距各 0.2 cm，再留 0.2 cm
+
+        extra = round(max(0.0, need(3) - widths[3]), 1)
+        if not extra:
+            return table
+        _require(round(widths[0] - extra, 1) >= need(0),
+                 "測試總覽：Fire Parameter 欄放不下，第 1 欄也挪不出寬度——先向使用者提案怎麼排")
+        return {**table, "col_widths": [round(widths[0] - extra, 1), *widths[1:3], round(widths[3] + extra, 1), *widths[4:]]}
 
     def overview_cols(self) -> dict[str, Any]:
         """測試總覽表格的欄寬、字級與列高。"""

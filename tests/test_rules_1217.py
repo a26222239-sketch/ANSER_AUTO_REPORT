@@ -292,3 +292,21 @@ def test_pick_ranks_by_the_neatness_score():
     assert got["before:16038"]["number"] == 16009 and got["max"]["number"] == 21572
     assert {36, 11} <= set(got["min"]["candidates"]) and 1008 in got["before:1032"]["candidates"]
     assert pick(slant=slant, neat=neat, prefer=[36])["min"]["number"] == 36   # 工具量錯時的目視選定仍優先
+
+
+# ---------------------------------------------------------------- 測試總覽：Fire Parameter 欄放不下時加寬
+def test_overview_fire_column_widens_only_when_needed():
+    """參數被紙邊切掉、照讀到的寫並加「…」時比較寬（第三份 DP-3K-2，2026-12-17）：從第 1 欄挪寬度；放得下就不動。"""
+    from anser_report.compose import Composer
+
+    header = ["測試項目", "條件", "機型", "Fire Parameter", "Temperature", "Humidity", "Testing Date", "掃描頁"]
+    widths = [6.7, 3.6, 2.7, 4.7, 3.2, 2.5, 3.3, 2.5]
+    table = {"rows": [header, ["Continuous Printing", "1P/1s", "X1", "11090/261/221/0/29…", "15°C", "30%", "2026.12.17",
+                               "1–32"]], "col_widths": widths, "font_size": 12}
+    wide = Composer.fit_fire(table)["col_widths"]
+    assert wide[3] > widths[3] and wide[0] < widths[0] and sum(wide) == pytest.approx(sum(widths))
+    table["rows"][1][3] = "8.47 V／1.9 μs"
+    assert Composer.fit_fire(table)["col_widths"] == widths
+    spec, _ = compose(normalize(raw(REPO / "reports" / "20261217-002_DP-3K-2_墨水測試報告")))
+    overview = slide(spec, "測試總覽")["extras"][1]["table"]
+    assert overview["col_widths"][3] > 4.7
