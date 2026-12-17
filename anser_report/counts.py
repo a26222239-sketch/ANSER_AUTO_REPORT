@@ -26,7 +26,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, Callable, Sequence
 
 import cv2
 import numpy as np
@@ -588,9 +588,80 @@ def _straightness(slant: float | None) -> tuple[int, float]:
     return lean, (abs(float(slant)) if lean == 2 and slant is not None else 0.0)
 
 
+# 取樣的區間（使用者 2026-12-17）：初始噴印＝最小筆數到最小筆數 +50；最終噴印＝最大筆數 −50 到最大筆數；
+# 擦拭／抽墨前＝原本的擦拭前（比擦拭小的最近一筆）上下 30 筆，但不超過擦拭的筆數。
+EDGE_WINDOW = 50
+BEFORE_WINDOW = 30
+# 「有缺陷」的參考量（擦拭／抽墨前必為噴印有缺陷的圖，例如字體不完全）：筆畫裡缺墨的白點佔筆畫的比例。
+# 用兩份已交付報告的切圖量過：小字的擦拭前中位數 0.106（其他 0.071），大字的抽墨前 0.003–0.009（和其他一樣完整）——
+# 分得不乾淨，所以只當參考（`pick` 標「疑似有缺陷」），一定要目視確認（`--defect`／`--no-defect` 更正）。
+DEFECT_RATIO = 1.5       # 比同一個噴印條件的中位數大這麼多倍
+DEFECT_MARGIN = 0.02     # 而且至少多這麼多（大字的中位數很小，倍數沒有意義）
+
+
+def print_defect(img: np.ndarray) -> float | None:
+    """切好的計數噴印筆畫裡缺墨的比例（0＝筆畫完整；噴嘴不出墨時字裡會有白線、白點）。量不出來回傳 None。"""
+    gray = to_gray(img).astype(np.float32)
+    dark = float(np.percentile(gray, 5))
+    ink = gray < min(160.0, dark + 0.5 * (255.0 - dark))
+    if ink.mean() < 0.02:
+        return None
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+    closed = cv2.morphologyEx(ink.astype(np.uint8), cv2.MORPH_CLOSE, kernel) > 0
+    return round(float((closed & ~ink).sum() / max(1, int(closed.sum()))), 3)
+
+
+def suspect_defects(defect: dict[int, float | None]) -> set[int]:
+    """「疑似有缺陷」的號碼：缺墨的比例明顯比同一個噴印條件的中位數高（只當參考，要目視確認）。"""
+    values = [v for v in defect.values() if v is not None]
+    if not values:
+        return set()
+    median = float(np.median(values))
+    floor = max(median * DEFECT_RATIO, median + DEFECT_MARGIN)
+    return {n for n, v in defect.items() if v is not None and v >= floor}
+
+
+def _neat_key(slant: dict[int, float | None] | None, anchor: int,
+              prefer: Sequence[int] = ()) -> Callable[[int], tuple[int, float, int]]:
+    """「最工整、字體最平整」：目視選定的（``prefer``）優先；其次字的斜度最小的（量不出來的排在後面），
+    一樣直時取離 ``anchor`` 近的。工具量的斜度只是參考，哪一個最工整以目視為準（`pick --neat`）。"""
+    chosen = set(int(n) for n in prefer)
+
+    def key(n: int) -> tuple[int, float, int]:
+        value = (slant or {}).get(n)
+        return (0 if n in chosen else 1, abs(float(value)) if value is not None else 99.0, abs(n - anchor))
+    return key
+
+
+def _fix_required(pool: list[int], clear: list[int], marked: Sequence[int], end: int | None, why: dict[int, str],
+                  gaps_of: dict[int, int], fix: Callable[[int, str], None]) -> None:
+    """2026-12-17 以前的取法：最小、最大（或沒墨）、有標註的與它前一個。"""
+    fix(clear[0], "min")
+    if end is not None:
+        end = int(end)
+        if end not in pool:
+            raise ValueError(f"標「{END_MARK}」的號碼 {end:08d} 不在可用的號碼裡")
+        if end != pool[-1]:
+            raise ValueError(f"標「{END_MARK}」的號碼 {end:08d} 不是最大的號碼（還有 {pool[-1]:08d}）："
+                             f"「{END_MARK}」是最後一筆——確認標註對應的號碼，以及這些頁是不是同一個噴印條件")
+        why[end] = "end"
+    elif len(clear) > 1:
+        fix(clear[-1], "max")
+    for mark in sorted(set(int(m) for m in marked)):
+        if mark not in pool:
+            raise ValueError(f"有標註的號碼 {mark:08d} 不在可用的號碼裡")
+        earlier = [n for n in pool if n < mark]
+        if earlier:
+            fix(earlier[-1], "before")
+            gaps_of[mark] = mark - earlier[-1]
+        why[mark] = "marked"                                 # 既是最小／最大又有標註：以標註為準
+
+
 def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int = 16,
                 blocked: Sequence[int] = (), per_slide: int = 8, end: int | None = None,
-                slant: dict[int, float | None] | None = None) -> list[dict[str, Any]]:
+                slant: dict[int, float | None] | None = None, pages: dict[int, int] | None = None,
+                mark_pages: Sequence[int] = (), defective: Sequence[int] = (),
+                unfit: Sequence[int] = (), anchors: Sequence[int] = (), prefer: Sequence[int] = ()) -> list[dict[str, Any]]:
     """依使用者的取樣規則（2026-12-09、12-10），從可用的計數號碼裡挑出要放進報告的號碼。
 
     規則：最小的號碼一定是第一個、最大的一定是最後一個；旁邊寫了「擦拭」或「抽墨」的號碼（``marked``）一定要取，
@@ -618,10 +689,17 @@ def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int =
     大字、小字都不修圖。沒有給 ``slant`` 時和以前完全一樣。
     回傳由小到大的清單：``[{"number": 38, "why": "min"}, …]``，``why`` 為 min／max／end／marked／before／spread；
     有標註的號碼另外帶 ``"gap"``＝它和前一個號碼相差多少（超過 ``WIPE_GAP`` 視為異常，見 ``wipe_abnormal``）。
+
+    **給了 ``pages``（每個號碼在第幾頁）時，照使用者 2026-12-17 的取樣規則**（:func:`_pick_by_windows`）：
+    初始、最終、擦拭／抽墨各在自己的區間裡取最工整的圖，擦拭／抽墨前在 ±30 筆的區間裡取有缺陷的圖。
+    沒有給 ``pages`` 時是 2026-12-17 以前的取法（已交付的報告是這樣挑的）。
     """
     pool = sorted(set(int(n) for n in numbers))
     if not pool:
         return []
+    if pages is not None:
+        return _pick_by_windows(pool, marked, limit, blocked, per_slide, end, slant, pages, mark_pages,
+                                defective, unfit, prefer)
     limit = max(1, int(limit))
     why: dict[int, str] = {}
 
@@ -630,26 +708,12 @@ def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int =
 
     avoid = set(int(n) for n in blocked)
     clear = [n for n in pool if n not in avoid] or pool       # 全都不清楚時（不該發生）才退回全部
-    fix(clear[0], "min")
-    if end is not None:
-        end = int(end)
-        if end not in pool:
-            raise ValueError(f"標「{END_MARK}」的號碼 {end:08d} 不在可用的號碼裡")
-        if end != pool[-1]:
-            raise ValueError(f"標「{END_MARK}」的號碼 {end:08d} 不是最大的號碼（還有 {pool[-1]:08d}）："
-                             f"「{END_MARK}」是最後一筆——確認標註對應的號碼，以及這些頁是不是同一個噴印條件")
-        why[end] = "end"
-    elif len(clear) > 1:
-        fix(clear[-1], "max")
     gaps_of: dict[int, int] = {}
-    for mark in sorted(set(int(m) for m in marked)):
-        if mark not in pool:
-            raise ValueError(f"有標註的號碼 {mark:08d} 不在可用的號碼裡")
-        earlier = [n for n in pool if n < mark]
-        if earlier:
-            fix(earlier[-1], "before")
-            gaps_of[mark] = mark - earlier[-1]
-        why[mark] = "marked"                                 # 既是最小／最大又有標註：以標註為準
+    if anchors:                                              # 一定要取的已經挑好了（新的取法）：只做平均分配
+        for number in anchors:
+            why[int(number)] = "anchor"
+    else:
+        _fix_required(pool, clear, marked, end, why, gaps_of, fix)
     if len(why) > limit:
         raise ValueError(f"一定要取的號碼就有 {len(why)} 個，超過上限 {limit} 個：請向使用者確認怎麼取")
     per_slide = max(1, int(per_slide))
@@ -698,6 +762,105 @@ def pick_counts(numbers: Sequence[int], marked: Sequence[int] = (), limit: int =
             choice = min(good, key=lambda n: (_straightness(slant.get(n)), -min(abs(n - m) for m in why), n))
         why[choice] = "spread"
     return [{"number": n, "why": why[n], **({"gap": gaps_of[n]} if n in gaps_of else {})} for n in sorted(why)]
+
+
+def _pick_by_windows(pool: list[int], marked: Sequence[int], limit: int, blocked: Sequence[int], per_slide: int,
+                     end: int | None, slant: dict[int, float | None] | None, pages: dict[int, int],
+                     mark_pages: Sequence[int], defective: Sequence[int], unfit: Sequence[int],
+                     prefer: Sequence[int] = ()) -> list[dict[str, Any]]:
+    """使用者 2026-12-17 的取樣規則：「取噴印最工整，字體最平整，沒有被切割，沒有被重疊的圖」。
+
+    * **初始噴印**：最小筆數到最小筆數 +50（``EDGE_WINDOW``）之間最工整的圖；**最終噴印**：最大筆數 −50 到最大筆數。
+      紙本標「沒墨」的（``end``）照舊是最後一筆。
+    * **擦拭／抽墨**：和標註同一頁、號碼不小於標註的號碼裡最工整的（例：擦拭 1032 那頁有一筆 1040 更筆直，就取 1040）。
+      報告上「擦拭」寫在取的那一張下面；擦拭次數照紙本的標註算。
+    * **擦拭／抽墨前**：比擦拭小的最近一筆（原本的擦拭前）上下 30 筆（``BEFORE_WINDOW``），但不超過擦拭的筆數；
+      取的那一筆所在的頁不能出現擦拭或抽墨的字眼（``mark_pages``，加上標註所在的頁），而且必為噴印有缺陷的圖
+      （例如字體不完全；不包含被切割、被重疊的圖）。使用者的回覆（2026-12-17）：區間裡沒有缺陷的圖時，
+      **取區間裡最接近擦拭的**；區間裡的頁都有擦拭字眼時，**放寬頁面限制，但不取那一次擦拭的那一頁**。
+      有好幾個有缺陷的圖時取最接近擦拭的（我們的認定）。
+    * 其餘名額照舊平均分配（附近有直的先挑直的）。
+
+    「最工整」＝目視選定的（``prefer``，`pick --neat`）優先，其次字的斜度最小（``slant``，只是參考）；``blocked``（被壓扁、拉長、工具沒有把握）與 ``unfit``（被紙邊切掉、
+    只印出一小截）不算工整的候選；被疊在一起的圖形工具本來就不會框，不在 ``pool`` 裡。
+    區間裡沒有工整的圖時退回舊的取法（最小／最大／標註本身），結果帶 ``"fallback": True``。
+    擦拭前在放寬之後仍然找不到時停下來（``ValueError``）——先問使用者。
+    """
+    avoid, bad = set(int(n) for n in blocked), set(int(n) for n in unfit)
+    neat = [n for n in pool if n not in avoid and n not in bad]
+    flaws = set(int(n) for n in defective)
+    lo, hi = pool[0], pool[-1]
+    why: dict[int, str] = {}
+    info: dict[int, dict[str, Any]] = {}
+
+    def take(number: int, reason: str, **extra: Any) -> None:
+        if number in why:
+            raise ValueError(f"{number:08d} 同時被選為兩種用途（{why[number]}、{reason}）：請向使用者確認怎麼取")
+        why[number] = reason
+        info[number] = extra
+
+    # 順序：沒墨（最後一筆）→ 擦拭／抽墨與擦拭前（紙本的標註）→ 初始 → 最終；後面的不取前面已經取的圖
+    if end is not None:
+        end = int(end)
+        if end not in pool:
+            raise ValueError(f"標「{END_MARK}」的號碼 {end:08d} 不在可用的號碼裡")
+        if end != hi:
+            raise ValueError(f"標「{END_MARK}」的號碼 {end:08d} 不是最大的號碼（還有 {hi:08d}）："
+                             f"「{END_MARK}」是最後一筆——確認標註對應的號碼，以及這些頁是不是同一個噴印條件")
+        take(end, "end")
+    gaps_of: dict[int, int] = {}
+    noted = {pages.get(int(m)) for m in marked} | set(int(p) for p in mark_pages)
+    for mark in sorted(set(int(m) for m in marked)):
+        if mark not in pool:
+            raise ValueError(f"有標註的號碼 {mark:08d} 不在可用的號碼裡")
+        page = pages.get(mark)
+        same = [n for n in neat if pages.get(n) == page and n >= mark and n not in why]
+        shown = min(same, key=_neat_key(slant, mark, prefer)) if same else mark
+        take(shown, "marked", mark=mark, page=page, **({} if same else {"fallback": True}))
+        earlier = [n for n in pool if n < mark]
+        if not earlier:
+            continue
+        basis = earlier[-1]
+        gaps_of[shown] = mark - basis
+        low, top = basis - BEFORE_WINDOW, min(basis + BEFORE_WINDOW, mark - 1)
+        inside = [n for n in pool if low <= n <= top and n not in bad and n not in why]
+        clean = [n for n in inside if pages.get(n) not in noted]
+        relaxed = not clean
+        group = clean or [n for n in inside if pages.get(n) != page]
+        if not group:
+            raise ValueError(f"擦拭／抽墨 {mark:08d} 的擦拭前：{low:08d}–{top:08d} 之間找不到可取的圖"
+                             "（沒有被切掉、不在那一次擦拭的頁）——先問使用者")
+        flawed = [n for n in group if n in flaws]
+        before = max(flawed or group)                      # 最接近擦拭的
+        take(before, "before", mark=mark, basis=basis, window=[low, top], defect=bool(flawed), relaxed=relaxed)
+    for reason, anchor, low, top in (("min", lo, lo, lo + EDGE_WINDOW), ("max", hi, hi - EDGE_WINDOW, hi)):
+        if reason == "max" and end is not None:
+            continue
+        inside = [n for n in neat if low <= n <= top and n not in why]
+        if inside:
+            take(min(inside, key=_neat_key(slant, anchor, prefer)), reason, window=[low, top])
+        elif not any(low <= n <= top for n in why):         # 區間裡已經有擦拭之類的圖時，那一張就是初始／最終
+            rest = [n for n in (neat if reason == "min" else reversed(neat)) if n not in why]
+            if rest:
+                take(rest[0], reason, window=[low, top], fallback=True)
+    if len(why) > limit:
+        raise ValueError(f"一定要取的號碼就有 {len(why)} 個，超過上限 {limit} 個：請向使用者確認怎麼取")
+    per_slide = max(1, int(per_slide))
+    slides = max(1, -(-len(why) // per_slide))
+    free = min(limit, slides * per_slide) - len(why)
+    if free > 0:
+        rest = [c["number"] for c in pick_counts(pool, limit=len(why) + free, blocked=sorted(avoid | bad),
+                                                 per_slide=len(why) + free, slant=slant, anchors=sorted(why))
+                if c["why"] == "spread"]
+        for number in rest[:free]:
+            take(number, "spread")
+    out = []
+    for n in sorted(why):
+        entry = {"number": n, "why": why[n], **info[n]}
+        if n in gaps_of:
+            entry["gap"] = gaps_of[n]
+        out.append(entry)
+    return out
 
 
 def wipe_abnormal(gap: int | None) -> bool:

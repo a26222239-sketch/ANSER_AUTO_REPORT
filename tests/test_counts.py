@@ -419,20 +419,23 @@ def test_count_overlay_sheet_and_cli(count_job, capsys):
 
 
 def test_pick_command_follows_the_sampling_rule(count_job, capsys):
+    """2026-12-17 起的取樣規則（初始／最終各在 50 筆的區間裡取最工整的；擦拭前不取擦拭那一頁）。"""
     cfg, job = count_job
     records = st.detect_job_strips(job)[2]
     by_number = {r["number"]: r["id"] for r in records if r["number"]}
-    assert main(["pick", "-r", "C001", "--mark", "35238", "--limit", "5"]) == 0
+    assert main(["pick", "-r", "C001", "--limit", "5"]) == 0
     out = capsys.readouterr().out
     lines = [line for line in out.splitlines() if line.strip()[:2].rstrip(".").isdigit()]
-    assert len(lines) == 5
-    assert "00000038" in lines[0] and "最小值" in lines[0]
-    assert "00035205" in lines[-2] and "標註的前一個" in lines[-2]
-    assert "00035238" in lines[-1] and "紙本有標註" in lines[-1]          # 既是最大值又有標註：以標註為準
-    assert NARROW not in "".join(lines[1:-2])                            # 被壓扁的不會被自動挑到
+    assert 3 <= len(lines) <= 5                                           # 其餘照舊平均分配（緊挨著的不湊數）
+    assert "00000038" in lines[0] and "初始噴印" in lines[0]                # 38–88 之間只有 00000038
+    assert "00035238" in lines[-1] and "最終噴印" in lines[-1]
+    assert NARROW not in "".join(lines[1:-1])                            # 被壓扁的不會被自動挑到
     refs = json.loads(out.split("規格片段（依序）：", 1)[1].splitlines()[0])
     assert refs[0] == {"page": 2, "strip": int(by_number["00000038"][1:]), "part": "full"}
     assert (job.work / "strips" / "pick.png").is_file()
+    # 模擬的取樣紙只有一張：擦拭前（原本的擦拭前 ±30 筆）都在擦拭那一頁——放寬也不取那一頁，停下來問使用者
+    assert main(["pick", "-r", "C001", "--mark", "35238", "--limit", "5"]) != 0
+    assert "先問使用者" in capsys.readouterr().err
     # 目視核對後更正號碼、排除不要的圖形
     target = by_number["00016609"]
     assert main(["pick", "-r", "C001", "--set", f"2:{target}=00016600", "--skip", f"2:{by_number['00016596']}"]) == 0
@@ -440,10 +443,6 @@ def test_pick_command_follows_the_sampling_rule(count_job, capsys):
     assert "00016600" in out and "00016609" not in out and "00016596" not in out
     assert main(["pick", "-r", "C001", "--mark", "99999999"]) != 0
     assert "不在可用的號碼裡" in capsys.readouterr().err
-    # 擦拭前後相差超過 200：視為異常（使用者 2026-12-10；多半是掃描時少掃了取樣紙）——印出來並回傳 1
-    assert main(["pick", "-r", "C001", "--mark", "27483"]) == 1
-    out = capsys.readouterr().out
-    assert "異常" in out and "00027483" in out and "00016609" in out and "相差 10874" in out
     # 總覽圖上是倒的（工具把正倒判反）：--flip 會在規格片段加上 "flip": true
     first = by_number["00000038"]
     assert main(["pick", "-r", "C001", "--limit", "4", "--flip", f"2:{first}"]) == 0

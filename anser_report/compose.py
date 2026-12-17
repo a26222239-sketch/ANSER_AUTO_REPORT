@@ -162,7 +162,7 @@ class Composer:
         self.od = r.get("od")
         if self.od:                         # Recovery 的數據完全不用、也不放進報告（使用者 2026-12-14；類型的 unused_runs）
             self.od = self.without_unused(self.od)
-        self.decap = (r.get("decap") or {}).get("conditions", [])
+        self.decap = self.with_retests((r.get("decap") or {}).get("conditions", []))
         self.wf = r.get("wf")
         self.sub = r.get("substrate")
         self.dry = (r.get("dry") or {}).get("tests", [])
@@ -192,6 +192,32 @@ class Composer:
         _require(ranks == sorted(ranks), "Decap 的條件名稱（高溫／室溫／低溫）和紙本的溫度對不上："
                  + "、".join(f"{cond['label']} {self.decap_heat(cond):g}°C" for cond in self.decap) + "——先問使用者")
         self.cp.sort(key=lambda test: (-celsius(test["temp"]), -prints_per_second(test["rate"])))
+
+    def with_retests(self, conditions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """手寫時間的補充噴印覆蓋表格同一個 Testing Time（使用者 2026-12-17：「如果有手寫的部分，優先替換對應的時間，
+        例如手寫10min的結果，則覆蓋10min的測試」）：那一列的結果換成紙本手寫的 OK／NG（沒有手寫才用直線判定），
+        噴印換成補充噴印那一條（``retest``）；它不再列在「補充噴印」的表。讀數沒有寫 ``replaces`` 的照舊。"""
+        out = []
+        for original in conditions:
+            cond = {**original, "tests": {m: dict(t) for m, t in original["tests"].items()}, "extra": [], "retests": []}
+            for item in original.get("extra") or []:
+                if not item.get("replaces"):
+                    cond["extra"].append(item)
+                    continue
+                _require(item["model"] in cond["tests"],
+                         f"Decap {cond['label']}：補測 {item['label']} 的機型 {item['model']} 這個溫度沒有表格：先問使用者")
+                test = cond["tests"][item["model"]]
+                t = self.c.decap_times.index(item["replaces"])
+                retest = dict(test.get("retest") or {})
+                _require(t not in retest, f"Decap {cond['label']}｜{item['model']}：{item['replaces']} 有兩條手寫的補測——"
+                                          "以哪一條為準先問使用者")
+                retest[t] = item
+                result = list(test["result"])
+                result[t] = item.get("result") or item["verdict"]
+                test.update(result=result, retest=retest)
+                cond["retests"].append(item)
+            out.append(cond)
+        return out
 
     @staticmethod
     def decap_heat(cond: dict[str, Any]) -> float:
@@ -506,8 +532,23 @@ class Composer:
                      f"{where}：取樣應該有 {full} 個（一定要取的 {required} 個），讀數檔寫了 {len(numbers)} 個；"
                      "可取的圖真的不夠時加 short: true")
             _require(numbers == sorted(numbers), f"{where}：取樣要依號碼由小到大排")
-            _require(set(test["marks"]) | set(test["before"]) <= set(numbers),
-                     f"{where}：marks／before 裡的號碼要出現在 picks")
+            if test.get("span"):                     # 紙上的最小、最大筆數要包住所有的取樣
+                _require(numbers and int(test["span"][0]) <= int(numbers[0]) and int(numbers[-1]) <= int(test["span"][1]),
+                         f"{where}：span（紙上的最小、最大筆數）要包住所有的取樣")
+            shown = test.get("shown") or {}
+            _require(set(shown) <= set(wipes),
+                     f"{where}：shown 的號碼要是 marks 裡擦拭／抽墨的號碼（沒墨的不換）")
+            for mark, rep in shown.items():         # 使用者 2026-12-17：取和標註同一頁、最工整的圖
+                _require(int(rep) >= int(mark), f"{where}：代表擦拭／抽墨 {mark} 的 {rep} 不能比標註的號碼小")
+            _require({shown.get(m, m) for m in test["marks"]} | set(test["before"]) <= set(numbers),
+                     f"{where}：marks（有 shown 的用 shown）／before 裡的號碼要出現在 picks")
+            page_of = {pick["number"]: pick["page"] for pick in test["picks"]}
+            for mark, rep in shown.items():         # 擦拭前不取那一次擦拭的那一頁（使用者 2026-12-17）
+                prior = [b for b in test["before"] if int(b) < int(mark)]
+                if prior:
+                    before = max(prior, key=int)
+                    _require(page_of.get(before) != page_of.get(rep),
+                             f"{where}：擦拭前 {before} 和擦拭（{rep}）在同一頁——不取那一次擦拭的那一頁")
             for mark in wipes:                  # 擦拭前與擦拭後相差超過 200 視為異常（使用者 2026-12-10）
                 before = max((int(n) for n in test["before"] if int(n) < int(mark)), default=None)
                 _require(before is not None and int(mark) - before <= gap,
@@ -571,9 +612,15 @@ class Composer:
         return {"text": [{"text": low["weight"]["used"] + self.cp_unit(), "tone": "key", "font_size": 17},
                          {"text": self.cp_name(low), "font_size": 11}]}
 
+    @staticmethod
+    def cp_last(test: dict[str, Any]) -> int:
+        """這一組紙上的最後一筆（最大筆數）：讀數有寫 span 就照它（2026-12-17 起最終噴印取最大筆數 −50 到最大筆數之間
+        最工整的，不一定是最後一筆）；沒寫的是最後一個取樣（以前的取法一定取到最大的那一張）。"""
+        return int(test["span"][1]) if test.get("span") else int(test["picks"][-1]["number"])
+
     def cp_lowest_count(self, tests: list[dict[str, Any]]) -> dict[str, Any]:
-        # 最後一個取樣就是最大計數（要確認是紙上真正的最後一筆）
-        return key(f"{int(self.cp_lowest(tests)['picks'][-1]['number']):,} 筆", 17)
+        # 最低噴印重量那一組的最大計數（要確認是紙上真正的最後一筆）
+        return key(f"{self.cp_last(self.cp_lowest(tests)):,} 筆", 17)
 
     @staticmethod
     def cp_marks(tests: list[dict[str, Any]], mark: str) -> int:
@@ -905,8 +952,9 @@ class Composer:
             for t, time in enumerate(self.c.decap_times):
                 row = [time]
                 for model in models:
-                    row.append({"page": cond["tests"][model]["page"], "strip": t + 1, "part": "front",
-                                "size": "decap_front"})
+                    retest = (cond["tests"][model].get("retest") or {}).get(t)   # 手寫時間的補測覆蓋這一列
+                    row.append({"page": retest["page"] if retest else cond["tests"][model]["page"],
+                                "strip": retest["strip"] if retest else t + 1, "part": "front", "size": "decap_front"})
                     row.append(cond["tests"][model]["result"][t])
                 rows.append(row)
             info = [["Ink name", self.ink], ["Cartridge", self.cartridge], ["Ink batch", self.batch],
@@ -1140,9 +1188,11 @@ class Composer:
     # ---------------------------------------------------------- Continuous Printing：一個噴印條件原則上 1 頁（8 個圖形）
     def cp_count_cell(self, test: dict[str, Any], number: str) -> dict[str, Any]:
         """計數欄：紙本有標註的號碼用品牌色，標註寫在號碼下面。"""
-        note = test["marks"].get(number) or test["before"].get(number)
+        shown = test.get("shown") or {}
+        labels = {shown.get(mark, mark): note for mark, note in test["marks"].items()}
+        note = labels.get(number) or test["before"].get(number)
         cell: dict[str, Any] = {"text": [number, note] if note else number, "tone": "sub"}
-        if number in test["marks"]:
+        if number in labels:
             cell["color"] = "D7000F"
         return cell
 
@@ -1200,7 +1250,9 @@ class Composer:
                 if test["hum"]:
                     info.append(["Humidity", test["hum"]])
                 info += [["噴印速度", speed(test["rate"])],
-                         ["取樣的計數", f"{picks[0]['number']}–{picks[-1]['number']}"]]
+                         # 讀數有寫 span（紙上的第一筆、最後一筆；2026-12-17 起）時寫紙上的範圍
+                         ["取樣的計數", "–".join(test["span"]) if test.get("span")
+                          else f"{picks[0]['number']}–{picks[-1]['number']}"]]
                 info_h = len(info) * 0.66 + 0.1          # 紙本寫的項目多時跟著加高
                 y = 3.9 + info_h + 0.25
                 extras = [
@@ -1364,7 +1416,7 @@ class Composer:
                          {"text": f"{cond['label']}", "rowspan": len(self.models)}] if n == 0 else []
                 # 補充噴印另外掃的頁，併在所屬機型的掃描頁後面
                 pages = [cond["tests"][model]["page"]] + sorted(
-                    {item["page"] for item in cond["extra"] if item["model"] == model}
+                    {item["page"] for item in cond["extra"] + cond["retests"] if item["model"] == model}
                     - {cond["tests"][model]["page"]})
                 rows.append(first + [model, self.fire[model], cond["temp"], cond["hum"], cond["date"],
                                      "、".join(str(p) for p in pages)])
@@ -1605,31 +1657,34 @@ class LargeTextComposer(Composer):
         不同的是一組 4 張紙本、表頭（日期、溫濕度、參數）是各機型自己的。"""
         if not self.decap:
             return []
-        self._two_models("Decap Time ")
+        _require(1 <= len(self.models) <= 2,
+                 f"Decap Time 的版面目前只定義了 1 個或 2 個機型並排（這份讀數有 {len(self.models)} 個："
+                 f"{'、'.join(self.models) or '無'}）：先向使用者提案版面")
         _require(self.c.decap_recovery and self.c.decap_sheet_rows,
                  f"{self.t.name}的 Decap 表單沒有定義 Recovery 列與一張幾列：先問使用者")
         models, n, times = self.models, len(self.decap), self.c.decap_times
+        k = len(models)                      # 1 個機型（第二個一吋案例，2026-12-17）或 2 個並排
         # ---- 結果總表 ----
         head1: list[Any] = [{"text": "Testing Time", "rowspan": 2}]
         head2: list[Any] = []
         for cond in self.decap:
-            head1.append({"text": self.decap_label(cond)["text"], "colspan": 2})
+            head1.append({"text": self.decap_label(cond)["text"], "colspan": k})
             head2 += models
         matrix = [head1, head2]
         for t, time in enumerate(times):
             matrix.append([time] + [self.decap_cell(cond["tests"][m]["result"][t]) for cond in self.decap for m in models])
-        summary = [[{"text": "條件", "rowspan": 2}, {"text": "Decap Time", "colspan": 2}], models]
+        summary = [[{"text": "條件", "rowspan": 2}, {"text": "Decap Time", "colspan": k}], models]
         for cond in self.decap:
             summary.append([self.decap_name(cond)]
                            + [key(self.dt(cond["tests"][m]["result"]), 15) for m in models])
         slides = [{"type": "表格頁", "fields": {"標題": "Decap Time｜結果總表"}, "extras": [
             {"box": ["2.05cm", "3.95cm", "20.0cm", "12.6cm"],
-             "table": {"rows": matrix, "header": 2, "col_widths": [2.9] + [round(17.1 / (2 * n), 2)] * (2 * n),
+             "table": {"rows": matrix, "header": 2, "col_widths": [2.9] + [round(17.1 / (k * n), 2)] * (k * n),
                        "font_size": 13, "header_font_size": 10, "header_height": "0.68cm", "row_height": "1.12cm",
-                       "tones": {"OK": "ok", "NG": "ng"}, "vrules": [1 + 2 * i for i in range(n)]}},
+                       "tones": {"OK": "ok", "NG": "ng"}, "vrules": [1 + k * i for i in range(n)]}},
             {"box": ["22.5cm", "3.95cm", "8.75cm", "6cm"],
-             "table": {"rows": summary, "header": 2, "col_widths": [2.75, 3.0, 3.0], "font_size": 12,
-                       "header_font_size": 11, "row_height": "1.1cm", "vrules": [1, 2]}},
+             "table": {"rows": summary, "header": 2, "col_widths": [2.75] + [3.0] * k, "font_size": 12,
+                       "header_font_size": 11, "row_height": "1.1cm", "vrules": list(range(1, k + 1))}},
         ]}]
         # ---- 一個溫度一頁：每個 Testing Time 一列，各機型的前段噴印與 Conclusion ----
         for cond in self.decap:
@@ -1644,16 +1699,21 @@ class LargeTextComposer(Composer):
                 row: list[Any] = [time]
                 for model in models:
                     test = cond["tests"][model]
-                    # 表單上每個 Testing Time 後面那一列是 Recovery（不用）：第 t 個 Testing Time 是表單的第 2t 列
-                    row += [self.decap_strip(test, 2 * t), self.decap_cell(test["result"][t])]
+                    # 表單上每個 Testing Time 後面那一列是 Recovery（不用）：第 t 個 Testing Time 是表單的第 2t 列；
+                    # 手寫時間的補測（使用者 2026-12-17）覆蓋這一列
+                    retest = (test.get("retest") or {}).get(t)
+                    strip = self.decap_strip(test, 2 * t)
+                    if retest:
+                        strip = {**strip, "page": retest["page"], "strip": retest["strip"]}
+                    row += [strip, self.decap_cell(test["result"][t])]
                 rows.append(row)
             info = [["Ink name", self.ink], ["Cartridge", self.cartridge], ["Ink batch", self.batch]]
             info += [["Technician", self.tech]] if self.tech else []
             extras = [
                 {"box": ["2.05cm", "3.9cm", "17.7cm", "13.8cm"],
-                 "table": {"rows": rows, "header": 2, "col_widths": [3.3, 4.3, 2.9, 4.3, 2.9], "font_size": 13,
+                 "table": {"rows": rows, "header": 2, "col_widths": [3.3] + [4.3, 2.9] * k, "font_size": 13,
                            "header_font_size": 10, "header_height": "0.68cm", "row_height": "1.38cm",
-                           "tones": {"OK": "ok", "NG": "ng"}, "vrules": [1, 3]}},
+                           "tones": {"OK": "ok", "NG": "ng"}, "vrules": [1, 3][:k]}},
                 {"box": [PANEL_X, "3.9cm", PANEL_W, "3cm"],
                  "table": {"rows": info, "header": 0, "variant": "info", "col_widths": [3.4, 7.61], "font_size": 11,
                            "row_height": "0.66cm", "align": ["left", "left"]}},
@@ -1669,7 +1729,7 @@ class LargeTextComposer(Composer):
                    ["Humidity", *per_model(lambda test: test["hum"] or self.none)],
                    ["Decap Time", *per_model(lambda test: key(self.dt(test["result"]), 17))]]
             extras.append({"box": [PANEL_X, f"{y:.2f}cm", PANEL_W, "4.6cm"],
-                           "table": {"rows": env, "col_widths": [2.89, 4.06, 4.06], "font_size": 11,
+                           "table": {"rows": env, "col_widths": [2.89] + [round(8.12 / k, 2)] * k, "font_size": 11,
                                      "header_font_size": 11, "header_height": "0.7cm", "row_height": "0.85cm",
                                      "vrules": [1]}})
             y += 0.7 + 4 * 0.85 + 0.35
@@ -1715,7 +1775,7 @@ class LargeTextComposer(Composer):
                 test = cond["tests"][model]
                 first = [{"text": "Decap Time", "rowspan": total}] if i == 0 and n == 0 else []
                 first += [{"text": cond["label"], "rowspan": len(self.models)}] if n == 0 else []
-                pages = sorted(set(test["pages"]) | {item["page"] for item in cond["extra"] if item["model"] == model})
+                pages = sorted(set(test["pages"]) | {item["page"] for item in cond["extra"] + cond["retests"] if item["model"] == model})
                 rows.append(first + [model, self.sheet_fire(model, test.get("fire")), test["temp"],
                                      test["hum"] or self.none,
                                      short_dates(test["dates"]) if test["dates"] else self.none, page_ranges(pages)])

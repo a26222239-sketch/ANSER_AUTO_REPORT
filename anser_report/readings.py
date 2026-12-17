@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Iterable, Sequence
 
 import yaml
 
@@ -82,6 +82,33 @@ def _results(value: Any, where: str, count: int, unread: bool = False) -> list[s
     if not isinstance(value, list) or len(value) != count or any(v not in allowed for v in value):
         _fail(where, f"要有 {count} 個 {'／'.join(allowed)}（一個 Testing Time 一個），收到 {value!r}")
     return list(value)
+
+
+def _decap_extra(item: Any, where: str, model: Any, times: Sequence[str]) -> dict[str, Any]:
+    """Decap 表格外另外加印、沒有標 re 的補充噴印。
+
+    ``replaces``：旁邊手寫的時間（例「10min」）是表格上的哪一個 Testing Time——使用者 2026-12-17：
+    **有手寫的部分優先，手寫 10min 的結果覆蓋表格的 10 MIN**（那一列的噴印與結果都換成這一條）。
+    ``result``：紙本手寫的 OK／NG（有寫才寫；有寫就以它為準，沒寫才用 ``verdict`` 直線判定）。
+    沒有 ``replaces`` 的照舊放在「補充噴印」的表（2026-12-17 以前交付的報告維持原樣）。
+    """
+    _need(item, where, "model", "label", "page", "strip", "verdict")
+    if item["verdict"] not in ("OK", "NG"):
+        _fail(where, f"直線判定要寫 OK 或 NG（分不出來的不要放，先請使用者判定）：{item!r}")
+    out = {"model": model(item["model"], where), "label": text(item["label"], where),
+           "page": int(item["page"]), "strip": int(item["strip"]), "verdict": item["verdict"]}
+    if item.get("replaces") is not None:
+        replaces = str(item["replaces"]).strip()
+        if replaces not in times:
+            _fail(where, f"replaces 要寫表格上的 Testing Time（{'、'.join(times)}）：{item['replaces']!r}")
+        out["replaces"] = replaces
+    if item.get("result") is not None:
+        if item["result"] not in ("OK", "NG"):
+            _fail(where, f"result 是紙本手寫的 OK／NG：{item!r}")
+        if "replaces" not in out:
+            _fail(where, "紙本手寫了結果的補充噴印要寫 replaces（它補測的是哪一個 Testing Time）")
+        out["result"] = item["result"]
+    return out
 
 
 def load_readings(path: str | Path) -> dict[str, Any]:
@@ -244,13 +271,7 @@ def normalize(raw: Any) -> dict[str, Any]:
                     "temp": text(test["temp"], here), "hum": text(test["hum"], here) if test.get("hum") else None,
                     "dates": [date(day, here) for day in days],
                     **({"fire": text(test["fire"], f"{here}｜fire")} if test.get("fire") else {})}
-            extras = []
-            for item in cond.get("extra") or []:
-                _need(item, f"{where}｜extra", "model", "label", "page", "strip", "verdict")
-                if item["verdict"] not in ("OK", "NG"):
-                    _fail(f"{where}｜extra", f"直線判定要寫 OK 或 NG（分不出來的不要放，先請使用者判定）：{item!r}")
-                extras.append({"model": model(item["model"], f"{where}｜extra"), "label": text(item["label"], where),
-                               "page": int(item["page"]), "strip": int(item["strip"]), "verdict": item["verdict"]})
+            extras = [_decap_extra(item, f"{where}｜extra", model, crit.decap_times) for item in cond.get("extra") or []]
             conditions.append({"label": text(cond["label"], where), "tests": tests, "extra": extras})
         out["decap"] = {"doc": text(decap["doc"], "decap｜doc") if decap.get("doc") else None,
                         "conditions": conditions}
@@ -266,13 +287,7 @@ def normalize(raw: Any) -> dict[str, Any]:
                 _need(test, f"{where}｜{name}", "page", "result")
                 tests[model(name, where)] = {"page": int(test["page"]),
                                              "result": _results(test["result"], f"{where}｜{name}", times)}
-            extras = []
-            for item in cond.get("extra") or []:
-                _need(item, f"{where}｜extra", "model", "label", "page", "strip", "verdict")
-                if item["verdict"] not in ("OK", "NG"):
-                    _fail(f"{where}｜extra", f"直線判定要寫 OK 或 NG（分不出來的不要放，先請使用者判定）：{item!r}")
-                extras.append({"model": model(item["model"], f"{where}｜extra"), "label": text(item["label"], where),
-                               "page": int(item["page"]), "strip": int(item["strip"]), "verdict": item["verdict"]})
+            extras = [_decap_extra(item, f"{where}｜extra", model, crit.decap_times) for item in cond.get("extra") or []]
             conditions.append({"label": text(cond["label"], where), "temp": text(cond["temp"], where),
                                "hum": text(cond["hum"], where) if cond.get("hum") else None,
                                "date": date(cond["date"], where) if cond.get("date") else None,
@@ -408,6 +423,12 @@ def normalize(raw: Any) -> dict[str, Any]:
                 "weight": weight or None, "picks": picks, "short": bool(test.get("short")),
                 "marks": {number(k): text(v, where) for k, v in (test.get("marks") or {}).items()},
                 "before": {number(k): text(v, where) for k, v in (test.get("before") or {}).items()},
+                # 使用者 2026-12-17 的取樣規則：擦拭／抽墨取和標註同一頁最工整的圖——shown＝{紙本標註的號碼: 報告上代表它的號碼}
+                # （沒寫＝就是標註的號碼本身）；mark_pages＝寫了擦拭／抽墨字眼的頁（擦拭前不取這些頁）
+                "shown": {number(k): number(v) for k, v in (test.get("shown") or {}).items()},
+                "mark_pages": sorted(int(page) for page in (test.get("mark_pages") or [])),
+                # span＝紙上的最小筆數、最大筆數（2026-12-17 起取樣不一定取到最小、最大那一張：筆數照這裡算）
+                **({"span": [number(v) for v in test["span"]]} if test.get("span") else {}),
                 # 紙本另外寫的（沒寫就省略）：fire＝這一組自己的噴印參數（和 models 的不一樣時）。
                 # 製造日期（MFG）不用寫進報告（使用者 2026-12-11），所以沒有這個欄位。
                 **({"fire": text(test["fire"], f"{where}｜fire")} if test.get("fire") else {})})

@@ -1,0 +1,917 @@
+{
+ "title": "DP-3K-2 墨水測試報告",
+ "options": {
+  "image_max_dpi": 400,
+  "image_sizes": {
+   "decap_front": [
+    "3.9cm",
+    "1.18cm"
+   ],
+   "od_full": [
+    "14.4cm",
+    "1.35cm"
+   ],
+   "wf_full": [
+    "7.1cm",
+    "1.0cm"
+   ],
+   "count": [
+    "5.4cm",
+    "2.7cm"
+   ],
+   "count_large": [
+    "9.8cm",
+    "1.84cm"
+   ],
+   "wf_inch": [
+    "5.25cm",
+    "1.35cm"
+   ],
+   "decap_inch_front": [
+    "2.95cm",
+    "1.18cm"
+   ]
+  }
+ },
+ "slides": [
+  {
+   "type": "封面",
+   "fields": {
+    "標題": "DP-3K-2\n墨水測試報告",
+    "副標題": "Cartridge IUT 190ml｜Ink batch 2026.12.14\nTesting Date 2026.12.16"
+   }
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "結論"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.85cm",
+      "29.2cm",
+      "14.2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        {
+         "text": "測試項目",
+         "colspan": 2,
+         "rowspan": 2
+        },
+        {
+         "text": "DP-3K-2",
+         "colspan": 1,
+         "font_size": 17
+        }
+       ],
+       [
+        "X1"
+       ],
+       [
+        {
+         "text": "Decap Time",
+         "rowspan": 1
+        },
+        {
+         "text": "室溫 20.3°C／79.6%",
+         "tone": "sub"
+        },
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 17
+        }
+       ],
+       [
+        {
+         "text": "Continuous Printing",
+         "rowspan": 4
+        },
+        {
+         "text": "平均噴印重量",
+         "tone": "sub"
+        },
+        {
+         "text": "168.41 g",
+         "tone": "key",
+         "font_size": 17
+        }
+       ],
+       [
+        {
+         "text": "最低噴印重量",
+         "tone": "sub"
+        },
+        {
+         "text": [
+          {
+           "text": "168.41 g",
+           "tone": "key",
+           "font_size": 17
+          },
+          {
+           "text": "25°C／70%｜1P/1s",
+           "font_size": 11
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "text": "最低噴印重量的筆數",
+         "tone": "sub"
+        },
+        {
+         "text": "21,573 筆",
+         "tone": "key",
+         "font_size": 17
+        }
+       ],
+       [
+        {
+         "text": "擦拭次數（合計）",
+         "tone": "sub"
+        },
+        {
+         "text": "2 次",
+         "tone": "key",
+         "font_size": 17
+        }
+       ]
+      ],
+      "header": 2,
+      "col_widths": [
+       5.5,
+       6.0,
+       17.7
+      ],
+      "font_size": 13,
+      "header_font_size": 13,
+      "header_height": "0.75cm",
+      "row_height": "1.1cm",
+      "vrules": [
+       1,
+       2
+      ],
+      "hrules": [
+       3
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "Decap Time｜結果總表"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.95cm",
+      "20.0cm",
+      "12.6cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        {
+         "text": "Testing Time",
+         "rowspan": 2
+        },
+        {
+         "text": "室溫 20.3°C／79.6%",
+         "colspan": 1
+        }
+       ],
+       [
+        "X1"
+       ],
+       [
+        "BASELINE",
+        "OK"
+       ],
+       [
+        "1 MIN",
+        "NG"
+       ],
+       [
+        "5 MIN",
+        "OK"
+       ],
+       [
+        "10 MIN",
+        "NG"
+       ],
+       [
+        "15 MIN",
+        "OK"
+       ],
+       [
+        "20 MIN",
+        "NG"
+       ],
+       [
+        "30 MIN",
+        "NG"
+       ],
+       [
+        "60 MIN",
+        "OK"
+       ],
+       [
+        "120 MIN",
+        "OK"
+       ]
+      ],
+      "header": 2,
+      "col_widths": [
+       2.9,
+       17.1
+      ],
+      "font_size": 13,
+      "header_font_size": 10,
+      "header_height": "0.68cm",
+      "row_height": "1.12cm",
+      "tones": {
+       "OK": "ok",
+       "NG": "ng"
+      },
+      "vrules": [
+       1
+      ]
+     }
+    },
+    {
+     "box": [
+      "22.5cm",
+      "3.95cm",
+      "8.75cm",
+      "6cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        {
+         "text": "條件",
+         "rowspan": 2
+        },
+        {
+         "text": "Decap Time",
+         "colspan": 1
+        }
+       ],
+       [
+        "X1"
+       ],
+       [
+        "室溫 20.3°C",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 15
+        }
+       ]
+      ],
+      "header": 2,
+      "col_widths": [
+       2.75,
+       3.0
+      ],
+      "font_size": 12,
+      "header_font_size": 11,
+      "row_height": "1.1cm",
+      "vrules": [
+       1
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "Decap Time｜室溫 20.3°C"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "17.7cm",
+      "13.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        {
+         "text": "Testing Time",
+         "rowspan": 2
+        },
+        {
+         "text": "X1（11090/261/221/0/296）",
+         "colspan": 2
+        }
+       ],
+       [
+        "噴印（前段）",
+        "Conclusion"
+       ],
+       [
+        "BASELINE",
+        {
+         "page": 1,
+         "strip": 1,
+         "part": "front",
+         "size": "decap_inch_front",
+         "stretch_limit": 2.2
+        },
+        "OK"
+       ],
+       [
+        "1 MIN",
+        {
+         "page": 1,
+         "strip": 3,
+         "part": "front",
+         "size": "decap_inch_front",
+         "stretch_limit": 2.2
+        },
+        "NG"
+       ],
+       [
+        "5 MIN",
+        {
+         "page": 1,
+         "strip": 5,
+         "part": "front",
+         "size": "decap_inch_front",
+         "stretch_limit": 2.2
+        },
+        "OK"
+       ],
+       [
+        "10 MIN",
+        {
+         "page": 4,
+         "strip": 5,
+         "part": "front",
+         "size": "decap_inch_front",
+         "stretch_limit": 2.2
+        },
+        "NG"
+       ],
+       [
+        "15 MIN",
+        {
+         "page": 2,
+         "strip": 4,
+         "part": "front",
+         "size": "decap_inch_front",
+         "stretch_limit": 2.2
+        },
+        "OK"
+       ],
+       [
+        "20 MIN",
+        {
+         "page": 3,
+         "strip": 1,
+         "part": "front",
+         "size": "decap_inch_front",
+         "stretch_limit": 2.2
+        },
+        "NG"
+       ],
+       [
+        "30 MIN",
+        {
+         "page": 3,
+         "strip": 3,
+         "part": "front",
+         "size": "decap_inch_front",
+         "stretch_limit": 2.2
+        },
+        "NG"
+       ],
+       [
+        "60 MIN",
+        {
+         "page": 3,
+         "strip": 5,
+         "part": "front",
+         "size": "decap_inch_front",
+         "stretch_limit": 2.2
+        },
+        "OK"
+       ],
+       [
+        "120 MIN",
+        {
+         "page": 4,
+         "strip": 2,
+         "part": "front",
+         "size": "decap_inch_front",
+         "stretch_limit": 2.2
+        },
+        "OK"
+       ]
+      ],
+      "header": 2,
+      "col_widths": [
+       3.3,
+       4.3,
+       2.9
+      ],
+      "font_size": 13,
+      "header_font_size": 10,
+      "header_height": "0.68cm",
+      "row_height": "1.38cm",
+      "tones": {
+       "OK": "ok",
+       "NG": "ng"
+      },
+      "vrules": [
+       1
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "3.9cm",
+      "11.01cm",
+      "3cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "DP-3K-2"
+       ],
+       [
+        "Cartridge",
+        "190ml"
+       ],
+       [
+        "Ink batch",
+        "2026.12.14"
+       ]
+      ],
+      "header": 0,
+      "variant": "info",
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 11,
+      "row_height": "0.66cm",
+      "align": [
+       "left",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "6.23cm",
+      "11.01cm",
+      "4.6cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "",
+        "X1"
+       ],
+       [
+        "Testing Date",
+        "2026.12.16"
+       ],
+       [
+        "Temperature",
+        "20.3°C"
+       ],
+       [
+        "Humidity",
+        "79.6%"
+       ],
+       [
+        "Decap Time",
+        {
+         "text": "120 MIN",
+         "tone": "key",
+         "font_size": 17
+        }
+       ]
+      ],
+      "col_widths": [
+       2.89,
+       8.12
+      ],
+      "font_size": 11,
+      "header_font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "0.85cm",
+      "vrules": [
+       1
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "Continuous Printing｜25°C｜1P/1s"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "17.7cm",
+      "13.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "計數",
+        "噴印"
+       ],
+       [
+        {
+         "text": "00000036",
+         "tone": "sub"
+        },
+        {
+         "page": 38,
+         "strip": 2,
+         "part": "full",
+         "size": "count_large"
+        }
+       ],
+       [
+        {
+         "text": [
+          "00001019",
+          "擦拭前"
+         ],
+         "tone": "sub"
+        },
+        {
+         "page": 36,
+         "part": "full",
+         "strip": 1,
+         "flip": true,
+         "mirror": true,
+         "size": "count_large"
+        }
+       ],
+       [
+        {
+         "text": [
+          "00001040",
+          "擦拭"
+         ],
+         "tone": "sub",
+         "color": "D7000F"
+        },
+        {
+         "page": 35,
+         "part": "full",
+         "strip": 3,
+         "flip": true,
+         "mirror": true,
+         "size": "count_large"
+        }
+       ],
+       [
+        {
+         "text": [
+          "00016010",
+          "擦拭前"
+         ],
+         "tone": "sub"
+        },
+        {
+         "page": 16,
+         "part": "full",
+         "strip": 1,
+         "flip": true,
+         "mirror": true,
+         "size": "count_large"
+        }
+       ],
+       [
+        {
+         "text": [
+          "00016038",
+          "擦拭"
+         ],
+         "tone": "sub",
+         "color": "D7000F"
+        },
+        {
+         "page": 14,
+         "strip": 2,
+         "part": "full",
+         "size": "count_large"
+        }
+       ],
+       [
+        {
+         "text": "00021572",
+         "tone": "sub"
+        },
+        {
+         "page": 5,
+         "strip": 2,
+         "part": "full",
+         "size": "count_large"
+        }
+       ]
+      ],
+      "col_widths": [
+       3.7,
+       14.0
+      ],
+      "font_size": 14,
+      "header_font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "2.15cm",
+      "first_col": false
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "3.9cm",
+      "11.01cm",
+      "6.04cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "DP-3K-2"
+       ],
+       [
+        "機型",
+        "X1"
+       ],
+       [
+        "Fire Parameter",
+        "11090/261/221/0/296"
+       ],
+       [
+        "Cartridge",
+        "190ml"
+       ],
+       [
+        "Testing Date",
+        "2026.12.16"
+       ],
+       [
+        "Temperature",
+        "25°C"
+       ],
+       [
+        "Humidity",
+        "70%"
+       ],
+       [
+        "噴印速度",
+        "1P/1s"
+       ],
+       [
+        "取樣的計數",
+        "00000003–00021573"
+       ]
+      ],
+      "header": 0,
+      "variant": "info",
+      "col_widths": [
+       3.4,
+       7.61
+      ],
+      "font_size": 11,
+      "row_height": "0.62cm",
+      "align": [
+       "left",
+       "left"
+      ]
+     }
+    },
+    {
+     "box": [
+      "20.25cm",
+      "10.19cm",
+      "11.01cm",
+      "2cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "墨匣初始重量",
+        "噴印結束後的重量",
+        "消耗重量"
+       ],
+       [
+        "373.94",
+        "205.53",
+        {
+         "text": "168.41 g",
+         "tone": "key",
+         "font_size": 17
+        }
+       ]
+      ],
+      "col_widths": [
+       3.67,
+       3.67,
+       3.67
+      ],
+      "font_size": 12,
+      "header_font_size": 11,
+      "header_height": "0.7cm",
+      "row_height": "0.95cm",
+      "first_col": false,
+      "vrules": [
+       2
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "測試總覽 (1/2)"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "29.2cm",
+      "1.8cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "Ink name",
+        "Cartridge",
+        "Ink batch",
+        "Technician",
+        "文件編號"
+       ],
+       [
+        "DP-3K-2",
+        "190ml",
+        "2026.12.14",
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": "Decap Time：01180510",
+         "font_size": 11
+        }
+       ]
+      ],
+      "col_widths": [
+       3.4,
+       3.4,
+       3.4,
+       3.4,
+       15.6
+      ],
+      "font_size": 12
+     }
+    },
+    {
+     "box": [
+      "2.05cm",
+      "5.85cm",
+      "29.2cm",
+      "11.6cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "測試項目",
+        "條件",
+        "機型",
+        "Fire Parameter",
+        "Temperature",
+        "Humidity",
+        "Testing Date",
+        "掃描頁"
+       ],
+       [
+        {
+         "text": "Decap Time",
+         "rowspan": 1
+        },
+        {
+         "text": "室溫",
+         "rowspan": 1
+        },
+        "X1",
+        "11090/261/221/0/296",
+        "20.3°C",
+        "79.6%",
+        "2026.12.16",
+        "1–4"
+       ]
+      ],
+      "col_widths": [
+       6.05,
+       4.8,
+       3.0,
+       4.25,
+       2.9,
+       2.15,
+       4.05,
+       2.0
+      ],
+      "font_size": 11,
+      "row_height": "0.84cm",
+      "vrules": [
+       2
+      ],
+      "hrules": []
+     }
+    }
+   ]
+  },
+  {
+   "type": "表格頁",
+   "fields": {
+    "標題": "測試總覽 (2/2)"
+   },
+   "extras": [
+    {
+     "box": [
+      "2.05cm",
+      "3.9cm",
+      "29.2cm",
+      "13.6cm"
+     ],
+     "table": {
+      "rows": [
+       [
+        "測試項目",
+        "條件",
+        "機型",
+        "Fire Parameter",
+        "Temperature",
+        "Humidity",
+        "Testing Date",
+        "掃描頁"
+       ],
+       [
+        {
+         "text": "Continuous Printing",
+         "rowspan": 1
+        },
+        "1P/1s",
+        "X1",
+        "11090/261/221/0/296",
+        "25°C",
+        "70%",
+        "2026.12.16",
+        "5–36、38–39"
+       ]
+      ],
+      "col_widths": [
+       6.05,
+       4.8,
+       3.0,
+       4.25,
+       2.9,
+       2.15,
+       4.05,
+       2.0
+      ],
+      "font_size": 11,
+      "row_height": "0.84cm",
+      "vrules": [
+       2
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type": "結束"
+  }
+ ]
+}

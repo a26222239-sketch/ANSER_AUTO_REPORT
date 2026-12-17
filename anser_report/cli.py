@@ -406,6 +406,10 @@ def cmd_strips(cfg: Config, args: argparse.Namespace) -> int:
     return 0
 
 
+def _no_print(text: str) -> int:
+    raise JobError(f"--neat／--defect／--no-defect 指定的圖形 {text} 沒有號碼（先用 --set 補上號碼，或確認頁碼與編號）")
+
+
 def _count_key(text: str) -> tuple[int, str]:
     """把「22:S9」「p22:9」這類寫法換成 (頁碼, 編號)。"""
     page, _, strip = text.strip().partition(":")
@@ -420,8 +424,8 @@ PICK_SIZES = {"small": (8, 16), "large": (6, 12)}       # 連續噴印：每張�
 
 def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
     """連續噴印：依使用者的取樣規則，從計數噴印裡挑出要放進報告的圖形。"""
-    from .counts import (LEANS, SHAPES, SLANTED, STRAIGHT, WIPE_GAP, lean_of, pick_counts, print_slant,
-                         wipe_abnormal)
+    from .counts import (BEFORE_WINDOW, EDGE_WINDOW, LEANS, SHAPES, SLANTED, STRAIGHT, WIPE_GAP, lean_of,
+                         pick_counts, print_defect, print_slant, suspect_defects, wipe_abnormal)
     from .overlay import contact_sheet
     from .strips import detect_job_strips, strip_image
 
@@ -485,22 +489,37 @@ def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
     # 每個圖形切好之後（報告上的樣子）字的斜度：平均分配的號碼盡可能取筆直的（使用者 2026-12-16）。
     # 一頁一頁讀，不把所有的頁面同時留在記憶體裡
     slants: dict[int, float | None] = {}
+    defects: dict[int, float | None] = {}        # 筆畫裡缺墨的比例：擦拭／抽墨前「有缺陷」的參考（使用者 2026-12-17）
     for index in sorted({entry["page"] for entry in prints.values()}):
         page_img = job.load_page(index)
         for number, entry in prints.items():
             if entry["page"] == index:
                 key = (index, entry["id"])
-                slants[number] = print_slant(strip_image(job, page_img, index, entry["id"], "full",
-                                                         flip=key in turned, mirror=key in mirrored)[0])
+                crop = strip_image(job, page_img, index, entry["id"], "full", flip=key in turned, mirror=key in mirrored)[0]
+                slants[number], defects[number] = print_slant(crop), print_defect(crop)
         del page_img
+    # 使用者 2026-12-17 的取樣規則：初始／最終各在 50 筆的區間裡取最工整的、擦拭取同一頁最工整的、
+    # 擦拭前在 ±30 筆的區間裡取有缺陷的；寫了擦拭／抽墨字眼的頁（--mark-page）不取擦拭前
+    number_of = {(entry["page"], entry["id"]): n for n, entry in prints.items()}
+    flawed = suspect_defects(defects)
+    for item in args.defect or []:
+        flawed.add(number_of.get(_count_key(item)) or _no_print(item))
+    for item in args.no_defect or []:
+        flawed.discard(number_of.get(_count_key(item)) or _no_print(item))
+    mark_pages = sorted({page for text in args.mark_page or [] for page in _pages_arg(job, text)})
+    unfit = [n for n, entry in prints.items() if entry["shape"] in ("cut", "partial")]
     try:
         chosen = pick_counts(sorted(prints), marked=marked, limit=args.limit, blocked=blocked,
-                             per_slide=args.per_slide, end=end, slant=slants)
+                             per_slide=args.per_slide, end=end, slant=slants,
+                             pages={n: entry["page"] for n, entry in prints.items()}, mark_pages=mark_pages,
+                             defective=sorted(flawed), unfit=unfit,
+                             prefer=[number_of.get(_count_key(item)) or _no_print(item) for item in args.neat or []])
     except ValueError as exc:
         raise JobError(str(exc)) from None
-    reasons = {"min": "最小值（第一個）", "max": "最大值（最後一個）", "end": "紙本標「沒墨」（最後一個）",
-               "marked": "紙本有標註（擦拭／抽墨）",
-               "before": "標註的前一個", "spread": "平均分配"}
+    reasons = {"min": f"初始噴印（最小筆數到 +{EDGE_WINDOW} 之間最工整的）",
+               "max": f"最終噴印（最大筆數 −{EDGE_WINDOW} 到最大筆數之間最工整的）", "end": "紙本標「沒墨」（最後一個）",
+               "marked": "擦拭／抽墨（和標註同一頁最工整的）",
+               "before": f"擦拭／抽墨前（原本的擦拭前 ±{BEFORE_WINDOW} 筆）", "spread": "平均分配"}
     per_slide = max(1, args.per_slide)
     print(f"連續噴印取樣：{len(prints)} 個號碼可用（另有 {unread} 個圖形讀不出號碼），取 {len(chosen)} 個"
           f"（以 1 張投影片 {per_slide} 個為原則，一定要取的超過 {per_slide} 個才用第 2 張；上限 {args.limit} 個"
@@ -508,19 +527,10 @@ def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
     if len(chosen) % per_slide:
         print(f"  只取到 {len(chosen)} 個：其餘的號碼都緊挨著已經取的（同一次取樣、圖形幾乎一樣）——"
               "照使用者的規則只取可取的數量，不放幾乎一樣的圖湊數")
-    picked = {pick["number"]: pick["why"] for pick in chosen}
-    for edge, label, real in (("min", "最小", min(prints)), ("max", "最大", max(prints))):
-        used = next((n for n, why in picked.items() if why == edge), None)
-        if used is None or used == real:
-            continue
-        old_entry, new_entry = prints[real], prints[used]
-        state = SHAPES.get(old_entry["shape"], old_entry["shape"]) if old_entry["shape"] != "normal" else "工具沒有把握"
-        where = "同一張取樣紙" if old_entry["page"] == new_entry["page"] else \
-            f"第 {new_entry['page']} 頁——不在同一張取樣紙上，請確認"
-        hint = (f"。目視確認它其實清楚的話（被壓扁到字形變形的不算），用 --set {old_entry['page']}:{old_entry['id']}={real:08d}"
-                " 標成核對過")
-        print(f"  {label}的號碼 {real:08d}（第 {old_entry['page']} 頁 {old_entry['id']}，{state}）不清楚：改取次{label[-1]}的 "
-              f"{used:08d}（{where}）{hint}")
+    for pick in chosen:
+        if pick.get("fallback"):
+            print(f"  注意：{pick['number']:08d}（{reasons[pick['why']]}）——區間裡沒有工整的圖（都被壓扁、切掉或沒把握），"
+                  "退回取最邊的那一個：目視確認，必要時用 --set 補上號碼")
     cells: list[tuple[Any, str]] = []
     refs: list[dict[str, Any]] = []
     cache: dict[int, Any] = {}
@@ -532,10 +542,19 @@ def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
         gap = "" if previous is None else f"｜和前一個相差 {number - previous}"
         lean = lean_of(slants.get(number))
         tilt = LEANS[lean] + ("（量不出來）" if slants.get(number) is None else f" {slants[number]:+.1f}°")
-        if lean == 2 and pick["why"] != "spread":
-            tilt += "（一定要取的，不因為歪斜而換）"
+        note = ""
+        if pick["why"] == "marked":
+            note = f"｜代表紙本標在 {pick['mark']:08d} 的標註（第 {pick['page']} 頁）"
+        elif pick["why"] == "before":
+            low, top = pick["window"]
+            note = (f"｜區間 {low:08d}–{top:08d}（原本的擦拭前 {pick['basis']:08d}）｜"
+                    + ("有缺陷（工具量到或 --defect 標的：目視確認）" if pick["defect"]
+                       else "區間裡沒有缺陷的圖：取最接近擦拭的（使用者 2026-12-17）")
+                    + ("｜區間裡的頁都寫了擦拭／抽墨：放寬，不取那一次擦拭的那一頁（使用者 2026-12-17）"
+                       if pick["relaxed"] else ""))
+        flaw = defects.get(number)
         print(f"  {order:>2}. {number:08d}｜第 {entry['page']} 頁 {entry['id']}｜{SHAPES.get(entry['shape'], entry['shape'])}"
-              f"｜{tilt}｜{reasons[pick['why']]}{flag}{gap}")
+              f"｜{tilt}｜缺墨 {'—' if flaw is None else f'{flaw:.3f}'}｜{reasons[pick['why']]}{note}{flag}{gap}")
         previous = number
         if entry["page"] not in cache:
             cache[entry["page"]] = job.load_page(entry["page"])
@@ -554,8 +573,23 @@ def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
     contact_sheet(cells, cols=3 if args.text == "large" else 4, thumb=620 if args.text == "large" else 460).save(sheet)
     print(f"挑出來的圖形（依號碼排列；逐一核對號碼與方向——倒的加 --flip 頁碼:編號，大字鏡像的加 --mirror 頁碼:編號）：{sheet}")
     print("規格片段（依序）：" + json.dumps(refs, ensure_ascii=False))
-    print("提醒：最小值與最大值要對照第一張、最後一張取樣紙確認——疊在一起或讀不出來的圖形裡如果有更小／更大的號碼，"
-          "要用 --set 補上或手動切圖；「標註的前一個」要目視確認確實是擦拭／抽墨之前、比較模糊的那一個。")
+    labels = {pick["mark"]: pick["number"] for pick in chosen if pick["why"] == "marked"}
+    if labels:
+        print("讀數檔（readings.yaml 的這一組）：marks 照紙本寫在哪個號碼旁邊（擦拭次數照它算）；"
+              "shown＝報告上代表這次擦拭／抽墨的圖；before＝擦拭／抽墨前；mark_pages＝寫了擦拭／抽墨字眼的頁")
+        print("  shown: {" + ", ".join(f'"{m:08d}": "{n:08d}"' for m, n in sorted(labels.items())) + "}")
+        print("  before: {" + ", ".join(f'"{p["number"]:08d}": 擦拭前' for p in chosen if p["why"] == "before") + "}"
+              "（抽墨的寫「抽墨前」）")
+        print(f"  mark_pages: {sorted(set(mark_pages) | {prints[m]['page'] for m in labels if m in prints})}")
+    print(f"  span: [\"{min(prints):08d}\", \"{max(prints):08d}\"]（紙上的最小、最大筆數：最低噴印重量的筆數照它算；"
+          "確認是紙上真正的第一筆、最後一筆）")
+    if flawed:
+        print("疑似有缺陷（缺墨的比例明顯比其他高，只是參考）：" + "、".join(
+            f"{n:08d}（第 {prints[n]['page']} 頁 {prints[n]['id']}）" for n in sorted(flawed) if n in prints)
+              + "——擦拭前要目視確認；看錯的用 --no-defect 頁:編號、漏掉的用 --defect 頁:編號")
+    print("提醒：最小筆數與最大筆數要對照第一張、最後一張取樣紙確認——疊在一起或讀不出來的圖形裡如果有更小／更大的號碼，"
+          "要用 --set 補上；寫了擦拭／抽墨字眼、但標註的號碼不在那一頁的頁（例如標註的下一張）要用 --mark-page 告訴工具；"
+          "擦拭前要目視確認是不是有缺陷（字體不完全；被切掉、被疊住的不算）。")
     abnormal = [pick for pick in chosen if wipe_abnormal(pick.get("gap"))]
     for pick in abnormal:
         number = pick["number"]
@@ -1467,6 +1501,15 @@ def build_parser() -> argparse.ArgumentParser:
                    help="不要用的圖形（印得不完整、工具框錯…），例如 14:S2（可重複指定）")
     p.add_argument("--flip", action="append", metavar="頁碼:編號",
                    help="工具把正倒判反的圖形（總覽圖上是倒的），例如 24:S5：規格片段會加上 \"flip\": true（可重複指定）")
+    p.add_argument("--mark-page", action="append", metavar="頁碼",
+                   help="寫了「擦拭」「抽墨」字眼的頁（例如 14-15,35-37）：擦拭前不取這些頁的圖（使用者 2026-12-17）；"
+                        "標註的號碼所在的頁會自動算進去")
+    p.add_argument("--neat", action="append", metavar="頁碼:編號",
+                   help="目視比較後選定最工整、字體最平整的圖形（工具量的斜度只是參考）：在它的區間裡優先取")
+    p.add_argument("--defect", action="append", metavar="頁碼:編號",
+                   help="目視確認有缺陷（字體不完全）的圖形：擦拭前優先取")
+    p.add_argument("--no-defect", action="append", metavar="頁碼:編號",
+                   help="工具標「疑似有缺陷」、目視看是完整的圖形")
     p.add_argument("--mirror", action="append", metavar="頁碼:編號",
                    help="大字：工具把鏡像判反的圖形（總覽圖上是上下顛倒的鏡像字），例如 16:S1："
                         "規格片段會加上 \"mirror\": true（可重複指定；左右相反的同時加 --flip）")

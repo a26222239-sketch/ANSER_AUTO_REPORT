@@ -315,7 +315,7 @@ INCH_WIDEN = ("比較扁的圖形一律把尺寸拉寬到一致（X1 的圖形�
               "（使用者 2026-12-14）")
 # 一吋的類型：OD 與 Decap 的差異（使用者 2026-12-14；寫在類型的 differs）
 INCH_FORMS = "OD 與 Decap 用一吋的表單（呈現原則與半吋大同小異，但噴印的表格不同），OD 多一個 Mask 75%"
-UNTRIED = "2026-12-16.0"                                             # 還沒有試做過的類型的邏輯版本
+UNTRIED = "2026-12-17.0"                                             # 還沒有試做過的類型的邏輯版本
 
 
 def _define() -> dict[str, TestType]:
@@ -348,7 +348,7 @@ def _define() -> dict[str, TestType]:
                   decap_recovery=True, decap_sheet_rows=5)
     said = "使用者 2026-12-10 的說明"
     types = [
-        _make(SOLVENT_HALF, half, SOLVENT_ITEMS, logic="2026-12-16.18",
+        _make(SOLVENT_HALF, half, SOLVENT_ITEMS, logic="2026-12-17.18",
               defined="使用者 2026-12-10：把到第十七版為止確認的工作流定義成這個類型",
               tried="第一個案例 Sigma plus，卡匣 305SLV1：報告 20261209-001"),
         _make(SOLVENT_ONE, one, SOLVENT_ITEMS, logic=UNTRIED, defined=said,
@@ -358,7 +358,7 @@ def _define() -> dict[str, TestType]:
         _make(WATER_HALF, half, WATER_ITEMS, logic=UNTRIED, defined=said,
               differs=f"和{SOLVENT_HALF}的差異只有：不測附著力（Substrate），改測乾燥時間——"
                       "水性墨水噴印在銅板紙與牛皮紙上，然後擦拭，測試乾燥時間"),
-        _make(WATER_ONE, one, WATER_ITEMS, logic="2026-12-16.10", defined=said,
+        _make(WATER_ONE, one, WATER_ITEMS, logic="2026-12-17.10", defined=said,
               differs=f"和{WATER_HALF}的差別只有：連續噴印使用大字噴印；"
                       f"Working Frequency 加測{WF_INCH}（使用者 2026-12-11 補充）；"
                       f"{INCH_FORMS}（使用者 2026-12-14 補充）",
