@@ -321,7 +321,7 @@ def page_form() -> tuple[Image.Image, dict[str, list[int]]]:
 def draw_print_strip(page: Image.Image, x: int, y: int, swath: int = 100, solid_w: int = 82,
                      missing: int = 0, partial: int = 0, angle: float = 0.0, seed: int = 0,
                      first_strength: float = 1.0, broken: Sequence[int] = (),
-                     streaks: Sequence[tuple[float, float]] = ()) -> dict[str, Any]:
+                     streaks: Sequence[tuple[float, float]] = (), fade: float = 0.0) -> dict[str, Any]:
     """在頁面上畫一條噴嘴測試圖形：直線區 → 實心區塊 → 橫線區 → 噴嘴編號格線。
 
     ``missing``／``partial``：起噴時整條沒印出來、斷斷續續的直線數（Decap 測試停噴太久的樣子）。
@@ -330,6 +330,7 @@ def draw_print_strip(page: Image.Image, x: int, y: int, swath: int = 100, solid_
     ``angle``：整條的傾斜角（度，正值＝右端較低），以實心區塊中心為軸。
     ``streaks``：不出墨的噴嘴（噴印高度的比例，例如 ``[(0.2, 0.24)]``）：整條圖形在這幾段高度是一道道白線。
     ``swath``＝200 時是一吋的噴印（半吋是 100）；一吋的 X1 實心區塊又窄又高（``solid_w`` 82 上下）。
+    ``fade``：顏色變淡的程度（0＝原本的深色；0.6＝浸過水的樣子——防水測試的紙本，噴印條的偵測找不到這麼淡的）。
     回傳各段的方框（轉正後的座標，也就是沒有傾斜時的位置）。
     """
     rng = np.random.default_rng(seed)
@@ -388,6 +389,8 @@ def draw_print_strip(page: Image.Image, x: int, y: int, swath: int = 100, solid_
 
     pivot = (sx + solid_w / 2.0, oy + height / 2.0)
     arr = np.asarray(patch)
+    if fade:                                              # 浸過水：整條圖形變淡
+        arr = (255.0 - (255.0 - arr.astype(np.float32)) * (1.0 - fade)).astype(np.uint8)
     if abs(angle) > 1e-6:                                 # 正值＝右端較低＝畫面上順時針
         matrix = cv2.getRotationMatrix2D(pivot, -angle, 1.0)
         arr = cv2.warpAffine(arr, matrix, (patch.width, patch.height), flags=cv2.INTER_CUBIC,
@@ -632,6 +635,29 @@ def page_extra() -> Image.Image:
     draw = ImageDraw.Draw(img)
     for n, text in enumerate(("Sigma plus", "X1", "8.47V 1.9us", "35C 50%")):
         draw.text((170, 1010 + n * 66), text, font=_font(40), fill=PEN)
+    return img
+
+
+WATERPROOF_BEFORE = ("C 0.95", "M 0.92", "Y 0.93", "K 0.93")        # 防水測試的紙本：浸水前的讀值
+WATERPROOF_AFTER = ("C 0.55", "M 0.55", "Y 0.60", "K 0.55")         # 浸水後的讀值
+
+
+def page_waterproof(time: str = "1h", fade: float = 0.6, groups: int = 2, strips: int = 1,
+                    pen: tuple[int, int, int] = PEN) -> Image.Image:
+    """防水測試的紙本（使用者 2026-12-22）：橫放的白紙上一條一吋的噴嘴測試圖形（浸過水、顏色變淡），
+    左下角手寫浸泡的時間，右邊上下各手寫一組 C／M／Y／K 讀值（上面是浸水前、下面是浸水後）。
+
+    ``groups``＝手寫的讀值有幾組（1＝只有浸水後的讀值：還沒有收到過這種紙本）；``strips``＝噴印有幾條；
+    ``fade``＝0 時噴印沒有變淡；``pen``＝筆的顏色（黑筆量不到手寫字排成幾行）。
+    """
+    img = Image.new("RGB", (PAGE_H, PAGE_W), (255, 255, 255))
+    for n in range(strips):
+        draw_print_strip(img, 420, 700 + 330 * n, swath=200, solid_w=110, seed=n, fade=fade)
+    draw = ImageDraw.Draw(img)
+    for n, lines in enumerate((WATERPROOF_BEFORE, WATERPROOF_AFTER)[:groups] if groups > 1 else (WATERPROOF_AFTER,)):
+        for row, text in enumerate(lines):
+            draw.text((1900, (90, 1180)[n] + row * 84), text, font=_font(56), fill=pen)
+    draw.text((60, 1540), time, font=_font(48), fill=pen)
     return img
 
 

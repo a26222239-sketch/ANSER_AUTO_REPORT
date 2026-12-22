@@ -28,7 +28,7 @@ from .job import JobError
 
 READINGS = "readings.yaml"
 SCHEMA = "anser-report/readings@1"
-TEST_KEYS = ("od", "decap", "wf", "substrate", "dry", "cp", "shelf_life")    # 測試項目（每個測試類型用其中幾個）
+TEST_KEYS = ("od", "decap", "wf", "substrate", "dry", "cp", "waterproof", "shelf_life")   # 測試項目（每個測試類型用其中幾個）
 DRY_PICK = "代表"                    # 乾燥時間：同一個秒數有好幾個圖形時，選來放進報告的那一個
 NO_SCHEMA: tuple[str, ...] = ()      # 還沒有定義讀數寫法的項目（還沒有收到過紙本）：寫了會停下來，先問使用者
 PAGE_KINDS = TEST_KEYS + ("skip",)   # pages 可以寫的值（還要是這個測試類型有的項目）
@@ -109,6 +109,26 @@ def _decap_extra(item: Any, where: str, model: Any, times: Sequence[str]) -> dic
             _fail(where, "紙本手寫了結果的補充噴印要寫 replaces（它補測的是哪一個 Testing Time）")
         out["result"] = item["result"]
     return out
+
+
+def _soak_time(value: Any, where: str, initial: str) -> str:
+    """防水測試的浸泡時間：紙本寫「1h」「24h」→「1H」「24H」；還沒有泡水的那一張寫 initial。"""
+    raw = text(value, where).strip()
+    if raw.lower() == initial.lower():
+        return initial
+    match = re.fullmatch(r"(\d+)\s*[hH]", raw)
+    if not match or int(match.group(1)) < 1:
+        _fail(where, f"time 照紙本寫成 1h、24h（小時），還沒有泡水的那一張寫 {initial.lower()}：收到 {value!r}"
+                     "——別的單位（分鐘、天）先問使用者")
+    return f"{int(match.group(1))}H"
+
+
+def _od_values(value: Any, where: str) -> list[str]:
+    """一組 C／M／Y／K 讀值（照紙本寫到小數 2 位，要加引號）。"""
+    if not isinstance(value, list) or len(value) != 4:
+        _fail(where, f"要寫成 [C, M, Y, K] 四個讀值：{value!r}")
+    return [text(v, where, r"\d\.\d\d", "讀值照紙本寫到小數 2 位（讀不清楚的不要猜：放大看，仍無法確定就問使用者）")
+            for v in value]
 
 
 def load_readings(path: str | Path) -> dict[str, Any]:
@@ -434,6 +454,47 @@ def normalize(raw: Any) -> dict[str, Any]:
                 **({"fire": text(test["fire"], f"{where}｜fire")} if test.get("fire") else {})})
         out["cp"] = {"tests": tests}
 
+    # ---- 防水測試（Waterproof；使用者 2026-12-22）----
+    if raw.get("waterproof"):
+        wp = raw["waterproof"]
+        _need(wp, "waterproof", "tests")
+        if not isinstance(wp["tests"], list) or not wp["tests"]:
+            _fail("waterproof｜tests", "要寫成清單：一個機型一組（model、sheets…）")
+        tests = []
+        for test in wp["tests"]:
+            _need(test, "waterproof｜tests", "model", "sheets")
+            where = f"waterproof｜{test['model']}"
+            if not isinstance(test["sheets"], list) or not test["sheets"]:
+                _fail(where, "sheets 要寫成清單：一張紙本一項 {time, page, before, after}")
+            sheets = []
+            for sheet in test["sheets"]:
+                _need(sheet, where, "time", "page")
+                here = f"{where}｜第 {sheet['page']} 頁"
+                extra = sorted(set(sheet) - {"time", "page", "before", "after"})
+                if extra:
+                    _fail(here, f"不認得的欄位 {'、'.join(extra)}（可以寫的：time、page、before、after）")
+                time = _soak_time(sheet["time"], here, crit.wp_initial)
+                values = {key: _od_values(sheet[key], f"{here}｜{key}") for key in ("before", "after") if sheet.get(key)}
+                if time == crit.wp_initial:
+                    # 另外的 Initial 紙本：還沒有泡水，只有一組讀值（寫在 before）
+                    if "before" not in values or "after" in values:
+                        _fail(here, f"{crit.wp_initial} 的紙本還沒有泡水：讀值寫在 before（不寫 after）")
+                elif "after" not in values:
+                    _fail(here, f"{time} 的紙本要寫 after（浸水後的 C／M／Y／K）；這一張另外寫著浸水前的讀值時寫在 before")
+                sheets.append({"time": time, "page": int(sheet["page"]), **values})
+            pages = [sheet["page"] for sheet in sheets]
+            if len(set(pages)) != len(pages):
+                _fail(where, f"sheets 裡有重複的頁：{pages}（一張紙本一項）")
+            tests.append({"model": model(test["model"], where), "sheets": sheets,
+                          **({"date": date(test["date"], where)} if test.get("date") else {}),
+                          **{key: text(test[key], f"{where}｜{key}")
+                             for key in ("temp", "hum", "cartridge", "fire") if test.get(key)}})
+        models = [test["model"] for test in tests]
+        if len(set(models)) != len(models):
+            _fail("waterproof｜tests", f"同一個機型寫了兩組（{'、'.join(models)}）：同一個機型的紙本寫在同一組的 sheets"
+                                       "（同一個時間有好幾張時取平均）；真的是分開的兩組測試時先問使用者怎麼呈現")
+        out["waterproof"] = {"tests": tests}
+
     # ---- Shelf Life ----
     if raw.get("shelf_life"):
         shelf = raw["shelf_life"]
@@ -487,6 +548,8 @@ def referenced_pages(readings: dict[str, Any]) -> dict[str, set[int]]:
     for test in readings.get("cp", {}).get("tests", []):
         used["cp"].update(test["pages"])
         used["cp"].update(pick["page"] for pick in test["picks"])
+    for test in readings.get("waterproof", {}).get("tests", []):
+        used["waterproof"].update(sheet["page"] for sheet in test["sheets"])    # 不畫進圖的時間點（30H）也讀過、記下來了
     for test in readings.get("shelf_life", {}).get("tests", []):
         used["shelf_life"].add(test["page"])
     return used

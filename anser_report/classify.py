@@ -31,7 +31,7 @@ import numpy as np
 from .imgio import read_image, to_rgb, write_png
 from .strips import _runs, colored_mask, ink_mask
 
-VERSION = 4                 # 特徵或條件表改了就加 1：job.json 裡舊的判定會重算（2＝分出大字的計數噴印；3＝乾燥時間的擦拭圖形；4＝一吋的表單）
+VERSION = 5                 # 特徵或條件表改了就加 1：job.json 裡舊的判定會重算（2＝分出大字的計數噴印；3＝乾燥時間的擦拭圖形；4＝一吋的表單；5＝防水測試的紙本）
 WORK_DPI = 100.0            # 量表格線、比對印刷字時用的解析度
 WORD_FOUND = 0.75           # 樣板相似度高於這個值：這個字印在這一頁上（實測：有印 0.74–0.99，沒印 ≤ 0.61）
 WORD_ZONE = (0.16, 0.12)    # 印刷字在表單上的位置是固定的：只在預期位置附近找（頁寬、頁高的比例）
@@ -50,6 +50,16 @@ NOTE_INK = 45               # 噴印旁邊的帶色墨跡超過這麼多像素�
 BLANK_INK = 0.2             # ‰：黑墨低於這個比例＝幾乎沒有內容
 HEADER_INK = 1.5            # ‰：帶色手寫字超過這個比例：多半是表頭（和 counts.HEADER_INK 相同）
 MARK_INK = 0.15             # ‰：超過這個比例：頁面上有手寫的字
+# 防水測試的紙本（使用者 2026-12-22）：空白紙上一條噴嘴測試圖形，兩側各手寫一組 C／M／Y／K 讀值（各 4 行）。
+# 浸過水的圖形顏色很淡，噴印條的偵測（strips）多半找不到它——所以另外量「實心區塊（淡的也算）」與「手寫字排成幾行」。
+HAND_JOIN = 60              # 像素（300 dpi）：同一行的手寫字橫向相隔在這以內連成一行
+HAND_LINE_W = 0.35          # 吋：一行讀值至少這麼寬（角落寫的「1h」「24h」比這短，不算）
+HAND_LINE_H = (0.08, 0.6)   # 吋：一行手寫字的高度
+HAND_LINE_GAP = 0.45        # 吋：上下兩行相隔在這以內、左右重疊一半以上＝同一個區塊
+READING_LINES = 4           # 一組讀值是 4 行（C／M／Y／K）
+SOLID_TONE = 0.90           # 比紙暗、不帶色的像素（亮度低於紙的這個比例）＝印出來的墨——浸過水、顏色很淡的也算
+SOLID_FILL = 0.90           # 實心區塊：局部的墨跡密度至少這麼高
+FADED = 0.5                 # 實心區塊的亮度是紙的這個比例以上＝顏色變淡（第一個案例 0.63–0.81；沒有浸過水的 0.20–0.40）
 SURE_SCORE = 0.75           # 符合的條件比重至少這麼高才算判定
 SURE_MARGIN = 0.15          # 而且要比第二名高這麼多
 _DATA = Path(__file__).parent / "data"
@@ -250,6 +260,79 @@ def _notes(colored: np.ndarray | None, records: Sequence[dict[str, Any]], dpi: f
     return {"both": both, "right": right}
 
 
+def hand_blocks(colored: np.ndarray | None, dpi: float = 300.0) -> list[int] | None:
+    """手寫字（帶色的筆）排成幾個區塊、每個區塊幾行：``[行數, …]``。灰階掃描量不出來 → None。
+
+    同一行的字橫向連起來；上下相鄰、左右重疊一半以上的行算同一個區塊。太短的（角落寫的時間、單一個字）不算一行。
+    防水測試的紙本有兩組 4 行的讀值（C／M／Y／K）；表頭、標註多半是一兩行，或一長串。
+    """
+    if colored is None:
+        return None
+    scale = float(dpi or 300.0) / 300.0
+    joined = cv2.dilate(colored, np.ones((1, max(3, int(HAND_JOIN * scale)) | 1), np.uint8))
+    joined = cv2.erode(joined, np.ones((1, max(3, int(HAND_JOIN * scale / 3)) | 1), np.uint8))
+    count, _, stats, _ = cv2.connectedComponentsWithStats(joined, connectivity=8)
+    lines: list[tuple[int, int, int, int]] = []
+    for i in range(1, count):
+        x, y, w, h, _ = (int(v) for v in stats[i])
+        if (w >= HAND_LINE_W * dpi and HAND_LINE_H[0] * dpi <= h <= HAND_LINE_H[1] * dpi
+                and int(colored[y:y + h, x:x + w].sum()) >= 60 * scale * scale):
+            lines.append((x, y, x + w, y + h))
+    lines.sort(key=lambda box: (box[1], box[0]))
+    used = [False] * len(lines)
+    blocks: list[int] = []
+    for i, first in enumerate(lines):
+        if used[i]:
+            continue
+        used[i] = True
+        last, size = first, 1
+        grown = True
+        while grown:
+            grown = False
+            for j, box in enumerate(lines):
+                if used[j]:
+                    continue
+                gap = box[1] - last[3]
+                overlap = min(last[2], box[2]) - max(last[0], box[0])
+                if -0.1 * dpi <= gap <= HAND_LINE_GAP * dpi and overlap >= 0.4 * min(last[2] - last[0], box[2] - box[0]):
+                    used[j], last, size, grown = True, box, size + 1, True
+                    break
+        blocks.append(size)
+    return blocks
+
+
+def solid_bands(img: np.ndarray, colored: np.ndarray | None, dpi: float = 300.0) -> list[dict[str, Any]]:
+    """頁面上的實心區塊（顏色很淡的也算），同一條噴印上的併成一個：``[{"y": [上, 下], "tone": 亮度／紙}]``。
+
+    噴印條的偵測（:mod:`anser_report.strips`）只認夠深的實心區塊；浸過水的噴印（防水測試）顏色很淡，那邊找不到。
+    這裡用「比紙暗、不帶色」的像素找邊長 0.22–1.35 吋的填滿矩形，只給判定用，不拿來切圖。
+    """
+    dpi = float(dpi or 300.0)
+    low = img.min(axis=2) if img.ndim == 3 else img
+    high = img.max(axis=2) if img.ndim == 3 else img
+    paper = max(float(np.percentile(high[:: max(1, high.shape[0] // 400), :: max(1, high.shape[1] // 400)], 90)), 120.0)
+    dark = (low.astype(np.float32) < SOLID_TONE * paper).astype(np.uint8)
+    if colored is not None:
+        dark = dark & (1 - colored)
+    k = max(9, int(round(41 * dpi / 300.0))) | 1
+    density = cv2.boxFilter(dark.astype(np.float32), -1, (k, k), borderType=cv2.BORDER_CONSTANT)
+    count, _, stats, _ = cv2.connectedComponentsWithStats((density >= SOLID_FILL).astype(np.uint8), connectivity=8)
+    lo, hi = 0.22 * dpi, 1.35 * dpi
+    found = []
+    for i in range(1, count):
+        x, y, w, h, area = (int(v) for v in stats[i])
+        if lo <= w + k <= hi and lo <= h + k <= hi and 0.3 <= (w + k) / (h + k) <= 2.5 and area >= 0.6 * w * h:
+            found.append({"y": [y, y + h], "tone": round(float(low[y:y + h, x:x + w].mean()) / paper, 2)})
+    bands: list[dict[str, Any]] = []
+    for item in sorted(found, key=lambda b: b["y"][0]):
+        if bands and item["y"][0] < bands[-1]["y"][1]:           # 上下重疊＝同一條噴印（實心區塊與旁邊很密的橫線區）
+            bands[-1]["y"][1] = max(bands[-1]["y"][1], item["y"][1])
+            bands[-1]["tone"] = min(bands[-1]["tone"], item["tone"])
+        else:
+            bands.append({"y": list(item["y"]), "tone": item["tone"]})
+    return bands
+
+
 def page_features(img: np.ndarray, dpi: float = 300.0, records: Sequence[dict[str, Any]] | None = None,
                   count_other: dict[str, int] | None = None) -> dict[str, Any]:
     """量出一頁的特徵。``records`` 是這一頁的噴印條紀錄（``anser-report strips`` 的結果；None＝還沒偵測）。"""
@@ -287,6 +370,8 @@ def page_features(img: np.ndarray, dpi: float = 300.0, records: Sequence[dict[st
     notes = _notes(colored, printed, dpi)
     hand = None if colored is None else round(float(colored.mean()) * 1000.0, 2)
     corner = None if colored is None else round(float(colored[: height // 2, : width // 3].mean()) * 1000.0, 2)
+    blocks = hand_blocks(colored, dpi)
+    bands = solid_bands(img, colored, dpi)
     return {
         "orientation": "landscape" if width >= height else "portrait",
         "h_rules": len(h_rules), "v_rules": len(v_rules),
@@ -302,6 +387,9 @@ def page_features(img: np.ndarray, dpi: float = 300.0, records: Sequence[dict[st
         "wipe_kraft": sum(1 for r in wipes if r.get("paper") == "kraft"),
         "wipe_smeared": sum(1 for r in wipes if r.get("smeared")),
         "wipe_flipped": sum(1 for r in wipes if r.get("flipped")),
+        # 防水測試的紙本：4 行一組的手寫讀值有幾組、實心區塊（淡的也算）在幾條噴印上、其中幾條顏色變淡了
+        "hand_blocks4": None if blocks is None else sum(1 for lines in blocks if lines == READING_LINES),
+        "solid_bands": len(bands), "solid_faded": sum(1 for band in bands if band["tone"] >= FADED),
         "ink_name_lines": cell["lines"], "ink_name_cover": cell["cover"], "ink_name_spread": cell["spread"],
     }
 
@@ -520,6 +608,8 @@ TESTS: tuple[TestItem, ...] = (
             NO_FORM_WORDS,
             ONLY_NOZZLE,
             Check("噴印只有幾條（6 條以下）", lambda f: f["strips"]["nozzle"] <= 6),
+            Check("沒有兩組 4 行的手寫讀值（兩組 C／M／Y／K 讀值的是防水測試的紙本）",
+                  lambda f: (f.get("hand_blocks4") or 0) < 2, weight=0, must=True),
         ),
         ("屬於哪一張表單：看手寫的標註（機型、參數、溫濕度、時間）與前後頁",
          "標「re」的是重噴，不看；沒有標 re 的放進報告，依直線判定"),
@@ -686,8 +776,41 @@ DRY = TestItem(
     "anser-report strips（擦拭圖形只有整條；看偵測圖確認每個都找到、方向是正的）→ 放大讀每個圖形旁的標記",
 )
 BY_KEY[DRY.key] = DRY
+# 防水測試（Waterproof；使用者 2026-12-22 的說明）。第一個案例 8 頁（30h、1h、2h、4h、8h、24h，8h 與 24h 各多一張）：
+# 每頁一條一吋的噴嘴測試圖形（X1 的窄圖形），浸過水、顏色很淡（實心區塊的亮度是紙的 0.63–0.81）——噴印條的偵測
+# 只找到最深的那一張（30h）；每頁兩組 4 行的藍筆讀值（C／M／Y／K），一組約 0.9（浸水前）、一組約 0.4–0.6（浸水後）。
+WATERPROOF = TestItem(
+    "waterproof", "Waterproof（防水測試）",
+    "空白紙（沒有表格）：一張紙一條噴嘴測試圖形（噴印後放在水中靜置一段時間、拿起烘乾，所以顏色變淡），"
+    "角落手寫浸泡的時間（1h、2h、4h、8h、24h…），兩側各手寫一組 C／M／Y／K 讀值——數值高的一組是浸水前、"
+    "低的一組是浸水後；第一個案例沒有寫墨水名稱、機型、參數、日期",
+    (
+        PLAIN,
+        Check(f"有 {READING_LINES} 行一組的手寫讀值（C／M／Y／K）",
+              lambda f: _none_if(f.get("hand_blocks4"), lambda: f["hand_blocks4"] >= 1), 4, must=True),
+        Check("有實心區塊（噴嘴測試圖形；浸過水、顏色很淡的也算）", lambda f: f.get("solid_bands", 0) >= 1, 2, must=True),
+        Check("讀值有兩組（浸水前、浸水後）", lambda f: _none_if(f.get("hand_blocks4"), lambda: f["hand_blocks4"] == 2), 3),
+        Check("一張紙只有一條噴印", lambda f: f.get("solid_bands", 0) == 1 and f["strips"]["nozzle"] <= 1, 2),
+        Check("沒有圖文噴印、計數噴印、擦拭圖形",
+              lambda f: f["strips"]["content"] == 0 and f["strips"]["count"] == 0 and f["strips"].get("wipe", 0) == 0, 2),
+        NO_FORM_WORDS,
+        Check("噴印的顏色變淡了（浸過水）", lambda f: True if f.get("solid_faded") else None, bonus=True),
+    ),
+    ("角落手寫的浸泡時間（1h、2h、4h、8h、24h…；必有的時間點之外還有沒有別的，例如 30h）",
+     "哪一組是浸水前、哪一組是浸水後：數值高的一組是浸水前——兩組的位置每一張不一定相同，逐張看數值，不要照位置",
+     "兩組 C／M／Y／K 的每一個讀值（塗改過的放大看；讀不清楚的不要猜）",
+     "同一個時間有沒有好幾張（取平均）；有沒有另外一張 Initial（還沒有泡水）的紙本",
+     "紙上有沒有寫墨水名稱、機型、參數、日期、溫濕度（第一個案例都沒有寫：先問使用者）"),
+    "和補充噴印很像（都是空白紙上的噴嘴測試圖形）：補充噴印旁邊寫的是機型、時間、re，附在 Decap／Resolution 表單後面；"
+    "防水測試旁邊寫的是兩組 C／M／Y／K 讀值與浸泡時間，圖形浸過水、顏色變淡。只有一組讀值（沒有浸水前）的紙本還沒有收到過。"
+    "紙本是橫著掃的時候要先轉正（rotate），不然量不到手寫字排成幾行。",
+    "「Waterproof｜OD% 變化」一頁折線圖（X 軸 Initial、1H、2H、4H、8H、24H；Y 軸 OD%，Initial＝100%；一個機型一條線），"
+    "不放數據的表格；結論表一列（24H 後的 OD%）",
+    "紙本橫著掃的先 anser-report rotate 轉正 → 放大讀每一張的浸泡時間與兩組讀值（噴印條的偵測找不到顏色很淡的圖形，是正常的）",
+)
+BY_KEY[WATERPROOF.key] = WATERPROOF
 # 使用者確認的分類（readings.yaml 的 pages）可以寫的值：測試項目，或 skip（不放進報告）
-CONFIRMABLE = ("od", "decap", "shelf_life", "substrate", "wf", "dry", "cp", "skip")
+CONFIRMABLE = ("od", "decap", "shelf_life", "substrate", "wf", "dry", "cp", "waterproof", "skip")
 # 工具判成這個、確認成那個也算一致：補充噴印歸到它補充的表單；空白頁＝不放進報告
 COMPATIBLE = {"extra": ("od", "decap", "shelf_life"), "blank": ("skip",)}
 
@@ -708,6 +831,9 @@ def tests_for(test_type: Any = None) -> tuple[TestItem, ...]:
     if "dry" in test_type.keys:                              # 水性：乾燥時間（排在 Working Frequency 後面）
         at = next((i + 1 for i, test in enumerate(table) if test.key == "wf"), len(table))
         table = table[:at] + (DRY,) + table[at:]
+    if "waterproof" in test_type.keys:                       # 防水測試（排在連續噴印後面）
+        at = next((i + 1 for i, test in enumerate(table) if test.key == "cp"), len(table))
+        table = table[:at] + (WATERPROOF,) + table[at:]
     return table
 
 
@@ -836,7 +962,7 @@ def rules_markdown() -> str:
         "",
         "這張表是用溶劑半吋墨匣測試的紙本建立的；一吋墨匣的連續噴印（大字）、Resolution 與 Decap Time 用它們自己的條件"
         "（後面「一吋墨匣的類型」的四節，用第一個案例 DP-3K-2 的紙本建立：大字 24 頁、One Inch Resolution 3 頁、"
-        "One Inch Decap Time 24 頁；一吋的 Shelf Life 還沒有收到過紙本，條件是比照半吋推定的）；水性墨匣的乾燥時間（Dry Time）是最後一節（用第一個案例 DP-3K-2 的 4 頁建立）。",
+        "One Inch Decap Time 24 頁；一吋的 Shelf Life 還沒有收到過紙本，條件是比照半吋推定的）；水性墨匣的乾燥時間（Dry Time）用第一個案例 DP-3K-2 的 4 頁建立；防水測試是最後一節（用第一個案例的 8 頁建立）。",
         "",
         "## 怎麼判定",
         "",
@@ -859,17 +985,20 @@ def rules_markdown() -> str:
         "| 空白紙（沒有表格） | 圖文噴印（ABC＋QR code＋條碼） | Working Frequency |",
         "| | 計數噴印（半吋：同一個 8 位數號碼重複 4 行的小字；一吋：單行的大字） | Continuous Printing |",
         "| | 擦拭圖形（QR code＋實心區塊＋條碼、沒有 ABC、半吋高；小張的牛皮紙或銅板紙） | 乾燥時間（水性的類型） |",
-        "| | 噴嘴測試圖形（直線＋實心區塊＋格線） | 補充噴印（歸到它補充的表單） |",
+        "| | 一條噴嘴測試圖形（浸過水、顏色變淡），兩側各手寫一組 C／M／Y／K 讀值、角落手寫浸泡時間 | 防水測試 |",
+        "| | 噴嘴測試圖形（直線＋實心區塊＋格線），旁邊手寫機型、時間、re | 補充噴印（歸到它補充的表單） |",
         "| | 幾乎沒有內容 | 空白頁（不放進報告） |",
         "| 以上都不是 | — | 標「?」：可能是新的測試項目，先問使用者 |",
         "",
     ]
-    for test in TESTS + (CP_LARGE, OD_INCH, DECAP_INCH, SHELF_INCH, DRY):
+    for test in TESTS + (CP_LARGE, OD_INCH, DECAP_INCH, SHELF_INCH, DRY, WATERPROOF):
         if test is CP_LARGE:
             lines += ["一吋墨匣的類型（溶劑一吋、水性一吋）用下面四節取代上面的 Continuous Printing、"
                       "Resolution／Optical Density、Decap Time 與 Shelf Life：", ""]
         if test is DRY:
             lines += ["水性墨匣的類型（水性半吋、水性一吋）不測 Substrate，改測乾燥時間：", ""]
+        if test is WATERPROOF:
+            lines += ["防水測試（四種類型都可以有；用第一個案例的 8 頁建立，2026-12-22）：", ""]
         lines += [f"## {test.name}（`{test.key}`）", "", f"**紙本**：{test.paper}", "", "**工具自動量的條件**", ""]
         for check in test.checks:
             kind = "必要" if check.must else "加分（有才算）" if check.bonus else f"比重 {check.weight}"
@@ -916,7 +1045,7 @@ def render_sheets(items: Sequence[tuple[int, np.ndarray, dict[str, Any]]], out_d
 
 
 __all__ = [
-    "VERSION", "TESTS", "BY_KEY", "CP_LARGE", "DRY", "CONFIRMABLE", "COMPATIBLE", "Check", "TestItem", "tests_for", "form_words", "learn_word",
-    "black_mask", "find_rules", "match_words", "ink_name_lines", "page_features", "evaluate", "classify",
+    "VERSION", "TESTS", "BY_KEY", "CP_LARGE", "DRY", "WATERPROOF", "CONFIRMABLE", "COMPATIBLE", "Check", "TestItem", "tests_for", "form_words", "learn_word",
+    "black_mask", "find_rules", "match_words", "ink_name_lines", "hand_blocks", "solid_bands", "page_features", "evaluate", "classify",
     "classify_page", "consistent", "page_ranges", "describe", "rules_markdown", "render_sheets", "test_name",
 ]

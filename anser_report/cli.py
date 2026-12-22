@@ -1391,7 +1391,7 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--all-pages", action="store_true",
                        help="頁數超過上限（anser.yaml 的 ingest.max_pages）時仍全部處理")
         p.add_argument("--item", help="這次讀入的檔案是哪個測試項目的（使用者上傳時指定的：od、decap、wf、substrate、dry、"
-                                      "cp、shelf_life）；不指定＝不拆分，由判定（classify）分辨")
+                                      "cp、waterproof、shelf_life）；不指定＝不拆分，由判定（classify）分辨")
 
     p = add("new", cmd_new, "建立新報告：讀入掃描檔、偵測區塊、產生標記圖")
     ingest_opts(p)

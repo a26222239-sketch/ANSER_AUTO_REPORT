@@ -12,7 +12,7 @@
         ↑ 複製母片檔內的第 2 張範例頁，再依標記文字或圖形名稱替換內容
 
 欄位值：字串＝文字；陣列＝多段文字/條列；``{"page", "region"|"box"}``＝自動切圖；
-``{"image": "路徑"}``＝既有圖檔；``{"table": [[…]]}``＝表格。
+``{"image": "路徑"}``＝既有圖檔；``{"table": [[…]]}``＝表格；``{"chart": {…}}``＝折線圖（:mod:`anser_report.charts`）。
 """
 
 from __future__ import annotations
@@ -176,17 +176,19 @@ def _hex_color(value: str) -> RGBColor:
 
 # ---------------------------------------------------------------- 內容分類
 def classify(value: Any, kind_hint: str | None = None) -> tuple[str, Any]:
-    """把欄位值分類為 ('empty'|'text'|'image'|'table', 內容)。"""
+    """把欄位值分類為 ('empty'|'text'|'image'|'table'|'chart', 內容)。"""
     if value is None or value == "" or value == []:
         return "empty", None
     if isinstance(value, dict):
+        if "chart" in value:
+            return "chart", value
         if "table" in value or "rows" in value:
             return "table", value
         if _IMAGE_KEYS & set(value):
             return "image", value
         if _TEXT_KEYS & set(value):
             return "text", value
-        raise ValueError(f"看不懂這個欄位值（需要 text / image / page+region / table 等鍵）：{value!r}")
+        raise ValueError(f"看不懂這個欄位值（需要 text / image / page+region / table / chart 等鍵）：{value!r}")
     if isinstance(value, (list, tuple)):
         if kind_hint == "table":
             return "table", {"table": list(value)}
@@ -625,7 +627,21 @@ class _Builder:
             self.place_image(slide, payload, box, placeholder, options)
         elif kind == "table":
             self.place_table(slide, payload, box, placeholder)
+        elif kind == "chart":
+            self.place_chart(slide, payload, box, placeholder)
         return True
+
+    def place_chart(self, slide: Any, payload: dict[str, Any], box: tuple[int, int, int, int],
+                    placeholder: Any | None = None) -> Any | None:
+        """折線圖（PowerPoint 原生的圖表）；畫法固定在 :mod:`anser_report.charts`。"""
+        from .charts import describe, render_chart
+
+        frame = render_chart(self, slide, payload, box)
+        if frame is not None:
+            if placeholder is not None:
+                placeholder._element.getparent().remove(placeholder._element)
+            self.current.setdefault("charts", []).append(describe(payload["chart"]))
+        return frame
 
     def add_extras(self, slide: Any, extras: Sequence[dict[str, Any]]) -> None:
         for number, item in enumerate(extras, start=1):
@@ -649,6 +665,8 @@ class _Builder:
                 self.place_image(slide, payload, box)
             elif kind == "table":
                 self.place_table(slide, payload, box)
+            elif kind == "chart":
+                self.place_chart(slide, payload, box)
             elif kind == "text":
                 textbox = slide.shapes.add_textbox(Emu(box[0]), Emu(box[1]), Emu(box[2]), Emu(box[3]))
                 textbox.text_frame.word_wrap = True

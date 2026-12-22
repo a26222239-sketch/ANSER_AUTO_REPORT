@@ -4,7 +4,7 @@
  "title": "Sigma plus 墨水測試報告",
  "product": "Sigma plus",
  "created_at": "2026-12-09T10:02:30+08:00",
- "finalized_at": "2026-12-16T11:10:55+08:00",
+ "finalized_at": "2026-12-22T11:13:26+08:00",
  "generator": {
   "name": "anser-report",
   "version": "1.0.0"
@@ -12306,8 +12306,8 @@
    "file": "readings.yaml",
    "sha256": "92a9dd4052aeec6c738b62a2b06f3dd656a3095fbfc24b25c2540d33db80816b"
   },
-  "logic": "2026-12-16.18",
-  "classify_version": 4,
+  "logic": "2026-12-22.18",
+  "classify_version": 5,
   "pages_by_test": {
    "od": "1",
    "decap": "2–9",

@@ -87,6 +87,10 @@ class Criteria:
                                                     # 也不放進報告）——OD 表單標這幾種的列不算、不放
     decap_recovery: bool = False                    # Decap 的表單每個 Testing Time 後面跟著一列 Recovery（不用，但噴印照列數對）
     decap_sheet_rows: int = 0                       # Decap 一張紙本幾列（0＝整張表單一張紙；一吋 5 列，18 列分 4 張）
+    # ---- 防水測試（使用者 2026-12-22：噴印在紙上、放在水中靜置一段時間、拿起烘乾後量黑度；做成折線圖） ----
+    wp_initial: str = "Initial"                     # 浸水前（100%）在報告上的名稱
+    wp_times: tuple[str, ...] = ("1H", "2H", "4H", "8H", "24H")     # 必有的浸泡時間（加上 Initial 就是折線圖的 X 軸）
+    wp_channel: str = "K"                           # 黑度只看哪一個讀值（紙本寫 C／M／Y／K 四個；使用者 2026-12-22：只看 K）
 
 
 @dataclass(frozen=True)
@@ -259,6 +263,28 @@ def _items(c: Criteria) -> dict[str, Item]:
             "〔一欄的排法與圖形的固定尺寸是提案第 64 項（第一個大字案例的試做版），使用者還沒有確認〕",
             "紙本上的大字是鏡像的（上半張上下鏡像、下半張左右鏡像）：報告上翻正成看得懂的方向〔提案第 65 項〕",
         ))),
+        Item("waterproof", WATERPROOF, (
+            "防水測試＝墨水噴印在紙上後，放置在水中靜置某段時間，之後拿起烘乾測量的黑度（使用者 2026-12-22）",
+            f"報告必有 {c.wp_initial}、{'、'.join(c.wp_times)}（使用者 2026-12-22）——缺任何一個時間點就停下來，先問使用者",
+            f"以 {c.wp_initial} 做標準、以它為 100%：OD%＝浸水後的黑度 ÷ {c.wp_initial} 的黑度"
+            f"（例：初始 OD＝1，1H 後 0.8、2H 後 0.6 → {c.wp_initial} 100%、1H 80%、2H 60%）",
+            f"黑度只看 {c.wp_channel}（紙本的 C／M／Y／K 四個讀值都記下來，只用 {c.wp_channel}）；"
+            f"一張紙本上有浸水前、浸水後兩組讀值時，這一張的 OD%＝浸水後的 {c.wp_channel} ÷ 這一張浸水前的 {c.wp_channel}"
+            "（使用者 2026-12-22）",
+            f"沒有 {c.wp_initial} 時，拿 OD 值做 {c.wp_initial}（使用者 2026-12-22）——這一張沒有浸水前的讀值、"
+            f"也沒有另外的 {c.wp_initial} 紙本時，用這一份報告同一個機型的 OD 讀值"
+            f"〔用 OD 表單 1st 的 {c.wp_channel}、OD 讀值不只一組時先問，是提案第 139 項〕",
+            "同一個時間有好幾張紙本時，取平均（使用者 2026-12-22）——每一張先各自算出 OD%，再平均",
+            f"必有的時間點以外的紙本（第一個案例的 30H：使用者 2026-12-22「30H，但不要畫進圖」）讀數照記、不畫進圖"
+            "〔其他時間點也比照，是提案第 140 項〕",
+            "不能直接做表格，要做折線圖（使用者 2026-12-22）：X 軸是時間、Y 軸是 OD%",
+            "OD% 四捨五入到整數〔提案第 141 項〕",
+        ), paper="空白紙（沒有表格）：一張紙一條噴嘴測試圖形（浸水後的顏色變淡），角落手寫浸泡的時間（1h、2h、4h、8h、24h…），"
+                 "兩側各手寫一組 C／M／Y／K 讀值——數值高的一組是浸水前、低的一組是浸水後；"
+                 "第一個案例沒有寫墨水名稱、機型、參數、日期",
+            report=f"「Waterproof｜OD% 變化」一頁：折線圖（X 軸 {c.wp_initial}、{'、'.join(c.wp_times)}；Y 軸 OD%，"
+                   f"{c.wp_initial}＝100%；一個機型一條線、每個點標出數值），右側是紙本的資訊——不放數據的表格；"
+                   f"結論表一列（{c.wp_times[-1]} 後的 OD%）〔版面的細節是提案第 142 項〕"),
         Item("shelf_life", "Shelf Life（老化卡匣的 Decap）", (
             f"比較的基準＝同一個機型的 Decap {c.shelf_base}",
             "老化卡匣的 Decap Time 比原有短＝變差；一樣或較長＝未變差；每隻卡匣各自比",
@@ -271,15 +297,16 @@ def _items(c: Criteria) -> dict[str, Item]:
 
 # 報告的頁序（使用者 2026-12-16：「這份報告顯示的邏輯由最前到最後一律是封面、結論、OD值、Decap值、Working Frequency、
 # 附著力、乾燥時間、連續噴印、防水測試、抗UV測試、Shelf life、測試總覽、封底」）——所有類型都一樣。
-# 防水測試、抗 UV 測試還沒有定義（沒有收到過紙本）：位置先記下來，收到紙本時先問使用者怎麼判讀、怎麼呈現。
+# 防水測試 2026-12-22 收到第一份紙本、使用者說明了算法與呈現（折線圖），已經定義。
+# 抗 UV 測試還沒有定義（沒有收到過紙本）：位置先記下來，收到紙本時先問使用者怎麼判讀、怎麼呈現。
 REPORT_ORDER = ("od", "decap", "wf", "substrate", "dry", "cp", "waterproof", "uv", "shelf_life")
-NOT_DEFINED = {"waterproof": "防水測試", "uv": "抗 UV 測試"}
+NOT_DEFINED = {"uv": "抗 UV 測試"}
 ORDER_TEXT = ("整份報告的順序（使用者 2026-12-16，所有類型都一樣）：封面、結論、OD、Decap、Working Frequency、附著力、"
               "乾燥時間、連續噴印、防水測試、抗 UV 測試、Shelf Life、測試總覽、封底（結束）。"
               "同一個項目有好幾個溫度時，溫度高的在前（35°C → 25°C → 15°C）；連續噴印先看溫度、再看噴印速度"
               "（同溫度時快的在前：3P/1s → 1P/1s → 1P/3s）；結論表與測試總覽的列也照同樣的順序；"
               "同一個條件好幾組（#1、#2）維持收到紙本的順序；沒有溫度的項目（Working Frequency、附著力、乾燥時間）"
-              "維持原本的排法（使用者 2026-12-16 確認）。防水測試、抗 UV 測試還沒有定義（沒有收到過紙本）。")
+              "維持原本的排法（使用者 2026-12-16 確認）。抗 UV 測試還沒有定義（沒有收到過紙本）。")
 
 PAGES = {
     "od": ("Resolution｜Optical Density",),
@@ -288,6 +315,7 @@ PAGES = {
     "substrate": ("Substrate｜材質附著",),
     "dry": ("Dry Time｜<機型>（銅板紙與牛皮紙在同一個表格、各一欄；由 Baseline 開始依秒數由上往下）",),
     "cp": ("Continuous Printing｜<溫度>｜<速度>（一個噴印條件原則上一頁；溫度高的在前，同溫度時噴印速度快的在前）",),
+    "waterproof": ("Waterproof｜OD% 變化（折線圖：X 軸是浸泡時間，Y 軸是 OD%，Initial＝100%；一個機型一條線）",),
     "shelf_life": ("Shelf Life｜Decap Time 比較", "Shelf Life｜<機型>｜<老化時間>（一頁兩隻卡匣）"),
 }
 
@@ -306,8 +334,11 @@ def _make(name: str, c: Criteria, keys: tuple[str, ...], **more: Any) -> TestTyp
 # ---------------------------------------------------------------- 四種類型
 SOLVENT_HALF, SOLVENT_ONE = "溶劑半吋墨匣測試", "溶劑一吋墨匣測試"
 WATER_HALF, WATER_ONE = "水性半吋墨匣測試", "水性一吋墨匣測試"
-SOLVENT_ITEMS = ("od", "decap", "wf", "substrate", "cp", "shelf_life")
-WATER_ITEMS = ("od", "decap", "wf", "dry", "cp", "shelf_life")       # 不測附著力（Substrate），改測乾燥時間
+# 防水測試（2026-12-22）：使用者指定的頁序（2026-12-16）是所有類型共用的、裡面有防水測試，所以四種類型都可以有
+# 〔提案第 138 項：使用者沒有說哪幾種類型要測〕；沒有做的項目不出現。
+SOLVENT_ITEMS = ("od", "decap", "wf", "substrate", "cp", "waterproof", "shelf_life")
+WATER_ITEMS = ("od", "decap", "wf", "dry", "cp", "waterproof", "shelf_life")   # 不測附著力（Substrate），改測乾燥時間
+WATERPROOF = "Waterproof（防水測試）"                                # 防水測試在報告上的名稱
 DRY_TINTS = {"white": "白色底材", "kraft": "黃色底材"}                # 工具量到的紙的底色（wipes.py）怎麼稱呼
 WF_INCH = "一吋速度噴印"                                             # Working Frequency 的加測（一吋的類型）在報告上的名稱
 # 一吋的噴印圖形各機型寬窄差很多（X1 比 U2SmartONE 窄一半）：使用者 2026-12-14 看過第八版後的指示
@@ -315,7 +346,7 @@ INCH_WIDEN = ("比較扁的圖形一律把尺寸拉寬到一致（X1 的圖形�
               "（使用者 2026-12-14）")
 # 一吋的類型：OD 與 Decap 的差異（使用者 2026-12-14；寫在類型的 differs）
 INCH_FORMS = "OD 與 Decap 用一吋的表單（呈現原則與半吋大同小異，但噴印的表格不同），OD 多一個 Mask 75%"
-UNTRIED = "2026-12-17.0"                                             # 還沒有試做過的類型的邏輯版本
+UNTRIED = "2026-12-22.0"                                             # 還沒有試做過的類型的邏輯版本
 
 
 def _define() -> dict[str, TestType]:
@@ -348,7 +379,7 @@ def _define() -> dict[str, TestType]:
                   decap_recovery=True, decap_sheet_rows=5)
     said = "使用者 2026-12-10 的說明"
     types = [
-        _make(SOLVENT_HALF, half, SOLVENT_ITEMS, logic="2026-12-17.18",
+        _make(SOLVENT_HALF, half, SOLVENT_ITEMS, logic="2026-12-22.18",
               defined="使用者 2026-12-10：把到第十七版為止確認的工作流定義成這個類型",
               tried="第一個案例 Sigma plus，卡匣 305SLV1：報告 20261209-001"),
         _make(SOLVENT_ONE, one, SOLVENT_ITEMS, logic=UNTRIED, defined=said,
@@ -358,7 +389,7 @@ def _define() -> dict[str, TestType]:
         _make(WATER_HALF, half, WATER_ITEMS, logic=UNTRIED, defined=said,
               differs=f"和{SOLVENT_HALF}的差異只有：不測附著力（Substrate），改測乾燥時間——"
                       "水性墨水噴印在銅板紙與牛皮紙上，然後擦拭，測試乾燥時間"),
-        _make(WATER_ONE, one, WATER_ITEMS, logic="2026-12-17.10", defined=said,
+        _make(WATER_ONE, one, WATER_ITEMS, logic="2026-12-22.10", defined=said,
               differs=f"和{WATER_HALF}的差別只有：連續噴印使用大字噴印；"
                       f"Working Frequency 加測{WF_INCH}（使用者 2026-12-11 補充）；"
                       f"{INCH_FORMS}（使用者 2026-12-14 補充）",
@@ -513,17 +544,19 @@ ITEM_ALIASES: dict[str, tuple[str, ...]] = {
     "substrate": ("substrate", "材質", "材質測試", "材質附著", "附著力"),
     "dry": ("dry", "drytime", "乾燥時間", "乾燥"),
     "cp": ("cp", "continuousprinting", "continuous", "連續噴印"),
+    "waterproof": ("waterproof", "waterresistance", "water", "防水", "防水測試"),
     "shelf_life": ("shelf_life", "shelflife", "shelf"),
 }
 
 ITEM_NAMES: dict[str, str] = {
     "od": "OD（Resolution／Optical Density）", "decap": "Decap Time", "wf": "Working Frequency",
-    "substrate": "Substrate", "dry": "Dry Time", "cp": "Continuous Printing", "shelf_life": "Shelf Life",
+    "substrate": "Substrate", "dry": "Dry Time", "cp": "Continuous Printing", "waterproof": "Waterproof（防水測試）",
+    "shelf_life": "Shelf Life",
 }
 
 
 def item_key(text: str, test_type: "TestType | None" = None) -> str:
-    """把使用者指定的測試項目整理成固定的代號（od、decap、wf、substrate、dry、cp、shelf_life）。
+    """把使用者指定的測試項目整理成固定的代號（od、decap、wf、substrate、dry、cp、waterproof、shelf_life）。
 
     不認得的名稱、這個測試類型沒有的項目都丟 TestTypeError（不猜）。"""
     wanted = "".join(str(text or "").lower().split()).replace("／", "/").replace("-", "").replace("_", "")

@@ -12,7 +12,7 @@
 
 頁序（使用者 2026-12-16，所有類型都一樣；項目的順序是 :data:`testtypes.REPORT_ORDER`）：封面 → 結論 → OD
 → Decap（結果總表、各溫度）→ Working Frequency → 附著力（Substrate）→ 乾燥時間（Dry Time）→ 連續噴印
-→ 防水測試 → 抗 UV 測試 → Shelf Life → 測試總覽 → 結束（封底）。防水測試、抗 UV 測試還沒有定義（沒有收到過紙本）。
+→ 防水測試 → 抗 UV 測試 → Shelf Life → 測試總覽 → 結束（封底）。抗 UV 測試還沒有定義（沒有收到過紙本）。
 **同一個項目有好幾個溫度時，溫度高的在前**（35°C → 25°C → 15°C）；**連續噴印先看溫度、再看噴印速度**
 （同溫度時快的在前：3P/1s → 1P/1s → 1P/3s）——和讀數檔寫的順序（收到紙本的順序）無關。
 同一個條件做了好幾組時維持收到紙本的順序（#1、#2…）。沒有做的測試項目，對應的頁與結論表的列都不出現。
@@ -23,6 +23,8 @@
 * Working Frequency＝QR code＋一維碼（第四個等級）達 B 以上的最高頻率；
 * Substrate 附著的材質數（3 分以上）要和紙本手寫的合計一致；
 * 連續噴印：消耗重量＝初始 − 結束、擦拭前後的計數相差不超過 200、取樣的數目、濕度與溫度的對應；
+* 防水測試：必有 Initial、1H、2H、4H、8H、24H；OD%＝浸水後的 K ÷ Initial 的 K（同一個時間好幾張取平均）；
+  浸水後不可以比浸水前高（多半是 before／after 寫反了）；
 * Shelf life：老化卡匣的 Decap Time 比原有（室溫）短＝變差；shelf life 幾個月；
 * 讀數檔的 ``expect``（人工核對過的結論數值）要和算出來的一樣。
 """
@@ -167,6 +169,7 @@ class Composer:
         self.sub = r.get("substrate")
         self.dry = (r.get("dry") or {}).get("tests", [])
         self.cp = [dict(test) for test in (r.get("cp") or {}).get("tests", [])]
+        self.wp = (r.get("waterproof") or {}).get("tests", [])
         self.shelf = r.get("shelf_life")
         self.none = {"text": "—", "tone": "muted"}
         # Decap 測試的機型（依 models 的順序）
@@ -648,6 +651,155 @@ class Composer:
             rows.append(("抽墨次數（合計）", self.cp_purges))
         return rows
 
+    # ---------------------------------------------------------- 防水測試（Waterproof；使用者 2026-12-22）
+    def wp_reading(self, values: list[str]) -> Fraction:
+        """一組 C／M／Y／K 讀值裡要看的那一個（使用者 2026-12-22：只看 K）。"""
+        return Fraction(values["CMYK".index(self.c.wp_channel)])
+
+    def wp_od_rows(self, model: str) -> list[tuple[str, list[str]]]:
+        """這一份報告同一個機型的 OD 讀值（Recovery 的列已經去掉）：``[(哪一列, [C, M, Y, K])]``。"""
+        if not self.od:
+            return []
+        if "sheets" in self.od:                 # 一吋的表單：一個機型一張
+            return [(f"第 {sheet['page']} 頁｜{row['condition']}", row["values"])
+                    for sheet in self.od["sheets"] if sheet["model"] == model for row in sheet["rows"]]
+        return [(row["condition"], row["values"]) for row in self.od["rows"]] if self.od["model"] == model else []
+
+    def wp_base(self, test: dict[str, Any]) -> tuple[Fraction | None, str]:
+        """這個機型的 Initial（100%）是哪一個讀值：``(數值, 說明)``。
+
+        數值為 None＝每一張紙本用自己的浸水前讀值（第一個案例；使用者 2026-12-22：浸水後的 K ÷ 該張浸水前的 K）。
+        另外有一張 Initial 的紙本＝用它；都沒有＝拿這一份報告同一個機型的 OD 值（使用者 2026-12-22：「如果沒有
+        initial，則拿 OD 值做 initial」）。兩種寫法混在一起、Initial 的紙本不只一張、OD 讀值不只一組時先問使用者。
+        """
+        c, model = self.c, test["model"]
+        where = f"Waterproof｜{model}"
+        soaked = [sheet for sheet in test["sheets"] if sheet["time"] != c.wp_initial]
+        initial = [sheet for sheet in test["sheets"] if sheet["time"] == c.wp_initial]
+        own = [sheet for sheet in soaked if "before" in sheet]
+        if own:
+            _require(len(own) == len(soaked) and not initial,
+                     f"{where}：有的紙本寫了自己的浸水前讀值、有的沒有（或另外還有一張 {c.wp_initial}）——"
+                     f"{c.wp_initial} 用哪一個先問使用者")
+            return None, f"各張紙本自己浸水前的 {c.wp_channel}"
+        if initial:
+            _require(len(initial) == 1, f"{where}：{c.wp_initial} 的紙本有 {len(initial)} 張（第 "
+                     + "、".join(str(sheet["page"]) for sheet in initial) + f" 頁）——用哪一張、還是取平均，先問使用者")
+            value = initial[0]["before"]["CMYK".index(c.wp_channel)]
+            return Fraction(value), f"第 {initial[0]['page']} 頁的 {c.wp_channel} {value}"
+        rows = self.wp_od_rows(model)
+        _require(rows, f"{where}：紙本沒有 {c.wp_initial}（浸水前的讀值），這一份報告也沒有 {model} 的 OD 讀值可以當 "
+                       f"{c.wp_initial}——先問使用者")
+        _require(len(rows) == 1, f"{where}：紙本沒有 {c.wp_initial}，要拿 OD 值做 {c.wp_initial}（使用者 2026-12-22），"
+                 f"但 {model} 的 OD 讀值有 {len(rows)} 組（" + "、".join(name for name, _ in rows) + "）——用哪一組先問使用者")
+        name, values = rows[0]
+        value = values["CMYK".index(c.wp_channel)]
+        _require(UNREAD not in value, f"{where}：要當 {c.wp_initial} 的 OD 讀值（{name}）有讀不到的位數（{value}）——先問使用者")
+        return Fraction(value), f"OD 值（{name}）的 {c.wp_channel} {value}"
+
+    def wp_percents(self, test: dict[str, Any]) -> dict[str, Fraction]:
+        """每個浸泡時間的 OD%（還沒有四捨五入）：``{時間: OD%}``，依時間由短到長。
+
+        OD%＝浸水後的讀值 ÷ Initial 的讀值（使用者 2026-12-22：以 initial 做標準，以它為 100%）；
+        **同一個時間有好幾張紙本時取平均**（使用者 2026-12-22）——每一張先各自算出 OD%，再平均。
+        """
+        c, model = self.c, test["model"]
+        base, _ = self.wp_base(test)
+        found: dict[str, list[Fraction]] = {}
+        for sheet in test["sheets"]:
+            if sheet["time"] == c.wp_initial:
+                continue
+            where = f"Waterproof｜{model}｜{sheet['time']}（第 {sheet['page']} 頁）"
+            start = self.wp_reading(sheet["before"]) if base is None else base
+            after = self.wp_reading(sheet["after"])
+            _require(start > 0, f"{where}：{c.wp_initial} 的 {c.wp_channel} 是 0，算不出 OD%——放大再讀一次")
+            _require(after <= start, f"{where}：浸水後的 {c.wp_channel}（{float(after):.2f}）比 {c.wp_initial} 的"
+                     f"（{float(start):.2f}）高——先確認 before／after 有沒有寫反（數值高的一組是浸水前）；"
+                     "紙本確實如此時先問使用者")
+            found.setdefault(sheet["time"], []).append(after / start * 100)
+        missing = [time for time in c.wp_times if time not in found]
+        _require(not missing, f"Waterproof｜{model}：防水測試必有 {c.wp_initial}、{'、'.join(c.wp_times)}（使用者 2026-12-22），"
+                 f"紙本少了 {'、'.join(missing)}——先問使用者（請使用者補上，不要用別的時間點代替）")
+        return {time: sum(values) / len(values) for time, values in sorted(found.items(), key=lambda kv: int(kv[0][:-1]))}
+
+    @staticmethod
+    def wp_round(value: Fraction) -> int:
+        """OD% 四捨五入到整數（剛好一半時進位）。"""
+        return int((Decimal(value.numerator) / Decimal(value.denominator)).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+
+    def wp_text(self, value: Fraction) -> str:
+        return f"{self.wp_round(value)}%"
+
+    def wp_field(self, field: str, fire: bool = False) -> Any:
+        """右側資訊表的一格：各機型都一樣（或只有一個機型）寫一個值，不一樣時一個機型一行；紙本都沒寫＝None。"""
+        values = {}
+        for test in self.wp:
+            value = test.get(field)
+            if fire:
+                value = fire_text(test["model"], value, self.c.comma_params) if value else self.fire[test["model"]]
+            if value:
+                values[test["model"]] = value
+        if not values:
+            return None
+        if len(self.wp) == 1 or (len(values) == len(self.wp) and len(set(values.values())) == 1):
+            return next(iter(values.values()))
+        return [f"{test['model']}：{values.get(test['model'], '—')}" for test in self.wp]
+
+    def waterproof_slides(self) -> list[dict[str, Any]]:
+        """一頁折線圖（使用者 2026-12-22：「這次你不能直接做表格，而是做折線圖，以 initial 做標準，以它為 100%，
+        X 值是時間，Y 軸是 OD%」）：X 軸是 Initial 與必有的浸泡時間，一個機型一條線；右側只放紙本的資訊，不放數據的表格。
+        必有的時間點以外的紙本（第一個案例的 30H：使用者「30H，但不要畫進圖」）不畫。
+        """
+        if not self.wp:
+            return []
+        c = self.c
+        series = []
+        for test in self.wp:
+            percents = self.wp_percents(test)
+            series.append({"name": test["model"], "values": [100] + [self.wp_round(percents[time]) for time in c.wp_times]})
+        chart = {"categories": [c.wp_initial, *c.wp_times], "series": series, "x_title": "浸泡時間", "y_title": "OD%",
+                 "y_min": 0, "y_max": 100, "y_step": 20, "unit": "%", "font_size": 12}
+        info: list[list[Any]] = [["Ink name", self.ink], ["機型", "／".join(test["model"] for test in self.wp)],
+                                 ["Fire Parameter", self.wp_field("fire", fire=True)]]
+        for label, field in (("Cartridge", "cartridge"), ("Testing Date", "date"), ("Temperature", "temp"),
+                             ("Humidity", "hum")):
+            value = self.wp_field(field) or (self.cartridge if field == "cartridge" else None)
+            if value:                                               # 紙本沒有寫的不寫
+                info.append([label, value])
+        info.append(["OD 讀值", f"{c.wp_channel}（{c.wp_initial}＝100%）"])
+        lines = sum(len(row[1]) if isinstance(row[1], list) else 1 for row in info)
+        info_h = lines * 0.66 + 0.1
+        extras = [
+            {"box": ["2.05cm", "3.9cm", "17.7cm", "13.8cm"], "chart": chart},
+            {"box": [PANEL_X, "3.9cm", PANEL_W, f"{info_h:.2f}cm"],
+             "table": {"rows": info, "header": 0, "variant": "info", "col_widths": [3.4, 7.61], "font_size": 11,
+                       "row_height": "0.66cm", "align": ["left", "left"]}},
+        ]
+        return [{"type": "表格頁", "fields": {"標題": "Waterproof｜OD% 變化"}, "extras": extras}]
+
+    def wp_conclusions(self) -> dict[str, str]:
+        """防水測試的結論數值：每個機型的 Initial 是哪一個讀值、每個時間點的 OD%（不畫進圖的也列，註明不畫）。"""
+        out: dict[str, str] = {}
+        for test in self.wp:
+            model = test["model"]
+            out[f"Waterproof｜{model}｜{self.c.wp_initial}"] = f"100%（{self.wp_base(test)[1]}）"
+            for time, value in self.wp_percents(test).items():
+                name = time if time in self.c.wp_times else f"{time}（不畫進圖）"
+                out[f"Waterproof｜{model}｜{name}"] = self.wp_text(value)
+        return out
+
+    def overview_waterproof(self) -> list[list[Any]]:
+        """測試總覽：一個機型一列。"""
+        none = self.none
+        rows = []
+        for n, test in enumerate(self.wp):
+            fire = fire_text(test["model"], test["fire"], self.c.comma_params) if test.get("fire") else self.fire[test["model"]]
+            rows.append(([{"text": "Waterproof", **({"rowspan": len(self.wp)} if len(self.wp) > 1 else {})}] if n == 0 else [])
+                        + [f"{self.c.wp_initial}–{self.c.wp_times[-1]}", test["model"], fire, test.get("temp") or none,
+                           test.get("hum") or none, test.get("date") or none,
+                           page_ranges(sorted(sheet["page"] for sheet in test["sheets"]))])
+        return rows
+
     # ---------------------------------------------------------- Shelf life
     def _check_shelf(self) -> None:
         shelf = self.shelf
@@ -704,6 +856,7 @@ class Composer:
         days += [test["date"] for test in (self.wf or {}).get("tests", []) if test.get("date")]
         days += [test["date"] for test in self.dry if test.get("date")]
         days += [test["date"] for test in self.cp if test["date"]]
+        days += [test["date"] for test in self.wp if test.get("date")]
         days += [test["date"] for test in (self.shelf or {}).get("tests", [])]
         return days
 
@@ -745,6 +898,7 @@ class Composer:
             out["Continuous Printing｜擦拭次數（合計）"] = self.cp_wipes(self.cp)["text"]
             if self.cp_marks(self.cp, "抽墨"):
                 out["Continuous Printing｜抽墨次數（合計）"] = self.cp_purges(self.cp)["text"]
+        out.update(self.wp_conclusions())
         if self.shelf:
             for test in self.shelf["tests"]:
                 verdict = "變差" if self.sl_worse(test) else "未變差"
@@ -822,6 +976,11 @@ class Composer:
                 + [{"text": label, "tone": "sub"}]
                 + self.values({m: make([t for t in self.cp if t["model"] == m]) for m in models})
                 for i, (label, make) in enumerate(cp_rows)])
+        if self.wp:
+            # 防水測試：一列——必有的最長浸泡時間之後的 OD%（折線圖在它自己那一頁）
+            last = self.c.wp_times[-1]
+            groups.append([[{"text": "Waterproof"}, {"text": f"{last}｜OD%", "tone": "sub"}]
+                           + self.values({test["model"]: self.wp_text(self.wp_percents(test)[last]) for test in self.wp})])
         if self.shelf:
             # Shelf Life 放在最後面；只寫一個值，跨所有機型的欄（使用者 2026-12-10）
             ages = self.shelf["ages"]
@@ -1324,6 +1483,11 @@ class Composer:
                             + [paper, model, "／".join(fires), none, none, short_dates(days) if days else none,
                                page_ranges(sorted(test["page"] for test in tests))])
             groups.append(rows)
+        # 防水測試：一個機型一列。有連續噴印時接在連續噴印的表後面（報告的頁序：連續噴印 → 防水測試），沒有時當成一般的項目
+        wp_rows = self.overview_waterproof()
+        if wp_rows and not self.cp:
+            groups.append(wp_rows)
+            wp_rows = []
         cols = self.overview_cols()
         docs = [(name, doc) for name, doc in (("Resolution", (self.od or {}).get("doc")),
                                               ("Decap Time", (self.r.get("decap") or {}).get("doc")),
@@ -1362,8 +1526,11 @@ class Composer:
                 if chunks[-1] and sum(len(g) for g in chunks[-1]) + len(group) > limit:
                     chunks.append([])
                 chunks[-1].append(group)
-            if cp_rows and len(chunks) > 1 and sum(len(g) for g in chunks[-1]) + len(cp_rows) <= OVERVIEW_NEXT:
+            if cp_rows and len(chunks) > 1 \
+                    and sum(len(g) for g in chunks[-1]) + len(cp_rows) + len(wp_rows) <= OVERVIEW_NEXT:
                 chunks[-1].append(cp_rows)
+                if wp_rows:
+                    chunks[-1].append(wp_rows)
                 cp_placed = True
             pages = []
             for n, chunk in enumerate(chunks):
@@ -1376,12 +1543,16 @@ class Composer:
                                                "vrules": [2], "hrules": marks}}
                 pages.append([ink_table, table] if n == 0 else [table])
         if self.cp and not cp_placed:
-            if not groups and len(cp_rows) <= 12:      # 只做了連續噴印：和表頭資訊放在同一頁
+            # 防水測試的列接在連續噴印後面，中間畫分組線（沒有防水測試時表格和以前一樣）
+            more = {"hrules": [1 + len(cp_rows)]} if wp_rows else {}
+            if not groups and len(cp_rows) + len(wp_rows) <= 12:      # 只做了連續噴印（與防水測試）：和表頭資訊放在同一頁
                 pages[0].append({"box": ["2.05cm", "5.85cm", "29.2cm", "11.6cm"],
-                                 "table": {"rows": [header] + cp_rows, **cols, "vrules": [2]}})
+                                 "table": {"rows": [header] + cp_rows + wp_rows, **cols, "vrules": [2], **more}})
             else:
+                _require(not wp_rows or len(cp_rows) + len(wp_rows) <= OVERVIEW_NEXT,
+                         f"測試總覽：連續噴印與防水測試共 {len(cp_rows) + len(wp_rows)} 列，一頁放不下：先向使用者提案怎麼排")
                 pages.append([{"box": ["2.05cm", "3.9cm", "29.2cm", "13.6cm"],
-                               "table": {"rows": [header] + cp_rows, **cols, "vrules": [2]}}])
+                               "table": {"rows": [header] + cp_rows + wp_rows, **cols, "vrules": [2], **more}}])
         if self.shelf:                    # 一個老化時間、一個機型一列（兩隻卡匣的溫濕度、日期、掃描頁並列）
             ages, carts, models = self.shelf["ages"], self.shelf["carts"], self.sl_models
             sl_rows = []
@@ -1458,10 +1629,10 @@ class Composer:
 
     # ---------------------------------------------------------- 整份
     def item_slides(self) -> dict[str, Callable[[], list[dict[str, Any]]]]:
-        """每個測試項目的頁（防水測試、抗 UV 測試還沒有定義：沒有收到過紙本）。"""
+        """每個測試項目的頁（抗 UV 測試還沒有定義：沒有收到過紙本）。"""
         return {"od": self.od_slides, "decap": self.decap_slides, "wf": self.wf_slides,
                 "substrate": self.substrate_slides, "dry": self.dry_slides, "cp": self.cp_slides,
-                "shelf_life": self.shelf_slides}
+                "waterproof": self.waterproof_slides, "shelf_life": self.shelf_slides}
 
     def spec(self) -> dict[str, Any]:
         # 頁序（使用者 2026-12-16）：封面、結論、各測試項目（testtypes.REPORT_ORDER 的順序）、測試總覽、封底

@@ -1,5 +1,5 @@
 <title>ANSER 報告工作單</title>
-<meta name="claude:search" content="ANSER 墨水測試報告機器人的工作單介面。追加資料時上傳原有的報告 PPT 與新的掃描檔。在這裡填產品、卡匣與墨水的名稱，上傳測試表單的掃描檔（不拆分，或依 OD、Decap、Working Frequency、Substrate、Dry Time、連續噴印、Shelf Life 分項），送出後由機器人製作固定格式的投影片報告，或把新的掃描檔追加到既有的報告。頁面下方列出每一張工作單的進度與機器人的回覆。">
+<meta name="claude:search" content="ANSER 墨水測試報告機器人的工作單介面。追加資料時上傳原有的報告 PPT 與新的掃描檔。在這裡填產品、卡匣與墨水的名稱，上傳測試表單的掃描檔（不拆分，或依 OD、Decap、Working Frequency、Substrate、Dry Time、連續噴印、防水測試、Shelf Life 分項），送出後由機器人製作固定格式的投影片報告，或把新的掃描檔追加到既有的報告。頁面下方列出每一張工作單的進度與機器人的回覆。">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
@@ -156,7 +156,7 @@ footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line)
         <li><strong>指定名稱</strong>：產品、卡匣與墨水的名稱與廠商可以自己填；沒填的照紙本上寫的命名。</li>
         <li><strong>追蹤進度</strong>：每一張工作單的狀態、機器人的提問與完成的報告都列在最下面。</li>
       </ul>
-      <p class="hint">目前支援的測試項目：Resolution／Optical Density、Decap Time、Working Frequency、Substrate（溶劑）、Dry Time（水性）、Continuous Printing、Shelf Life。</p>
+      <p class="hint">目前支援的測試項目：Resolution／Optical Density、Decap Time、Working Frequency、Substrate（溶劑）、Dry Time（水性）、Continuous Printing、Waterproof（防水測試）、Shelf Life。</p>
     </div>
     <div>
       <h2>流程</h2>
@@ -272,6 +272,7 @@ footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line)
     { key: "substrate", name: "Substrate", what: "材質附著的表單（3 sec／60 sec 的分數）。", only: "溶劑" },
     { key: "dry", name: "Dry Time", what: "乾燥時間：銅板紙與牛皮紙上的擦拭圖形。", only: "水性" },
     { key: "cp", name: "Continuous Printing", what: "連續噴印的取樣紙；好幾個噴印條件可以放在同一份。" },
+    { key: "waterproof", name: "Waterproof（防水測試）", what: "防水測試：一張紙一條噴印，手寫浸泡時間（1h、2h、4h、8h、24h）與浸水前、浸水後兩組 C／M／Y／K 讀值。" },
     { key: "shelf_life", name: "Shelf Life", what: "老化卡匣的 Decap 表單（Ink name 欄寫著 shelf life 與老化時間）。" },
   ];
   const STATUS = { submitted: "已送出，等機器人開始", working: "製作中", question: "機器人有問題要問您", answered: "已回答，等機器人接著做",
