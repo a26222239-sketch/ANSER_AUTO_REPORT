@@ -325,7 +325,7 @@ def test_interface_page_matches_the_tool():
     listed = re.findall(r"<option>([^<]+)</option>", page.split('id="type-select"')[1].split("</select>")[0])
     assert listed == testtypes.names()                   # 已定義的測試類型，一個都不多、不少
     only = dict(re.findall(r'\{ key: "([a-z_]+)", name: [^}]*only: "(溶劑|水性)"', page))
-    assert only == {"substrate": "溶劑", "dry": "水性"}
+    assert only == {"substrate": "溶劑", "dry": "水性", "waterproof": "水性"}     # 只有水性有防水測試（使用者 2026-12-22）
     for key, ink in only.items():                        # 介面依墨水藏起來的項目，就是那種類型沒有的項目
         for name in testtypes.names():
             assert (key in testtypes.get(name).keys) == name.startswith(ink)

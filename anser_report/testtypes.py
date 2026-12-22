@@ -265,6 +265,7 @@ def _items(c: Criteria) -> dict[str, Item]:
         ))),
         Item("waterproof", WATERPROOF, (
             "防水測試＝墨水噴印在紙上後，放置在水中靜置某段時間，之後拿起烘乾測量的黑度（使用者 2026-12-22）",
+            "只有水性的類型有防水測試（使用者 2026-12-22）",
             f"報告必有 {c.wp_initial}、{'、'.join(c.wp_times)}（使用者 2026-12-22）——缺任何一個時間點就停下來，先問使用者",
             f"以 {c.wp_initial} 做標準、以它為 100%：OD%＝浸水後的黑度 ÷ {c.wp_initial} 的黑度"
             f"（例：初始 OD＝1，1H 後 0.8、2H 後 0.6 → {c.wp_initial} 100%、1H 80%、2H 60%）",
@@ -334,11 +335,12 @@ def _make(name: str, c: Criteria, keys: tuple[str, ...], **more: Any) -> TestTyp
 # ---------------------------------------------------------------- 四種類型
 SOLVENT_HALF, SOLVENT_ONE = "溶劑半吋墨匣測試", "溶劑一吋墨匣測試"
 WATER_HALF, WATER_ONE = "水性半吋墨匣測試", "水性一吋墨匣測試"
-# 防水測試（2026-12-22）：使用者指定的頁序（2026-12-16）是所有類型共用的、裡面有防水測試，所以四種類型都可以有
-# 〔提案第 138 項：使用者沒有說哪幾種類型要測〕；沒有做的項目不出現。
-SOLVENT_ITEMS = ("od", "decap", "wf", "substrate", "cp", "waterproof", "shelf_life")
-WATER_ITEMS = ("od", "decap", "wf", "dry", "cp", "waterproof", "shelf_life")   # 不測附著力（Substrate），改測乾燥時間
+# 防水測試（2026-12-22）：**只有水性有防水測試**（使用者 2026-12-22 回覆提案第 138 項：「只有水性有防水測試。」
+# ——原本做成四種類型都有，改掉了）。溶劑的類型遇到防水測試的紙本會標「?」：先確認測試類型。
+SOLVENT_ITEMS = ("od", "decap", "wf", "substrate", "cp", "shelf_life")
+WATER_ITEMS = ("od", "decap", "wf", "dry", "cp", "waterproof", "shelf_life")   # 不測附著力（Substrate），改測乾燥時間；有防水測試
 WATERPROOF = "Waterproof（防水測試）"                                # 防水測試在報告上的名稱
+WATER_ONLY = "只有水性有防水測試（使用者 2026-12-22 補充）"            # 寫在水性類型的 differs
 DRY_TINTS = {"white": "白色底材", "kraft": "黃色底材"}                # 工具量到的紙的底色（wipes.py）怎麼稱呼
 WF_INCH = "一吋速度噴印"                                             # Working Frequency 的加測（一吋的類型）在報告上的名稱
 # 一吋的噴印圖形各機型寬窄差很多（X1 比 U2SmartONE 窄一半）：使用者 2026-12-14 看過第八版後的指示
@@ -387,10 +389,10 @@ def _define() -> dict[str, TestType]:
                       f"Working Frequency 加測{WF_INCH}（使用者 2026-12-11 補充）；"
                       f"{INCH_FORMS}（使用者 2026-12-14 補充）"),
         _make(WATER_HALF, half, WATER_ITEMS, logic=UNTRIED, defined=said,
-              differs=f"和{SOLVENT_HALF}的差異只有：不測附著力（Substrate），改測乾燥時間——"
-                      "水性墨水噴印在銅板紙與牛皮紙上，然後擦拭，測試乾燥時間"),
+              differs=f"和{SOLVENT_HALF}的差異：不測附著力（Substrate），改測乾燥時間——"
+                      f"水性墨水噴印在銅板紙與牛皮紙上，然後擦拭，測試乾燥時間；{WATER_ONLY}"),
         _make(WATER_ONE, one, WATER_ITEMS, logic="2026-12-22.10", defined=said,
-              differs=f"和{WATER_HALF}的差別只有：連續噴印使用大字噴印；"
+              differs=f"和{WATER_HALF}的差別只有：連續噴印使用大字噴印（防水測試一樣有）；"
                       f"Working Frequency 加測{WF_INCH}（使用者 2026-12-11 補充）；"
                       f"{INCH_FORMS}（使用者 2026-12-14 補充）",
               trial="第一個案例 DP-3K-2，卡匣 IUT308ANSV2、機型 X1 與 U2SmartONE：做了 OD 與 Decap（一吋的表單）、"

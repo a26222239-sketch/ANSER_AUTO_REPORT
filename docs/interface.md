@@ -30,7 +30,7 @@
 | 說明 | 這個介面可以做什麼、流程 |
 | 1 要做什麼 | 製作新報告（選測試類型；可以選「不確定」）／追加資料到既有的報告（**上傳原有的那一份 PPT**，頁面認出是哪一份報告） |
 | 2 產品資料 | 產品名稱、卡匣廠商、卡匣名稱、墨水廠商、墨水名稱——都可以不填 |
-| 3 上傳掃描檔 | 不拆分、OD、Decap Time、Working Frequency、Substrate（溶劑）、Dry Time（水性）、Continuous Printing、Waterproof（防水測試）、Shelf Life |
+| 3 上傳掃描檔 | 不拆分、OD、Decap Time、Working Frequency、Substrate（溶劑）、Dry Time（水性）、Continuous Printing、Waterproof（防水測試；水性）、Shelf Life |
 | 4 備註 | 要讓機器人知道的事 |
 | 工作單 | 每一張的狀態、機器人的回覆、完成的報告；按鈕：通知機器人開始製作、取消、刪除上傳的檔案 |
 

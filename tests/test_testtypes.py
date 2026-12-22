@@ -53,7 +53,8 @@ def test_the_four_types_differ_only_where_the_user_said():
                                 decap_recovery=True, decap_sheet_rows=5)                          # 每個時間後面一列 Recovery
     assert one.criteria == large and one.keys == half.keys
     assert water.criteria == half.criteria and water_one.criteria == large
-    assert water.keys == water_one.keys == ("od", "decap", "wf", "dry", "cp", "waterproof", "shelf_life")   # 乾燥時間取代 Substrate
+    assert water.keys == water_one.keys == ("od", "decap", "wf", "dry", "cp", "waterproof", "shelf_life")   # 乾燥時間取代 Substrate；
+        # 只有水性有防水測試（使用者 2026-12-22）
     assert water.criteria.dry_papers == ("銅板紙", "牛皮紙")
     for key in ("od", "decap", "shelf_life"):                         # 半吋的兩個類型、一吋的兩個類型各自一字不差
         assert water.item(key) == half.item(key) and water_one.item(key) == one.item(key)
@@ -90,7 +91,7 @@ def test_the_four_types_differ_only_where_the_user_said():
 def test_solvent_half_is_the_confirmed_workflow():
     """使用者確認過的判斷標準（數值寫在類型的 criteria，compose 只從那裡拿）。"""
     c = SOLVENT.criteria
-    assert SOLVENT.keys == ("od", "decap", "wf", "substrate", "cp", "waterproof", "shelf_life")   # 報告上的順序，Shelf Life 最後
+    assert SOLVENT.keys == ("od", "decap", "wf", "substrate", "cp", "shelf_life")       # 報告上的順序，Shelf Life 最後
     assert c.decap_times == ("BASELINE", "1 MIN", "5 MIN", "10 MIN", "15 MIN", "20 MIN", "30 MIN", "60 MIN", "120 MIN")
     assert c.wf_columns[c.wf_judge] == "QR code＋一維碼" and c.wf_pass == "AB"           # QR code＋一維碼達 B 以上
     assert (c.score_max, c.adhere) == (5, 3)                                             # 3 分以上算附著

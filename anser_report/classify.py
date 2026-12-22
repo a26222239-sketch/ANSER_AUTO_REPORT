@@ -31,7 +31,7 @@ import numpy as np
 from .imgio import read_image, to_rgb, write_png
 from .strips import _runs, colored_mask, ink_mask
 
-VERSION = 5                 # 特徵或條件表改了就加 1：job.json 裡舊的判定會重算（2＝分出大字的計數噴印；3＝乾燥時間的擦拭圖形；4＝一吋的表單；5＝防水測試的紙本）
+VERSION = 6                 # 特徵或條件表改了就加 1：job.json 裡舊的判定會重算（2＝分出大字的計數噴印；3＝乾燥時間的擦拭圖形；4＝一吋的表單；5＝防水測試的紙本；6＝只有水性的類型認防水測試）
 WORK_DPI = 100.0            # 量表格線、比對印刷字時用的解析度
 WORD_FOUND = 0.75           # 樣板相似度高於這個值：這個字印在這一頁上（實測：有印 0.74–0.99，沒印 ≤ 0.61）
 WORD_ZONE = (0.16, 0.12)    # 印刷字在表單上的位置是固定的：只在預期位置附近找（頁寬、頁高的比例）
@@ -803,6 +803,7 @@ WATERPROOF = TestItem(
      "紙上有沒有寫墨水名稱、機型、參數、日期、溫濕度（第一個案例都沒有寫：先問使用者）"),
     "和補充噴印很像（都是空白紙上的噴嘴測試圖形）：補充噴印旁邊寫的是機型、時間、re，附在 Decap／Resolution 表單後面；"
     "防水測試旁邊寫的是兩組 C／M／Y／K 讀值與浸泡時間，圖形浸過水、顏色變淡。只有一組讀值（沒有浸水前）的紙本還沒有收到過。"
+    "只有水性的類型有防水測試：溶劑的類型遇到這種紙本會標「?」——先確認測試類型。"
     "紙本是橫著掃的時候要先轉正（rotate），不然量不到手寫字排成幾行。",
     "「Waterproof｜OD% 變化」一頁折線圖（X 軸 Initial、1H、2H、4H、8H、24H；Y 軸 OD%，Initial＝100%；一個機型一條線），"
     "不放數據的表格；結論表一列（24H 後的 OD%）",
@@ -831,7 +832,7 @@ def tests_for(test_type: Any = None) -> tuple[TestItem, ...]:
     if "dry" in test_type.keys:                              # 水性：乾燥時間（排在 Working Frequency 後面）
         at = next((i + 1 for i, test in enumerate(table) if test.key == "wf"), len(table))
         table = table[:at] + (DRY,) + table[at:]
-    if "waterproof" in test_type.keys:                       # 防水測試（排在連續噴印後面）
+    if "waterproof" in test_type.keys:                       # 水性：防水測試（排在連續噴印後面）
         at = next((i + 1 for i, test in enumerate(table) if test.key == "cp"), len(table))
         table = table[:at] + (WATERPROOF,) + table[at:]
     return table
@@ -958,7 +959,7 @@ def rules_markdown() -> str:
         "不要手改：改條件請改程式，再重新產生。",
         "",
         f"適用的測試類型：**{'、'.join(DEFINED)}**（各類型的測試項目、判斷標準與報告內容見 `docs/testtypes.md`）。"
-        "每個類型只用它有的測試項目的條件（水性不測 Substrate）。",
+        "每個類型只用它有的測試項目的條件（水性不測 Substrate；乾燥時間與防水測試只有水性有）。",
         "",
         "這張表是用溶劑半吋墨匣測試的紙本建立的；一吋墨匣的連續噴印（大字）、Resolution 與 Decap Time 用它們自己的條件"
         "（後面「一吋墨匣的類型」的四節，用第一個案例 DP-3K-2 的紙本建立：大字 24 頁、One Inch Resolution 3 頁、"
@@ -985,7 +986,7 @@ def rules_markdown() -> str:
         "| 空白紙（沒有表格） | 圖文噴印（ABC＋QR code＋條碼） | Working Frequency |",
         "| | 計數噴印（半吋：同一個 8 位數號碼重複 4 行的小字；一吋：單行的大字） | Continuous Printing |",
         "| | 擦拭圖形（QR code＋實心區塊＋條碼、沒有 ABC、半吋高；小張的牛皮紙或銅板紙） | 乾燥時間（水性的類型） |",
-        "| | 一條噴嘴測試圖形（浸過水、顏色變淡），兩側各手寫一組 C／M／Y／K 讀值、角落手寫浸泡時間 | 防水測試 |",
+        "| | 一條噴嘴測試圖形（浸過水、顏色變淡），兩側各手寫一組 C／M／Y／K 讀值、角落手寫浸泡時間 | 防水測試（水性的類型） |",
         "| | 噴嘴測試圖形（直線＋實心區塊＋格線），旁邊手寫機型、時間、re | 補充噴印（歸到它補充的表單） |",
         "| | 幾乎沒有內容 | 空白頁（不放進報告） |",
         "| 以上都不是 | — | 標「?」：可能是新的測試項目，先問使用者 |",
@@ -998,7 +999,8 @@ def rules_markdown() -> str:
         if test is DRY:
             lines += ["水性墨匣的類型（水性半吋、水性一吋）不測 Substrate，改測乾燥時間：", ""]
         if test is WATERPROOF:
-            lines += ["防水測試（四種類型都可以有；用第一個案例的 8 頁建立，2026-12-22）：", ""]
+            lines += ["水性墨匣的類型另外有防水測試（只有水性有——使用者 2026-12-22；用第一個案例的 8 頁建立）。"
+                      "溶劑的類型遇到這種紙本會標「?」（先確認測試類型）：", ""]
         lines += [f"## {test.name}（`{test.key}`）", "", f"**紙本**：{test.paper}", "", "**工具自動量的條件**", ""]
         for check in test.checks:
             kind = "必要" if check.must else "加分（有才算）" if check.bonus else f"比重 {check.weight}"

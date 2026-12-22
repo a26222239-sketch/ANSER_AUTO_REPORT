@@ -4,6 +4,7 @@
 1H、2H、4H、8H、24H；沒有 initial 時拿 OD 值做 initial；不能直接做表格，要做折線圖——以 initial 做標準、以它為 100%，
 X 軸是時間、Y 軸是 OD%（例：初始 OD＝1，1H 後 0.8、2H 後 0.6 → 100%、80%、60%）。
 使用者對第一份紙本（8 頁）的回答：只看 K；同一個時間取平均；30H 不要畫進圖。
+看過試做的折線圖之後（2026-12-22）：只有水性有防水測試。
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ from anser_report.samples import page_extra, page_waterproof, scanify
 
 REPO = Path(__file__).resolve().parents[1]
 DPI = 200.0
-WATER_ONE, SOLVENT_HALF = T.get(T.WATER_ONE), T.get(T.SOLVENT_HALF)
+WATER_ONE, WATER_HALF, SOLVENT_HALF = T.get(T.WATER_ONE), T.get(T.WATER_HALF), T.get(T.SOLVENT_HALF)
 
 # 第一份紙本（使用者 2026-12-22 提供的 8 頁）讀到的內容：[時間, 頁, 浸水前 C/M/Y/K, 浸水後 C/M/Y/K]
 FIRST_CASE = [
@@ -74,13 +75,20 @@ def _chart(spec: dict) -> dict:
 
 
 # ---------------------------------------------------------------- 定義
-def test_every_type_can_have_the_waterproof_test_in_its_place():
+def test_only_water_based_types_have_the_waterproof_test():
+    """使用者 2026-12-22：「只有水性有防水測試。」"""
     for test_type in T.DEFINED.values():
         keys = test_type.keys
-        assert "waterproof" in keys
+        assert ("waterproof" in keys) == (test_type.ink == "水性")
+        if test_type.ink != "水性":
+            assert not any("Waterproof" in page for page in test_type.pages)
+            with pytest.raises(T.TestTypeError, match="沒有「防水測試」這個測試項目"):
+                T.item_key("防水測試", test_type)
+            continue
         assert keys.index("cp") < keys.index("waterproof") < keys.index("shelf_life")     # 連續噴印 → 防水測試 → Shelf Life
         assert not test_type.item("waterproof").pending
         assert any("Waterproof｜OD% 變化" in page for page in test_type.pages)
+        assert "只有水性的類型有防水測試" in "".join(test_type.item("waterproof").standards)
     assert T.NOT_DEFINED == {"uv": "抗 UV 測試"}                     # 還沒有收到紙本的只剩抗 UV 測試
     crit = WATER_ONE.criteria
     assert (crit.wp_initial, crit.wp_times, crit.wp_channel) == ("Initial", ("1H", "2H", "4H", "8H", "24H"), "K")
@@ -115,6 +123,13 @@ def test_readings_mistakes_are_caught(change, message):
     raw = readings()
     change(raw["waterproof"]["tests"][0]["sheets"])
     with pytest.raises(ReadingsError, match=message):
+        normalize(raw)
+
+
+def test_solvent_reports_cannot_carry_waterproof_readings():
+    raw = readings()
+    raw["test_type"] = T.SOLVENT_HALF
+    with pytest.raises(ReadingsError, match="溶劑半吋墨匣測試沒有這個測試項目"):
         normalize(raw)
 
 
@@ -360,7 +375,7 @@ def _judge(page: Image.Image, test_type: T.TestType) -> dict:
     return C.classify_page(img, DPI, records, None, test_type)
 
 
-@pytest.mark.parametrize("test_type", [WATER_ONE, SOLVENT_HALF])
+@pytest.mark.parametrize("test_type", [WATER_ONE, WATER_HALF])
 def test_waterproof_sheet_is_recognised(test_type):
     out = _judge(page_waterproof(), test_type)
     features = out["features"]
@@ -380,6 +395,13 @@ def test_unsure_sheets_are_marked_not_guessed():
     assert one["test"] is None and {key for key, _ in one["candidates"]} >= {"waterproof", "extra"}
 
 
+def test_solvent_types_do_not_take_the_sheet_for_anything_else():
+    """只有水性有防水測試：溶劑的類型遇到這種紙本標「?」（先確認測試類型），不會當成補充噴印放進 Decap。"""
+    for page in (page_waterproof(), page_waterproof(fade=0.0)):
+        result = _judge(page, SOLVENT_HALF)["result"]
+        assert result["test"] is None and "waterproof" not in {key for key, _ in result["candidates"]}
+
+
 def test_extra_prints_are_still_extra():
     """補充噴印（空白紙上的噴嘴測試圖形、旁邊手寫機型與時間）不可以被當成防水測試——模擬頁左下角剛好有 4 行手寫字。"""
     for test_type in (SOLVENT_HALF, WATER_ONE):
@@ -391,7 +413,9 @@ def test_extra_prints_are_still_extra():
 def test_condition_table_lists_the_waterproof_sheet():
     for test_type in T.DEFINED.values():
         keys = [item.key for item in C.tests_for(test_type)]
-        assert keys.index("waterproof") == keys.index("cp") + 1
+        assert ("waterproof" in keys) == (test_type.ink == "水性")
+        if "waterproof" in keys:
+            assert keys.index("waterproof") == keys.index("cp") + 1
     assert "waterproof" in C.CONFIRMABLE and C.BY_KEY["waterproof"] is C.WATERPROOF
     text = C.rules_markdown()
     assert "## Waterproof（防水測試）（`waterproof`）" in text and "兩組 C／M／Y／K 讀值的是防水測試的紙本" in text

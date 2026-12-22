@@ -4,7 +4,7 @@
  "title": "DP-3K-2 墨水測試報告",
  "product": "DP-3K-2",
  "created_at": "2026-12-11T09:58:46+08:00",
- "finalized_at": "2026-12-22T11:13:28+08:00",
+ "finalized_at": "2026-12-22T13:29:42+08:00",
  "generator": {
   "name": "anser-report",
   "version": "1.0.0"
@@ -4783,7 +4783,7 @@
    "sha256": "dc261d42ebdd543bcce8062c79e836a1d97d3d3422fc1b9aca2bc4ff98640e8f"
   },
   "logic": "2026-12-22.10",
-  "classify_version": 5,
+  "classify_version": 6,
   "pages_by_test": {
    "cp": "1–24",
    "wf": "25–28",
