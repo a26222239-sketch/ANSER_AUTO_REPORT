@@ -105,6 +105,7 @@ def test_tools_use_the_same_numbers_as_the_definition():
     c = SOLVENT.criteria
     assert PICK_SIZES["small"] == (c.cp_per_slide, c.cp_limit)
     assert counts.WIPE_GAP == c.wipe_gap
+    assert counts.SAME_WIPE == c.same_wipe == 200       # 相差 200 筆以內的擦拭標註是同一次擦拭（使用者 2026-12-23）
 
 
 def test_every_defined_type_is_complete():

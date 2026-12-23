@@ -39,9 +39,9 @@ from typing import Any, Callable, Sequence
 
 from . import testtypes, textmetrics
 from .classify import page_ranges
-from .counts import END_MARK
+from .counts import END_MARK, wipe_events
 from .job import JobError
-from .readings import TEST_KEYS, UNREAD
+from .readings import EACH_MARK, TEST_KEYS, UNREAD
 
 # 判斷標準的數值（Testing Time、達標的等級、幾分算附著、濕度、擦拭前後的差距、兄弟機種…）在測試類型的 criteria；
 # 邏輯版本在測試類型的 logic。這裡只留排版用的常數。
@@ -169,6 +169,9 @@ class Composer:
         self.sub = r.get("substrate")
         self.dry = (r.get("dry") or {}).get("tests", [])
         self.cp = [dict(test) for test in (r.get("cp") or {}).get("tests", [])]
+        # 2026-12-23 以前交付的報告維持原樣（使用者 2026-12-23）：讀數寫 ``cp_marks: 各算一次``——每一個擦拭／抽墨的標註
+        # 各算一次、結論寫合計。沒有寫的（之後的報告）：相差 same_wipe 筆以內的標註是同一次擦拭，結論寫各條件次數的範圍。
+        self.each_mark = r.get("cp_marks") == EACH_MARK
         self.wp = (r.get("waterproof") or {}).get("tests", [])
         self.shelf = r.get("shelf_life")
         self.none = {"text": "—", "tone": "muted"}
@@ -529,7 +532,17 @@ class Composer:
             wipes = [n for n in test["marks"] if n not in ends]
             _require(len(ends) <= 1 and (not ends or (numbers and ends[0] == numbers[-1])),
                      f"{where}：標「{END_MARK}」的號碼要是最後一個取樣（最大的號碼），而且只有一個")
-            required = 2 + len(wipes) + len(test["before"])            # 最小、最大、標註與它前一個
+            shown = test.get("shown") or {}
+            page_of = {pick["number"]: pick["page"] for pick in test["picks"]}
+            events = self.cp_events(test)
+            if self.each_mark:
+                required = 2 + len(wipes) + len(test["before"])        # 最小、最大、標註與它前一個
+            else:
+                # 一次擦拭一組「擦拭前 → 擦拭」（先核對這個，訊息才說得出是哪一次擦拭出了問題）；
+                # 那一組落在初始／最終的區間裡時就是初始／最終，不另外取
+                self._check_cp_events(test, where, numbers, events, ends, shown, page_of, gap)
+                labelled = {event["rep"] for event in events} | set(test["before"]) | set(ends)
+                required = len(labelled) + sum(1 for edge in (numbers[:1] + numbers[-1:]) if edge not in labelled)
             full = min(limit, max(per_slide, -(-required // per_slide) * per_slide))
             # 可取的圖不夠時只取可取的數量（使用者 2026-12-10），其餘都要剛好補滿
             _require(len(numbers) == full or (test["short"] and required <= len(numbers) < full),
@@ -539,27 +552,8 @@ class Composer:
             if test.get("span"):                     # 紙上的最小、最大筆數要包住所有的取樣
                 _require(numbers and int(test["span"][0]) <= int(numbers[0]) and int(numbers[-1]) <= int(test["span"][1]),
                          f"{where}：span（紙上的最小、最大筆數）要包住所有的取樣")
-            shown = test.get("shown") or {}
-            _require(set(shown) <= set(wipes),
-                     f"{where}：shown 的號碼要是 marks 裡擦拭／抽墨的號碼（沒墨的不換）")
-            for mark, rep in shown.items():         # 使用者 2026-12-17：取和標註同一頁、最工整的圖
-                _require(int(rep) >= int(mark), f"{where}：代表擦拭／抽墨 {mark} 的 {rep} 不能比標註的號碼小")
-            _require({shown.get(m, m) for m in test["marks"]} | set(test["before"]) <= set(numbers),
-                     f"{where}：marks（有 shown 的用 shown）／before 裡的號碼要出現在 picks")
-            page_of = {pick["number"]: pick["page"] for pick in test["picks"]}
-            # 擦拭前不取那一次擦拭的那一頁（使用者 2026-12-17）：照新規則取樣的讀數（有 shown 或 mark_pages）才核對——
-            # 以前的取法擦拭前常和擦拭在同一張紙上，已交付的報告維持原樣
-            new_rule = bool(shown or test.get("mark_pages"))
-            for mark, rep in ((m, shown.get(m, m)) for m in wipes if new_rule):
-                prior = [b for b in test["before"] if int(b) < int(mark)]
-                if prior:
-                    before = max(prior, key=int)
-                    _require(page_of.get(before) != page_of.get(rep),
-                             f"{where}：擦拭前 {before} 和擦拭（{rep}）在同一頁——不取那一次擦拭的那一頁")
-            for mark in wipes:                  # 擦拭前與擦拭後相差超過 200 視為異常（使用者 2026-12-10）
-                before = max((int(n) for n in test["before"] if int(n) < int(mark)), default=None)
-                _require(before is not None and int(mark) - before <= gap,
-                         f"{where}：{mark} 和擦拭前 {before} 相差超過 {gap}——可能少掃了取樣紙，先向使用者回報")
+            if self.each_mark:
+                self._check_cp_marks(test, where, numbers, wipes, shown, page_of, gap)
             weight = test["weight"]
             _require(bool((weight or {}).get("unit")) == bool((self.cp[0]["weight"] or {}).get("unit")),
                      f"{where}：重量的單位有的噴印條件有寫、有的沒寫——照紙本怎麼統一先問使用者")
@@ -568,6 +562,92 @@ class Composer:
                 _require(used == weight["used"],
                          f"{where}：{weight['start']} − {weight['end']} ＝ {used}，紙本寫的消耗重量是 {weight['used']}——"
                          "對不上，停下來向使用者回報（回覆之前三個重量寫「待確認」）")
+
+    @staticmethod
+    def _check_cp_marks(test: dict[str, Any], where: str, numbers: list[str], wipes: list[str],
+                        shown: dict[str, str], page_of: dict[str, int], gap: int) -> None:
+        """2026-12-23 以前交付的報告（讀數寫 ``cp_marks: 各算一次``）：每一個標註各有一組擦拭前與擦拭。"""
+        _require(set(shown) <= set(wipes),
+                 f"{where}：shown 的號碼要是 marks 裡擦拭／抽墨的號碼（沒墨的不換）")
+        for mark, rep in shown.items():         # 使用者 2026-12-17：取和標註同一頁、最工整的圖
+            _require(int(rep) >= int(mark), f"{where}：代表擦拭／抽墨 {mark} 的 {rep} 不能比標註的號碼小")
+        _require({shown.get(m, m) for m in test["marks"]} | set(test["before"]) <= set(numbers),
+                 f"{where}：marks（有 shown 的用 shown）／before 裡的號碼要出現在 picks")
+        # 擦拭前不取那一次擦拭的那一頁（使用者 2026-12-17）：照那時的規則取樣的讀數（有 shown 或 mark_pages）才核對——
+        # 更早的取法擦拭前常和擦拭在同一張紙上，已交付的報告維持原樣
+        new_rule = bool(shown or test.get("mark_pages"))
+        for mark, rep in ((m, shown.get(m, m)) for m in wipes if new_rule):
+            prior = [b for b in test["before"] if int(b) < int(mark)]
+            if prior:
+                before = max(prior, key=int)
+                _require(page_of.get(before) != page_of.get(rep),
+                         f"{where}：擦拭前 {before} 和擦拭（{rep}）在同一頁——不取那一次擦拭的那一頁")
+        for mark in wipes:                  # 擦拭前與擦拭後相差超過 200 視為異常（使用者 2026-12-10）
+            before = max((int(n) for n in test["before"] if int(n) < int(mark)), default=None)
+            _require(before is not None and int(mark) - before <= gap,
+                     f"{where}：{mark} 和擦拭前 {before} 相差超過 {gap}——可能少掃了取樣紙，先向使用者回報")
+
+    def _check_cp_events(self, test: dict[str, Any], where: str, numbers: list[str], events: list[dict[str, Any]],
+                         ends: list[str], shown: dict[str, str], page_of: dict[str, int], gap: int) -> None:
+        """一次擦拭（抽墨）只取一組「擦拭前 → 擦拭」（使用者 2026-12-23）：紙本上有很多筆擦拭是因為擦拭之後連續噴印，
+        不是反覆擦拭——標註相差 ``same_wipe`` 筆以內的是同一次；連續取擦拭的圖違反「擦拭前 → 擦拭後」的邏輯。"""
+        same = self.c.same_wipe
+        hint = f"紙本上相差 {same} 筆以內的標註是同一次（使用者 2026-12-23）"
+        firsts = {event["marks"][0] for event in events}
+        _require(set(shown) <= firsts,
+                 f"{where}：shown 要寫在每一次擦拭／抽墨最前面的那個標註（{'、'.join(sorted(firsts)) or '沒有'}）——{hint}")
+        for earlier, later in zip(events, events[1:]):          # 同一種標註不會這麼近（已經歸成同一次）：這是擦拭緊接著抽墨
+            _require(int(later["marks"][0]) - int(earlier["marks"][-1]) > same,
+                     f"{where}：{earlier['kind']}（{earlier['marks'][-1]}）和{later['kind']}（{later['marks'][0]}）"
+                     f"相差不到 {same} 筆——擦拭和抽墨緊接著的情況還沒有定義，怎麼取、怎麼算先問使用者")
+        claimed: set[str] = set()
+        floor = -1
+        for event in events:
+            kind, first, last, rep = event["kind"], event["marks"][0], event["marks"][-1], event["rep"]
+            name = f"{kind} {first}" + (f"（同一次的標註：{'、'.join(event['marks'])}）" if len(event["marks"]) > 1 else "")
+            _require(int(first) <= int(rep) <= int(last) + same,
+                     f"{where}：代表{name}的圖 {rep} 要在這一次{kind}的標註之後 {same} 筆以內（不能比標註的號碼小）")
+            mine = sorted((b for b in test["before"] if floor < int(b) < int(first)), key=int)
+            _require(len(mine) == 1,
+                     f"{where}：{name}要有一個、而且只有一個{kind}前（讀數寫了 {len(mine)} 個："
+                     f"{'、'.join(mine) or '沒有'}）——同一次{kind}只取一組「{kind}前 → {kind}」，{hint}")
+            before = mine[0]
+            _require(test["before"][before] == f"{kind}前",
+                     f"{where}：{before} 是{name}的前一個，要寫「{kind}前」（讀數寫「{test['before'][before]}」）")
+            # 擦拭前與擦拭後相差超過 200 視為異常（使用者 2026-12-10）
+            _require(int(first) - int(before) <= gap,
+                     f"{where}：{first} 和{kind}前 {before} 相差超過 {gap}——可能少掃了取樣紙，先向使用者回報")
+            _require(rep in numbers and before in numbers,
+                     f"{where}：{name}的 {kind}前（{before}）與代表它的圖（{rep}）都要出現在 picks")
+            _require(numbers.index(rep) == numbers.index(before) + 1,
+                     f"{where}：{kind}前 {before} 的下一張要是{kind}（{rep}）——中間不能有別的取樣（「{kind}前 → {kind}」）")
+            _require(page_of.get(before) != page_of.get(rep),
+                     f"{where}：{kind}前 {before} 和{kind}（{rep}）在同一頁——不取那一次{kind}的那一頁")
+            extra = [n for n in numbers if int(rep) < int(n) <= int(last) + same and n not in ends]
+            _require(not extra,
+                     f"{where}：{name}之後 {same} 筆以內又取了 {'、'.join(extra)}——{kind}之後連續噴印的圖是同一次{kind}，"
+                     f"只取一組「{kind}前 → {kind}」，不連續取（使用者 2026-12-23）")
+            claimed.add(before)
+            floor = int(last)
+        spare = sorted(set(test["before"]) - claimed)
+        _require(not spare, f"{where}：before 的 {'、'.join(spare)} 對不到任何一次擦拭／抽墨（一次只有一個「前」）——{hint}")
+        _require(set(ends) <= set(numbers), f"{where}：標「{END_MARK}」的號碼要出現在 picks")
+
+    def cp_events(self, test: dict[str, Any]) -> list[dict[str, Any]]:
+        """這一組的擦拭／抽墨，一次一項：``{"kind": "擦拭", "marks": [紙本的標註…], "rep": 報告上代表它的圖}``。
+
+        紙本上相差 ``same_wipe`` 筆以內的同一種標註是同一次（使用者 2026-12-23：擦拭之後連續噴印、連續取樣，
+        不是反覆擦拭）。2026-12-23 以前交付的報告（``cp_marks: 各算一次``）一個標註一項。「沒墨」不是擦拭。
+        """
+        shown = test.get("shown") or {}
+        events: list[dict[str, Any]] = []
+        for kind in dict.fromkeys(note for note in test["marks"].values() if note != END_MARK):
+            numbers = sorted((n for n, note in test["marks"].items() if note == kind), key=int)
+            groups = ([[n] for n in numbers] if self.each_mark else
+                      [[f"{mark:08d}" for mark in group]
+                       for group in wipe_events((int(n) for n in numbers), self.c.same_wipe)])
+            events += [{"kind": kind, "marks": group, "rep": shown.get(group[0], group[0])} for group in groups]
+        return sorted(events, key=lambda event: int(event["marks"][0]))
 
     @staticmethod
     def cp_condition(test: dict[str, Any]) -> str:
@@ -629,26 +709,37 @@ class Composer:
         # 最低噴印重量那一組的最大計數（要確認是紙上真正的最後一筆）
         return key(f"{self.cp_last(self.cp_lowest(tests)):,} 筆", 17)
 
-    @staticmethod
-    def cp_marks(tests: list[dict[str, Any]], mark: str) -> int:
-        return sum(1 for t in tests for v in t["marks"].values() if v == mark)
+    def cp_marks(self, tests: list[dict[str, Any]], mark: str) -> list[int]:
+        """每個噴印條件的擦拭（抽墨）次數：一次算 1 次（:meth:`cp_events`）。"""
+        return [sum(1 for event in self.cp_events(test) if event["kind"] == mark) for test in tests]
 
-    @classmethod
-    def cp_wipes(cls, tests: list[dict[str, Any]]) -> dict[str, Any]:
-        return key(f"{cls.cp_marks(tests, '擦拭')} 次", 17)
+    def cp_times(self, tests: list[dict[str, Any]], mark: str) -> dict[str, Any]:
+        """結論的擦拭（抽墨）次數：**每個噴印條件次數的範圍**（例：2–3 次），不全部加起來（使用者 2026-12-23）；
+        各條件都一樣（或只有一個條件）時就是那個次數。2026-12-23 以前交付的報告維持原樣，寫合計。"""
+        counts = self.cp_marks(tests, mark)
+        if self.each_mark:
+            return key(f"{sum(counts)} 次", 17)
+        low, high = min(counts), max(counts)
+        return key(f"{low} 次" if low == high else f"{low}–{high} 次", 17)
 
-    @classmethod
-    def cp_purges(cls, tests: list[dict[str, Any]]) -> dict[str, Any]:
+    def cp_wipes(self, tests: list[dict[str, Any]]) -> dict[str, Any]:
+        return self.cp_times(tests, "擦拭")
+
+    def cp_purges(self, tests: list[dict[str, Any]]) -> dict[str, Any]:
         """抽墨和擦拭分開計算（使用者 2026-12-11）：擦拭次數只算「擦拭」，抽墨另外算。"""
-        return key(f"{cls.cp_marks(tests, '抽墨')} 次", 17)
+        return self.cp_times(tests, "抽墨")
+
+    def cp_label(self, mark: str) -> str:
+        """結論那一列的名稱：寫範圍的是「擦拭次數」；2026-12-23 以前交付的報告寫合計。"""
+        return f"{mark}次數（合計）" if self.each_mark else f"{mark}次數"
 
     def cp_rows(self) -> list[tuple[str, Callable[[list[dict[str, Any]]], dict[str, Any]]]]:
         """結論的連續噴印合併成 4 列（使用者 2026-12-10 看過第十六版後）；
         紙本有「抽墨」的標註時另外加一列抽墨次數（使用者 2026-12-11：抽墨跟擦拭分開計算）。"""
         rows = [("平均噴印重量", self.cp_average), ("最低噴印重量", self.cp_lowest_cell),
-                ("最低噴印重量的筆數", self.cp_lowest_count), ("擦拭次數（合計）", self.cp_wipes)]
-        if self.cp_marks(self.cp, "抽墨"):
-            rows.append(("抽墨次數（合計）", self.cp_purges))
+                ("最低噴印重量的筆數", self.cp_lowest_count), (self.cp_label("擦拭"), self.cp_wipes)]
+        if any(self.cp_marks(self.cp, "抽墨")):
+            rows.append((self.cp_label("抽墨"), self.cp_purges))
         return rows
 
     # ---------------------------------------------------------- 防水測試（Waterproof；使用者 2026-12-22）
@@ -895,9 +986,9 @@ class Composer:
             out["Continuous Printing｜平均噴印重量"] = self.cp_average(self.cp)["text"]
             out["Continuous Printing｜最低噴印重量"] = f"{low['weight']['used']}{self.cp_unit()}（{self.cp_name(low)}）"
             out["Continuous Printing｜最低噴印重量的筆數"] = self.cp_lowest_count(self.cp)["text"]
-            out["Continuous Printing｜擦拭次數（合計）"] = self.cp_wipes(self.cp)["text"]
-            if self.cp_marks(self.cp, "抽墨"):
-                out["Continuous Printing｜抽墨次數（合計）"] = self.cp_purges(self.cp)["text"]
+            out[f"Continuous Printing｜{self.cp_label('擦拭')}"] = self.cp_wipes(self.cp)["text"]
+            if any(self.cp_marks(self.cp, "抽墨")):
+                out[f"Continuous Printing｜{self.cp_label('抽墨')}"] = self.cp_purges(self.cp)["text"]
         out.update(self.wp_conclusions())
         if self.shelf:
             for test in self.shelf["tests"]:
@@ -1352,7 +1443,11 @@ class Composer:
     def cp_count_cell(self, test: dict[str, Any], number: str) -> dict[str, Any]:
         """計數欄：紙本有標註的號碼用品牌色，標註寫在號碼下面。"""
         shown = test.get("shown") or {}
-        labels = {shown.get(mark, mark): note for mark, note in test["marks"].items()}
+        if self.each_mark:
+            labels = {shown.get(mark, mark): note for mark, note in test["marks"].items()}
+        else:                       # 一次擦拭只有一張寫「擦拭」（使用者 2026-12-23）；「沒墨」照舊寫在最後一筆
+            labels = {event["rep"]: event["kind"] for event in self.cp_events(test)}
+            labels.update({mark: note for mark, note in test["marks"].items() if note == END_MARK})
         note = labels.get(number) or test["before"].get(number)
         cell: dict[str, Any] = {"text": [number, note] if note else number, "tone": "sub"}
         if number in labels:

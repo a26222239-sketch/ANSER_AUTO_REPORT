@@ -424,8 +424,9 @@ PICK_SIZES = {"small": (8, 16), "large": (6, 12)}       # 連續噴印：每張�
 
 def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
     """連續噴印：依使用者的取樣規則，從計數噴印裡挑出要放進報告的圖形。"""
-    from .counts import (BEFORE_WINDOW, EDGE_WINDOW, LEANS, SHAPES, SLANTED, STRAIGHT, WIPE_GAP, lean_of,
-                         neat_penalty, pick_counts, print_defect, print_shape, suspect_defects, wipe_abnormal)
+    from .counts import (BEFORE_WINDOW, EDGE_WINDOW, LEANS, SAME_WIPE, SHAPES, SLANTED, STRAIGHT, WIPE_GAP, lean_of,
+                         neat_penalty, pick_counts, print_defect, print_shape, suspect_defects, wipe_abnormal,
+                         wipe_events)
     from .overlay import contact_sheet
     from .strips import detect_job_strips, strip_image
 
@@ -522,7 +523,7 @@ def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
         raise JobError(str(exc)) from None
     reasons = {"min": f"初始噴印（最小筆數到 +{EDGE_WINDOW} 之間最工整的）",
                "max": f"最終噴印（最大筆數 −{EDGE_WINDOW} 到最大筆數之間最工整的）", "end": "紙本標「沒墨」（最後一個）",
-               "marked": "擦拭／抽墨（和標註同一頁最工整的）",
+               "marked": "擦拭／抽墨（這一次擦拭的標註那幾頁裡最工整的）",
                "before": f"擦拭／抽墨前（原本的擦拭前 ±{BEFORE_WINDOW} 筆）", "spread": "平均分配"}
     per_slide = max(1, args.per_slide)
     print(f"連續噴印取樣：{len(prints)} 個號碼可用（另有 {unread} 個圖形讀不出號碼），取 {len(chosen)} 個"
@@ -531,6 +532,15 @@ def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
     if len(chosen) % per_slide:
         print(f"  只取到 {len(chosen)} 個：其餘的號碼都緊挨著已經取的（同一次取樣、圖形幾乎一樣）——"
               "照使用者的規則只取可取的數量，不放幾乎一樣的圖湊數")
+    events = wipe_events(marked)
+    if marked:
+        # 使用者 2026-12-23：紙本有很多筆擦拭是因為擦拭之後連續噴印，不是反覆擦拭——相差 SAME_WIPE 筆以內的標註是同一次
+        print(f"  擦拭／抽墨 {len(events)} 次（紙本的標註 {len(set(marked))} 個；相差 {SAME_WIPE} 筆以內的標註算同一次，"
+              "一次只取一組「擦拭前 → 擦拭」——使用者 2026-12-23）")
+        for event in events:
+            if len(event) > 1:
+                print("    同一次：" + "、".join(f"{m:08d}" for m in event)
+                      + f"（最前面的 {event[0]:08d} 是這一次擦拭的位置；擦拭前以它為準）")
     for pick in chosen:
         if pick.get("fallback"):
             print(f"  注意：{pick['number']:08d}（{reasons[pick['why']]}）——區間裡沒有工整的圖（都被壓扁、切掉或沒把握），"
@@ -548,7 +558,8 @@ def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
         tilt = LEANS[lean] + ("（量不出來）" if slants.get(number) is None else f" {slants[number]:+.1f}°")
         note = ""
         if pick["why"] == "marked":
-            note = f"｜代表紙本標在 {pick['mark']:08d} 的標註（第 {pick['page']} 頁）"
+            note = ("｜代表紙本標在 " + "、".join(f"{m:08d}" for m in pick.get("marks") or [pick["mark"]])
+                    + f" 的標註（{'同一次擦拭；' if len(pick.get('marks') or []) > 1 else ''}第 {pick['page']} 頁）")
         elif pick["why"] == "before":
             low, top = pick["window"]
             note = (f"｜區間 {low:08d}–{top:08d}（原本的擦拭前 {pick['basis']:08d}）｜"
@@ -589,12 +600,14 @@ def cmd_pick(cfg: Config, args: argparse.Namespace) -> int:
     print("規格片段（依序）：" + json.dumps(refs, ensure_ascii=False))
     labels = {pick["mark"]: pick["number"] for pick in chosen if pick["why"] == "marked"}
     if labels:
-        print("讀數檔（readings.yaml 的這一組）：marks 照紙本寫在哪個號碼旁邊（擦拭次數照它算）；"
-              "shown＝報告上代表這次擦拭／抽墨的圖；before＝擦拭／抽墨前；mark_pages＝寫了擦拭／抽墨字眼的頁")
-        print("  shown: {" + ", ".join(f'"{m:08d}": "{n:08d}"' for m, n in sorted(labels.items())) + "}")
+        print("讀數檔（readings.yaml 的這一組）：marks 照紙本寫——每一個寫了擦拭／抽墨的號碼都寫（相差 "
+              f"{SAME_WIPE} 筆以內的 compose 會算成同一次）；shown＝{{這一次擦拭最前面的標註: 報告上代表它的圖}}；"
+              "before＝擦拭／抽墨前（一次擦拭一個）；mark_pages＝寫了擦拭／抽墨字眼的頁")
+        print("  marks: {" + ", ".join(f'"{m:08d}": 擦拭' for m in sorted(set(marked))) + "}（抽墨的寫「抽墨」）")
+        print("  shown: {" + ", ".join(f'"{m:08d}": "{n:08d}"' for m, n in sorted(labels.items()) if m != n) + "}")
         print("  before: {" + ", ".join(f'"{p["number"]:08d}": 擦拭前' for p in chosen if p["why"] == "before") + "}"
               "（抽墨的寫「抽墨前」）")
-        print(f"  mark_pages: {sorted(set(mark_pages) | {prints[m]['page'] for m in labels if m in prints})}")
+        print(f"  mark_pages: {sorted(set(mark_pages) | {prints[m]['page'] for m in marked if m in prints})}")
     print(f"  span: [\"{min(prints):08d}\", \"{max(prints):08d}\"]（紙上的最小、最大筆數：最低噴印重量的筆數照它算；"
           "確認是紙上真正的第一筆、最後一筆）")
     if flawed:
@@ -1505,7 +1518,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--per-slide", type=int,
                    help="每張投影片放幾個（預設：小字 8、大字 6）：以 1 張為原則，一定要取的超過這個數目才用第 2 張並補滿")
     p.add_argument("--mark", action="append", metavar="號碼",
-                   help="紙本上旁邊寫了「擦拭」或「抽墨」的號碼（可重複指定）；它和它前面的那一個都會取")
+                   help="紙本上旁邊寫了「擦拭」或「抽墨」的號碼（可重複指定；紙本上每一個標註都寫）；"
+                        "相差 200 筆以內的標註是同一次擦拭（使用者 2026-12-23）——一次只取一組「擦拭前 → 擦拭」")
     p.add_argument("--end", metavar="號碼",
                    help="紙本上旁邊寫了「沒墨」的號碼（墨水用完的最後一筆）：一定取、當最後一個，不取它前面的那一個；"
                         "只印出一小截、工具讀不出號碼時先用 --set 補上號碼")

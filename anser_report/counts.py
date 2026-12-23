@@ -26,7 +26,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Callable, Sequence
+from typing import Any, Callable, Iterable, Sequence
 
 import cv2
 import numpy as np
@@ -664,6 +664,26 @@ DEFECT_RATIO = 1.5       # 比同一個噴印條件的中位數大這麼多倍
 DEFECT_MARGIN = 0.02     # 而且至少多這麼多（大字的中位數很小，倍數沒有意義）
 
 
+# 同一次擦拭（使用者 2026-12-23）：紙本上有很多筆「擦拭」是因為擦拭之後連續噴印、連續取樣，不是反覆擦拭——
+# 兩個擦拭（抽墨）標註的筆數相差在這以內＝同一次擦拭：只取一組「擦拭前 → 擦拭」，次數算 1 次。
+# （實測：同一次的標註相差 7–15 筆，不同次的相差 970 筆以上；數值和 WIPE_GAP 一樣，使用者選的。）
+SAME_WIPE = 200
+
+
+def wipe_events(marks: Iterable[int], same: int = SAME_WIPE) -> list[list[int]]:
+    """把紙本上擦拭／抽墨的標註歸成一次一次的擦拭：由小到大排，和前一個標註相差不超過 ``same`` 筆的算同一次。
+
+    回傳 ``[[2024, 2031], [3006], …]``——每一組是同一次擦拭的標註（由小到大），第一個就是擦拭後最早的那一筆。
+    """
+    events: list[list[int]] = []
+    for mark in sorted(set(int(m) for m in marks)):
+        if events and mark - events[-1][-1] <= same:
+            events[-1].append(mark)
+        else:
+            events.append([mark])
+    return events
+
+
 def print_defect(img: np.ndarray) -> float | None:
     """切好的計數噴印筆畫裡缺墨的比例（0＝筆畫完整；噴嘴不出墨時字裡會有白線、白點）。量不出來回傳 None。"""
     gray = to_gray(img).astype(np.float32)
@@ -849,7 +869,12 @@ def _pick_by_windows(pool: list[int], marked: Sequence[int], limit: int, blocked
     * **初始噴印**：最小筆數到最小筆數 +50（``EDGE_WINDOW``）之間最工整的圖；**最終噴印**：最大筆數 −50 到最大筆數。
       紙本標「沒墨」的（``end``）照舊是最後一筆。
     * **擦拭／抽墨**：和標註同一頁、號碼不小於標註的號碼裡最工整的（例：擦拭 1032 那頁有一筆 1040 更筆直，就取 1040）。
-      報告上「擦拭」寫在取的那一張下面；擦拭次數照紙本的標註算。
+      報告上「擦拭」寫在取的那一張下面。
+    * **同一次擦拭只取一組「擦拭前 → 擦拭」**（使用者 2026-12-23：紙本有很多筆擦拭是因為擦拭了然後連續噴印，
+      不是反覆擦拭；連續取擦拭的圖違反「擦拭前 → 擦拭後」的邏輯）：標註相差 ``SAME_WIPE`` 筆以內的是同一次擦拭
+      （:func:`wipe_events`）——候選是這一次擦拭所有標註的頁上、第一個標註到最後一個標註 +``SAME_WIPE`` 筆之間的圖，
+      取最工整的一張；擦拭前以第一個標註為準。擦拭前到最後一個標註 +``SAME_WIPE`` 筆之間不再取別的圖
+      （初始、最終、平均分配都不取；那一張擦拭落在初始／最終的區間裡時，它就是初始／最終）。
     * **擦拭／抽墨前**：比擦拭小的最近一筆（原本的擦拭前）上下 30 筆（``BEFORE_WINDOW``），但不超過擦拭的筆數；
       取的那一筆所在的頁不能出現擦拭或抽墨的字眼（``mark_pages``，加上標註所在的頁），而且必為噴印有缺陷的圖
       （例如字體不完全；不包含被切割、被重疊的圖）。使用者的回覆（2026-12-17）：區間裡沒有缺陷的圖時取區間裡
@@ -889,40 +914,50 @@ def _pick_by_windows(pool: list[int], marked: Sequence[int], limit: int, blocked
         take(end, "end")
     gaps_of: dict[int, int] = {}
     noted = {pages.get(int(m)) for m in marked} | set(int(p) for p in mark_pages)
-    for mark in sorted(set(int(m) for m in marked)):
-        if mark not in pool:
-            raise ValueError(f"有標註的號碼 {mark:08d} 不在可用的號碼裡")
+    zone: set[int] = set()        # 同一次擦拭的範圍（擦拭前之後到最後一個標註 +SAME_WIPE 筆）：除了那一組，不再取別的圖
+    for event in wipe_events(marked):
+        absent = [m for m in event if m not in pool]
+        if absent:
+            raise ValueError(f"有標註的號碼 {absent[0]:08d} 不在可用的號碼裡")
+        mark, last = event[0], event[-1]                    # 擦拭後最早的那一筆＝這一次擦拭的位置
+        sheets = {pages.get(m) for m in event}
         page = pages.get(mark)
-        same = [n for n in usable if pages.get(n) == page and n >= mark and n not in why]
+        same = [n for n in usable if pages.get(n) in sheets and mark <= n <= last + SAME_WIPE and n not in why]
         shown = min(same, key=_neat_key(slant, mark, prefer, neat)) if same else mark
-        take(shown, "marked", mark=mark, page=page, candidates=same, **({} if same else {"fallback": True}))
+        take(shown, "marked", mark=mark, marks=list(event), page=page, candidates=same,
+             **({} if same else {"fallback": True}))
         earlier = [n for n in pool if n < mark]
-        if not earlier:
-            continue
-        basis = earlier[-1]
-        gaps_of[shown] = mark - basis
-        low, top = basis - BEFORE_WINDOW, min(basis + BEFORE_WINDOW, mark - 1)
-        inside = [n for n in pool if low <= n <= top and n not in bad and n not in why]
-        clean = [n for n in inside if pages.get(n) not in noted]
-        relaxed = not clean
-        group = clean or [n for n in inside if pages.get(n) != page]
-        if not group:
-            raise ValueError(f"擦拭／抽墨 {mark:08d} 的擦拭前：{low:08d}–{top:08d} 之間找不到可取的圖"
-                             "（沒有被切掉、不在那一次擦拭的頁）——先問使用者")
-        flawed = [n for n in group if n in flaws]
-        # 「取噴印最工整」也適用於擦拭前（使用者 2026-12-17 問「為什麼 16010 仍然是歪的」、要求選筆直的嚴格執行）：
-        # 有缺陷的優先；其次最直的（嚴格比斜幾度）；一樣直時取最接近擦拭的
-        before = min(flawed or group, key=_neat_key(slant, mark, prefer, neat))
-        take(before, "before", mark=mark, basis=basis, window=[low, top], defect=bool(flawed), relaxed=relaxed,
-             candidates=flawed or group)
+        before = None
+        if earlier:
+            basis = earlier[-1]
+            gaps_of[shown] = mark - basis
+            low, top = basis - BEFORE_WINDOW, min(basis + BEFORE_WINDOW, mark - 1)
+            inside = [n for n in pool if low <= n <= top and n not in bad and n not in why and n not in zone]
+            clean = [n for n in inside if pages.get(n) not in noted]
+            relaxed = not clean
+            group = clean or [n for n in inside if pages.get(n) not in sheets]
+            if not group:
+                raise ValueError(f"擦拭／抽墨 {mark:08d} 的擦拭前：{low:08d}–{top:08d} 之間找不到可取的圖"
+                                 "（沒有被切掉、不在那一次擦拭的頁）——先問使用者")
+            flawed = [n for n in group if n in flaws]
+            # 「取噴印最工整」也適用於擦拭前（使用者 2026-12-17 問「為什麼 16010 仍然是歪的」、要求選筆直的嚴格執行）：
+            # 有缺陷的優先；其次最直的（嚴格比斜幾度）；一樣直時取最接近擦拭的
+            before = min(flawed or group, key=_neat_key(slant, mark, prefer, neat))
+            take(before, "before", mark=mark, basis=basis, window=[low, top], defect=bool(flawed), relaxed=relaxed,
+                 candidates=flawed or group)
+        start = before if before is not None else mark
+        zone.update(n for n in pool if start <= n <= last + SAME_WIPE and n not in (before, shown))
     for reason, anchor, low, top in (("min", lo, lo, lo + EDGE_WINDOW), ("max", hi, hi - EDGE_WINDOW, hi)):
         if reason == "max" and end is not None:
             continue
-        inside = [n for n in usable if low <= n <= top and n not in why]
+        # 最後一次擦拭就落在最終噴印的區間裡：那一組「擦拭前 → 擦拭」就是最後的噴印，不另外取（不然「最終噴印」會排在擦拭前的前面）
+        if reason == "max" and any(low <= n <= top and why[n] in ("marked", "before") for n in why):
+            continue
+        inside = [n for n in usable if low <= n <= top and n not in why and n not in zone]
         if inside:
             take(min(inside, key=_neat_key(slant, anchor, prefer, neat)), reason, window=[low, top], candidates=inside)
         elif not any(low <= n <= top for n in why):         # 區間裡已經有擦拭之類的圖時，那一張就是初始／最終
-            rest = [n for n in (usable if reason == "min" else reversed(usable)) if n not in why]
+            rest = [n for n in (usable if reason == "min" else reversed(usable)) if n not in why and n not in zone]
             if rest:
                 take(rest[0], reason, window=[low, top], fallback=True)
     if len(why) > limit:
@@ -931,7 +966,7 @@ def _pick_by_windows(pool: list[int], marked: Sequence[int], limit: int, blocked
     slides = max(1, -(-len(why) // per_slide))
     free = min(limit, slides * per_slide) - len(why)
     if free > 0:
-        rest = [c["number"] for c in pick_counts(pool, limit=len(why) + free, blocked=sorted(avoid | bad),
+        rest = [c["number"] for c in pick_counts(pool, limit=len(why) + free, blocked=sorted(avoid | bad | zone),
                                                  per_slide=len(why) + free, slant=slant, anchors=sorted(why), neat=neat)
                 if c["why"] == "spread"]
         for number in rest[:free]:

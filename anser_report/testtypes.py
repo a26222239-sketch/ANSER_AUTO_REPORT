@@ -66,6 +66,7 @@ class Criteria:
     cp_limit: int                                   # 一個噴印條件最多幾個
     wipe_gap: int                                   # 擦拭前後的計數相差超過這個數＝異常
     cp_humidity: dict[str, str] = field(default_factory=dict)       # 溫度 → 濕度（紙本沒寫時依溫度寫）
+    same_wipe: int = 200                            # 兩個擦拭（抽墨）標註相差在這以內＝同一次擦拭（使用者 2026-12-23）
     # ---- 乾燥時間（水性） ----
     dry_papers: tuple[str, ...] = ()                # 噴印在哪些紙上（報告上的順序）
     dry_colors: dict[str, str] = field(default_factory=dict)        # 紙的底色（工具量的：white／kraft）→ 哪一種紙
@@ -249,15 +250,20 @@ def _items(c: Criteria) -> dict[str, Item]:
             f"一張投影片 {c.cp_per_slide} 個、一個噴印條件最多 {c.cp_limit} 個（以 {c.cp_per_slide} 個為原則；"
             f"一定要取的超過 {c.cp_per_slide} 個才用第 2 張並補滿；可取的圖不夠時只取可取的數量）",
             f"擦拭前與擦拭後的計數相差超過 {c.wipe_gap} 視為異常（可能少掃了取樣紙）：停下來請使用者補掃",
+            f"兩個擦拭標註的筆數相差在 {c.same_wipe} 筆以內＝同一次擦拭（使用者 2026-12-23：紙本有很多筆擦拭是因為"
+            "擦拭之後連續噴印，不是反覆擦拭）：一次只取一組「擦拭前 → 擦拭」，不連續取擦拭的圖，次數算 1 次"
+            "〔抽墨也照這樣歸、擦拭之後的範圍裡不再取別的圖，是提案第 144–148 項〕",
             "旁邊寫「沒墨」的號碼＝噴完了、墨水到了盡頭（使用者 2026-12-11）：它是最後一個圖，一定取（只印出一小截也取），"
             "不取它前面的那一個",
             "消耗重量＝墨匣初始重量 − 噴印結束後的重量，要和紙本寫的一致",
             f"溫濕度一律照紙本寫（使用者 2026-12-17）；紙本沒寫濕度時依溫度寫：{humidity}",
             "噴印速度寫成「噴印次數P/秒數s」（紙本 1S3P → 3P/1s）",
-            "結論合併成 4 列：平均噴印重量、最低噴印重量、最低噴印重量的筆數、擦拭次數（合計）"
+            "結論合併成 4 列：平均噴印重量、最低噴印重量、最低噴印重量的筆數、擦拭次數"
             "〔名詞的算法是提案第 53 項，使用者還沒有逐項確認〕",
+            "結論的擦拭次數寫每個噴印條件擦拭次數的範圍（例：2–3 次），不全部加起來（使用者 2026-12-23）；"
+            "2026-12-23 以前交付的報告維持原樣（寫合計；讀數的 cp_marks: 各算一次）",
             "抽墨和擦拭分開計算（使用者 2026-12-11）：擦拭次數只算「擦拭」；紙本有「抽墨」的標註時，"
-            "結論另外加一列「抽墨次數（合計）」（使用者 2026-12-14 確認）",
+            "結論另外加一列「抽墨次數」（使用者 2026-12-14 確認；寫法和擦拭次數一樣）",
         ) + (() if c.cp_text == "small" else (
             f"一頁 {c.cp_per_slide} 個：「計數｜噴印」一欄 {c.cp_per_slide} 列，圖形調成一樣大"
             "〔一欄的排法與圖形的固定尺寸是提案第 64 項（第一個大字案例的試做版），使用者還沒有確認〕",
@@ -351,7 +357,7 @@ INCH_WIDEN = ("比較扁的圖形一律把尺寸拉寬到一致（X1 的圖形�
               "（使用者 2026-12-14）")
 # 一吋的類型：OD 與 Decap 的差異（使用者 2026-12-14；寫在類型的 differs）
 INCH_FORMS = "OD 與 Decap 用一吋的表單（呈現原則與半吋大同小異，但噴印的表格不同），OD 多一個 Mask 75%"
-UNTRIED = "2026-12-22.0"                                             # 還沒有試做過的類型的邏輯版本
+UNTRIED = "2026-12-23.0"                                             # 還沒有試做過的類型的邏輯版本
 
 
 def _define() -> dict[str, TestType]:
@@ -384,7 +390,7 @@ def _define() -> dict[str, TestType]:
                   decap_recovery=True, decap_sheet_rows=5)
     said = "使用者 2026-12-10 的說明"
     types = [
-        _make(SOLVENT_HALF, half, SOLVENT_ITEMS, logic="2026-12-22.18",
+        _make(SOLVENT_HALF, half, SOLVENT_ITEMS, logic="2026-12-23.18",
               defined="使用者 2026-12-10：把到第十七版為止確認的工作流定義成這個類型",
               tried="第一個案例 Sigma plus，卡匣 305SLV1：報告 20261209-001"),
         _make(SOLVENT_ONE, one, SOLVENT_ITEMS, logic=UNTRIED, defined=said,
@@ -394,7 +400,7 @@ def _define() -> dict[str, TestType]:
         _make(WATER_HALF, half, WATER_ITEMS, logic=UNTRIED, defined=said,
               differs=f"和{SOLVENT_HALF}的差異：不測附著力（Substrate），改測乾燥時間——"
                       f"水性墨水噴印在銅板紙與牛皮紙上，然後擦拭，測試乾燥時間；{WATER_ONLY}"),
-        _make(WATER_ONE, one, WATER_ITEMS, logic="2026-12-22.10", defined=said,
+        _make(WATER_ONE, one, WATER_ITEMS, logic="2026-12-23.10", defined=said,
               differs=f"和{WATER_HALF}的差別只有：連續噴印使用大字噴印（防水測試一樣有）；"
                       f"Working Frequency 加測{WF_INCH}（使用者 2026-12-11 補充）；"
                       f"{INCH_FORMS}（使用者 2026-12-14 補充）",

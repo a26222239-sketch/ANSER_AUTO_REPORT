@@ -29,6 +29,11 @@ from .job import JobError
 READINGS = "readings.yaml"
 SCHEMA = "anser-report/readings@1"
 TEST_KEYS = ("od", "decap", "wf", "substrate", "dry", "cp", "waterproof", "shelf_life")   # 測試項目（每個測試類型用其中幾個）
+# 連續噴印的擦拭／抽墨標註怎麼算（最上層的 cp_marks）：2026-12-23 以前交付的報告維持原樣（使用者 2026-12-23）——
+# 每一個標註各算一次、結論寫合計。只有那之前建立的報告可以寫（``flow`` 會核對）；之後的報告不寫：
+# 相差 same_wipe 筆以內的標註是同一次擦拭，結論寫各噴印條件次數的範圍。
+EACH_MARK = "各算一次"
+EACH_MARK_BEFORE = "20261223"        # 報告編號的日期在這之前的才可以寫 cp_marks: 各算一次
 DRY_PICK = "代表"                    # 乾燥時間：同一個秒數有好幾個圖形時，選來放進報告的那一個
 NO_SCHEMA: tuple[str, ...] = ()      # 還沒有定義讀數寫法的項目（還沒有收到過紙本）：寫了會停下來，先問使用者
 PAGE_KINDS = TEST_KEYS + ("skip",)   # pages 可以寫的值（還要是這個測試類型有的項目）
@@ -150,7 +155,7 @@ def normalize(raw: Any) -> dict[str, Any]:
     if raw.get("schema") != SCHEMA:
         _fail("schema", f"要寫 {SCHEMA}")
     known = {"schema", "test_type", "product", "ink", "ink_vendor", "cartridge", "cartridge_vendor", "ink_batch",
-             "technician", "models", "pages", "unused", "overrides", "expect", *TEST_KEYS}
+             "technician", "models", "pages", "unused", "overrides", "expect", "cp_marks", *TEST_KEYS}
     extra = sorted(set(raw) - known)
     if extra:
         _fail("最上層", f"不認得的欄位 {'、'.join(extra)}（可以寫的：{'、'.join(sorted(known))}）")
@@ -179,6 +184,11 @@ def normalize(raw: Any) -> dict[str, Any]:
         "ink_batch": date(raw["ink_batch"], "ink_batch") if raw.get("ink_batch") else None,
         "technician": text(raw["technician"], "technician") if raw.get("technician") else None,
     }
+    if raw.get("cp_marks") is not None:
+        if raw["cp_marks"] != EACH_MARK:
+            _fail("cp_marks", f"只能寫「{EACH_MARK}」，而且只給 2026-12-23 以前交付的報告（維持原樣）用；"
+                              "之後的報告不寫這一行——相差 200 筆以內的擦拭標註是同一次擦拭，結論寫各噴印條件次數的範圍")
+        out["cp_marks"] = EACH_MARK
     if not isinstance(raw["models"], dict) or not raw["models"]:
         _fail("models", "要列出機型與紙本上的噴印參數，例如 X1: \"8.47 V／1.9 μs\"")
     out["models"] = {text(name, "models"): text(fire, f"models｜{name}") for name, fire in raw["models"].items()}
@@ -606,5 +616,6 @@ def pages_by_test(readings: dict[str, Any]) -> dict[str, list[int]]:
     return out
 
 
-__all__ = ["READINGS", "SCHEMA", "TEST_KEYS", "PAGE_KINDS", "UNREAD", "ReadingsError", "load_readings", "normalize",
+__all__ = ["READINGS", "SCHEMA", "TEST_KEYS", "PAGE_KINDS", "UNREAD", "EACH_MARK", "EACH_MARK_BEFORE",
+           "ReadingsError", "load_readings", "normalize",
            "referenced_pages", "check_pages", "pages_by_test", "pages_of", "text", "date"]

@@ -304,8 +304,8 @@ def test_large_layout_is_one_column_of_six():
     assert found["Continuous Printing｜平均噴印重量"] == "43.40 g"
     assert found["Continuous Printing｜最低噴印重量"] == "42.79 g（35°C／50%｜3P/1s｜#2）"
     assert found["Continuous Printing｜最低噴印重量的筆數"] == "6,715 筆"
-    assert found["Continuous Printing｜擦拭次數（合計）"] == "0 次"                            # 沒墨不是擦拭
-    assert "Continuous Printing｜抽墨次數（合計）" not in found and "抽墨次數" not in str(spec)   # 沒有抽墨：不加這一列
+    assert found["Continuous Printing｜擦拭次數"] == "0 次"                                    # 沒墨不是擦拭
+    assert "Continuous Printing｜抽墨次數" not in found and "抽墨次數" not in str(spec)         # 沒有抽墨：不加這一列
     # 同一份讀數換成半吋的類型（小字、每頁 8 個）：停下來，不會默默套用大字的版面
     raw = large_readings()
     raw["test_type"] = T.SOLVENT_HALF
@@ -337,7 +337,9 @@ def test_overview_widens_the_model_column_only_when_needed():
 
 
 def test_large_run_with_marks_uses_two_slides():
+    """第一份 DP-3K-2 的 #3（2026-12-23 以前交付、維持原樣）：每個標註各算一次，各有一組抽墨前與抽墨。"""
     raw = large_readings()
+    raw["cp_marks"] = "各算一次"
     numbers = [1, 1502, 2771, 3680, 3684, 4639, 4643, 4645, 4650, 5014, 5374, 6019]
     texts = [f"{n:08d}" for n in numbers]
     raw["cp"]["tests"] = [run("1-4", numbers, 1, marks={"00003684": "抽墨", "00004643": "抽墨", "00004650": "抽墨",
@@ -354,6 +356,31 @@ def test_large_run_with_marks_uses_two_slides():
     labels = [str(row) for row in find_tables(conclusion)[0]["rows"]]
     assert sum("擦拭次數（合計）" in row for row in labels) == 1 and "抽墨次數（合計）" in labels[-1]
     assert "3 次" in labels[-1]
+
+
+def test_close_purge_marks_are_one_purge_under_the_1223_rule():
+    """同樣的標註照 2026-12-23 的規則：00004643、00004650 相差 7 筆是同一次抽墨——2 次、各一組「抽墨前 → 抽墨」。"""
+    raw = large_readings()
+    marks = {"00003684": "抽墨", "00004643": "抽墨", "00004650": "抽墨", "00006019": "沒墨"}
+    numbers = [1, 3680, 3684, 4639, 4643, 6019]
+    raw["cp"]["tests"] = [run("1-4", numbers, 1, marks=marks, before={"00003680": "抽墨前", "00004639": "抽墨前"})]
+    raw["cp"]["tests"][0]["picks"] = [[f"{n:08d}", 1 + i, 1] for i, n in enumerate(numbers)]
+    raw["pages"] = {"1-6": "cp"}
+    raw["cp"]["tests"][0]["pages"] = "1-6"
+    spec, found = P.compose(normalize(raw))
+    assert [s["fields"]["標題"] for s in cp_slides(spec)] == ["Continuous Printing｜35°C｜3P/1s"]      # 一定要取的 6 個：一頁
+    assert found["Continuous Printing｜擦拭次數"] == "0 次" and found["Continuous Printing｜抽墨次數"] == "2 次"
+    cells = [str(row[0]) for row in find_tables(cp_slides(spec)[0])[0]["rows"][1:]]
+    assert ["抽墨前" in c for c in cells] == [False, True, False, True, False, False]
+    assert ["'抽墨'" in c for c in cells] == [False, False, True, False, True, False]
+    # 照舊的寫法（三個標註各一組）會被擋下來
+    old = large_readings()
+    old["cp"]["tests"] = [run("1-4", [1, 1502, 2771, 3680, 3684, 4639, 4643, 4645, 4650, 5014, 5374, 6019], 1, marks=marks,
+                              before={"00003680": "抽墨前", "00004639": "抽墨前", "00004645": "抽墨前"})]
+    old["cp"]["tests"][0]["picks"] = [[pick[0], 1 + n, 1] for n, pick in enumerate(old["cp"]["tests"][0]["picks"])]
+    old["pages"], old["cp"]["tests"][0]["pages"] = {"1-12": "cp"}, "1-12"
+    with pytest.raises(P.ComposeError, match="只取一組"):
+        P.compose(normalize(old))
 
 
 @pytest.mark.parametrize("change, message", [

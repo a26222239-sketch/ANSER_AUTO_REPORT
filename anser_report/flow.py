@@ -29,7 +29,7 @@ from .compose import ComposeError, compose, spec_text
 from .config import Config
 from .imgio import sha256_file
 from .job import Job, JobError
-from .readings import READINGS, ReadingsError, check_pages, load_readings
+from .readings import EACH_MARK_BEFORE, READINGS, ReadingsError, check_pages, load_readings
 
 DONE, TODO, WAIT = "done", "todo", "wait"
 MARKS = {DONE: "✓", TODO: "→", WAIT: "・"}
@@ -212,6 +212,16 @@ def _classify(job: Job, ctx: dict[str, Any]) -> str:
     return "・".join(parts)
 
 
+def old_wipe_rule(report_id: str, readings: dict[str, Any]) -> str | None:
+    """``cp_marks: 各算一次``（每個擦拭標註各算一次、結論寫合計）只給 2026-12-23 以前交付的報告用（使用者：維持原樣）。
+    之後建立的報告寫了這一行就擋下來——多半是從舊的讀數檔改起、沒有拿掉。"""
+    if readings.get("cp_marks") and report_id[:8] >= EACH_MARK_BEFORE:
+        return (f"readings.yaml 的 cp_marks: {readings['cp_marks']} 只給 2026-12-23 以前交付的報告（維持原樣）用——"
+                "這一份報告把這一行拿掉：相差 200 筆以內的擦拭／抽墨標註是同一次擦拭，一次只取一組「擦拭前 → 擦拭」，"
+                "結論寫各噴印條件擦拭次數的範圍（使用者 2026-12-23）")
+    return None
+
+
 def _readings(job: Job, ctx: dict[str, Any]) -> str:
     path = readings_path(job)
     if not path.is_file():
@@ -228,6 +238,9 @@ def _readings(job: Job, ctx: dict[str, Any]) -> str:
     wrong, notes = compare_pages(job, readings)
     if wrong:
         raise NotDone("\n".join(wrong))
+    stale = old_wipe_rule(job.report_id, readings)
+    if stale:
+        raise NotDone(stale)
     from .orders import check_names          # 互動介面的工作單：使用者填的產品／廠商／墨水／卡匣名稱要照寫
 
     unnamed = check_names(job, readings)

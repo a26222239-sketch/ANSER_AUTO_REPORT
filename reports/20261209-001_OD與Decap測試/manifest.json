@@ -4,7 +4,7 @@
  "title": "Sigma plus 墨水測試報告",
  "product": "Sigma plus",
  "created_at": "2026-12-09T10:02:30+08:00",
- "finalized_at": "2026-12-22T13:29:39+08:00",
+ "finalized_at": "2026-12-23T14:13:18+08:00",
  "generator": {
   "name": "anser-report",
   "version": "1.0.0"
@@ -12304,9 +12304,9 @@
   "test_type": "溶劑半吋墨匣測試",
   "readings": {
    "file": "readings.yaml",
-   "sha256": "92a9dd4052aeec6c738b62a2b06f3dd656a3095fbfc24b25c2540d33db80816b"
+   "sha256": "6cefbce5a51888dcd565d9954bd26185a60af4c813af733f14c3cd5546c1fa1b"
   },
-  "logic": "2026-12-22.18",
+  "logic": "2026-12-23.18",
   "classify_version": 6,
   "pages_by_test": {
    "od": "1",
